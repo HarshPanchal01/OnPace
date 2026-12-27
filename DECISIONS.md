@@ -1,0 +1,168 @@
+# OnPace: decisions
+
+Each entry records what was decided, what else was considered, and what was given up. Add new entries at the end. If a decision changes, add a new entry and mark the old one as replaced.
+
+## 1. Build a personal check-in, starting with office days
+
+**Date:** 2026-12-27
+
+**Decision:** build one app that shows progress on a few personal targets, starting with office days.
+
+**Also considered:** an office-day tracker only, a reminder when it's time for the gym, and a tool that rebuilds a Linux desktop setup. The last one will be a separate project.
+
+**Why:** office days have a real monthly target, so the app is useful from the start. Good trackers already exist for each part, but none was found that combines them with this target rule.
+
+**Trade-off:** it depends on logging things regularly, and it could grow into a generic habit tracker. Adding one tracker at a time limits that risk.
+
+**In one sentence:** start with the part that has a real deadline, and add the rest only once that part is in use.
+
+## 2. A hosted website with one database
+
+**Date:** 2026-12-27
+
+**Decision:** a small website with one online database, used from both phone and PC.
+
+**Also considered:**
+- *A web page that stores data on the phone.* Simpler, but the PC couldn't see the data, and losing the phone could lose everything.
+- *A desktop app.* More private, but nothing could be logged away from the PC.
+
+**Why:** logging has to be quick on whichever device is nearby, or it stops happening.
+
+**Trade-off:** it needs a login, a hosting service and an internet connection, and personal data sits on another company's servers.
+
+**In one sentence:** a finance app can stay on one machine for privacy, but this one needs two devices, so it's hosted.
+
+## 3. Cloudflare for hosting, database and login
+
+**Date:** 2026-12-27
+
+**Decision:** Workers for the app, D1 for the database and Access for the login.
+
+**Also considered:**
+- *Supabase.* Uses Postgres and needs less backend code, but free projects pause after about a week of low activity and have no backups.
+- *A container on Azure.* The most standard and portable option, but the most work to maintain, with a separate cost for the database.
+
+**Why:** the app has one user and a few requests a day. Cloudflare's free plan covers that, needs no server maintenance, and can restore the database to any minute in the last 7 days.
+
+**Trade-off:** the app code is tied to Cloudflare. The data isn't, because D1 is SQLite and can be exported as SQL.
+
+**Reconsider if:** the app gets more users, needs long-running work, or the free plan changes.
+
+**In one sentence:** the hosting matches the traffic, so it costs nothing when idle and needs no upkeep.
+
+## 4. React for the pages, Hono for the API
+
+**Date:** 2026-12-27
+
+**Decision:** a React and TypeScript page, styled with Tailwind, that talks to a small Hono API.
+
+**Also considered:**
+- *Vue.* Would give much the same result, with a smaller choice of ready-made components.
+- *Pages built on the server.* Less code, but awkward for a tappable calendar and charts.
+
+**Why:** React has the largest choice of polished components, so the app can look good with little custom UI code. Keeping the page and API separate gives each a clear job.
+
+**Trade-off:** there are two parts to keep in step, which is slightly more than an app this small strictly needs.
+
+**In one sentence:** use ready-made parts for the UI, and spend the effort on the rules, data and deployment.
+
+## 5. Plan office days, then confirm them
+
+**Date:** 2026-12-27
+
+**Decision:** the app fills in planned days from a weekly plan, and each one is confirmed or skipped afterwards.
+
+**Also considered:**
+- *Tapping a button each day.* Simpler, but it only looks backwards, so it can't warn about a shortfall.
+- *Detecting the office automatically.* Nothing to remember, but it needs a separate phone app and can fail without anyone noticing.
+
+**Why:** the useful question is "will I make it this month?", and only a plan can answer that.
+
+**Trade-off:** each day has several possible states, so there's more logic to build and test.
+
+**In one sentence:** planned and confirmed days are kept apart, so the app can forecast without claiming something happened that didn't.
+
+## 6. A table for each kind of data
+
+**Date:** 2026-12-27
+
+**Decision:** trackers that store different things get their own tables. Trackers that store the same thing, such as stretching and reading, share one.
+
+**Also considered:** one table for everything, with a type and a value. New trackers would need no database change, but the database couldn't check the values.
+
+**Why:** there will be a handful of trackers, not dozens, so having the database reject bad data is worth more than flexibility.
+
+**Trade-off:** most new trackers need a migration.
+
+**In one sentence:** same shape, same table; different shape, different table.
+
+## 7. Store facts and calculate the rest
+
+**Date:** 2026-12-27
+
+**Decision:** the database holds only what happened and what was chosen: day answers, days off and settings. Targets, totals and forecasts are calculated each time.
+
+**Also considered:** saving the totals. Slightly faster to read, but they could stop matching the records behind them.
+
+**Why:** there's one source of truth, and correcting an old day fixes every number that depends on it.
+
+**Trade-off:** a little more work on every page load, which doesn't matter at this size.
+
+**In one sentence:** a number that can be worked out shouldn't be stored, because then it can be wrong.
+
+## 8. Version 1 is office days only
+
+**Date:** 2026-12-27
+
+**Decision:** finish office days completely, including login, deployment and export, before adding another tracker.
+
+**Also considered:** including stretching and reading, or everything at once.
+
+**Why:** version 1 sets up everything the later trackers need, and a small finished app is more useful than a large unfinished one.
+
+**Trade-off:** stretching, reading, weight and gym have to wait or be logged elsewhere.
+
+**In one sentence:** build one tracker all the way through, then repeat the pattern.
+
+## 9. Days off lower the target
+
+**Date:** 2026-12-27
+
+**Decision:** vacation, sick days, business events and public holidays are marked as days off. One that falls on a Tuesday, Wednesday or Thursday lowers the month's target by 1. The reason isn't stored.
+
+**Also considered:**
+- *Counting days off as days done.* The result would look better than it is: 10 out of 12 instead of 7 out of 9.
+- *Typing in an adjustment for the month.* This was in the first draft. It would have to be worked out by hand and could disagree with the calendar.
+
+**Why:** it matches how the target really works, and marking the day itself also removes it from the plan.
+
+**Trade-off:** the app can't show how many days off were vacation or sick days.
+
+**In one sentence:** a day off changes what's expected, not what was done.
+
+## 10. One person per copy
+
+**Date:** 2026-12-27
+
+**Decision:** each copy of OnPace has one user. Anyone else who wants it sets up their own from the public code.
+
+**Also considered:**
+- *Several users in one app.* Easier for them to join, but one person would hold everyone's data, and every request would have to check whose data it touches.
+- *Preparing for several users without inviting any.* Cheaper than adding it later, but extra work for something that isn't wanted.
+
+**Why:** nobody has to trust someone else with their personal data, and the app stays simple.
+
+**Trade-off:** each person needs a Cloudflare account and some technical setup, so fewer people will use it. Moving to shared use later would mean changing the tables and queries.
+
+**In one sentence:** share the code, not the data.
+
+---
+
+## Still to decide
+
+| Question | Piece |
+|---|---|
+| Public holidays: a library or a short list in the code? | 3 |
+| Which ready-made component set? | 5 |
+| Deployment: GitHub Actions or Cloudflare's build service? | 7 |
+| Is an automatic backup needed beyond the 7 days? | 8 |

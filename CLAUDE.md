@@ -1,0 +1,60 @@
+# OnPace
+
+OnPace is a private web app for one person that answers "am I on pace this month?" Version 1 tracks office days against a monthly target. Stretching, reading, weight and gym sessions come later. Anyone else who wants it runs their own copy, so there are no user accounts inside the app.
+
+Claude writes most of the code. Harsh makes the decisions and should be able to explain how the system works and why it was built this way.
+
+## Project documents
+
+- `ROADMAP.md`: the work, split into pieces, and what's done
+- `SPEC.md`: what the app does and the rules it follows
+- `DECISIONS.md`: what was decided, and why
+
+## Working with Harsh
+
+- **Explain why before any significant choice.** Give the options, the trade-offs and a recommendation in plain language, then wait for a decision. A choice is significant if it is hard to undo, adds a service or major dependency, costs money, or affects stored data, login or how the app is used. Make smaller choices yourself and mention them in the summary.
+- **Don't reopen settled decisions** in `DECISIONS.md` unless something new has come up. If it has, say what changed.
+- **Do one piece per chat.** Don't start the next piece, even if there's room.
+- **Teach the system, not the syntax.** Focus on how data moves, how login protects it, how changes reach the live app, and what happens when something fails. Keep explanations of UI code short.
+- **Harsh commits and pushes.** Say when the work is at a good point to commit, and suggest a message.
+
+## Starting a piece
+
+1. Read `ROADMAP.md`, then the parts of `SPEC.md` and `DECISIONS.md` that the piece touches.
+2. Compare the progress list with the code and `git log`. If they disagree, trust the code and say so.
+3. Say in a few lines which piece is next, what it will add, and what Harsh needs to do.
+
+## Finishing a piece
+
+1. Run the tests and try the change in the running app. Report anything that failed or wasn't checked.
+2. Update the progress list in `ROADMAP.md`, record new decisions in `DECISIONS.md`, and correct `SPEC.md` if behaviour changed.
+3. End with a short summary:
+   - **What was built**
+   - **Why it was built this way**
+   - **One question** to check Harsh understood it. Wait for the answer, then fill in anything that was missed.
+
+If a piece has to stop halfway, add a short note under it in `ROADMAP.md` saying what's done and what's next.
+
+## Technical rules
+
+- **Store facts and calculate the rest.** Targets, totals and forecasts are never saved.
+- **Keep the date and target rules in plain functions**, with no database, network or UI code in them. Write tests for every rule.
+- **Treat a day as a `YYYY-MM-DD` date in Toronto time.** Cloudflare's servers run on UTC, so in the evening their "today" is already tomorrow.
+- **Change the database only through migrations.** Never edit a migration that has run on the live database; add a new one.
+- **Keep personal values out of the code.** The allowed email, account IDs, weekly plan and start date belong in settings or Cloudflare configuration, so that someone else can run a copy without editing code.
+- **Every page and API route stays behind the login.**
+- **Ask before** deploying, or changing the live database or Cloudflare settings.
+- **Check the current Cloudflare docs** before using a Cloudflare feature or command, because they change often.
+
+## Keep the repo safe to publish
+
+- No secrets, real tracking data or exported files. Use made-up data in tests and screenshots.
+- No employer name, workplace policy, or details of when Harsh is away from home. Call the rule "a monthly office target".
+
+## Stack
+
+React, TypeScript and Tailwind for the pages. Hono on Cloudflare Workers for the API. Cloudflare D1 (SQLite) for the database. Cloudflare Access for the login.
+
+## Commands
+
+None yet. Piece 1 adds them here.
