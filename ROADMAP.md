@@ -45,6 +45,8 @@ Open a new chat in this folder and paste:
 
 **Done when:** the page loads on a phone, and the commands are listed in `CLAUDE.md`.
 
+**Progress (2026-12-27):** the page and API work on the PC, and the commands are in `CLAUDE.md`. Next: Harsh creates the Cloudflare account, then log in with `cf auth login`, deploy, and open the page on a phone.
+
 ### 2. Login
 
 **Build:** Cloudflare Access in front of the whole app, allowing one email address. The API also checks that each request really came through the login.

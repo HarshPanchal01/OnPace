@@ -53,8 +53,20 @@ If a piece has to stop halfway, add a short note under it in `ROADMAP.md` saying
 
 ## Stack
 
-React, TypeScript and Tailwind for the pages. Hono on Cloudflare Workers for the API. Cloudflare D1 (SQLite) for the database. Cloudflare Access for the login.
+React, TypeScript and Tailwind for the pages. Hono on Cloudflare Workers for the API. Cloudflare D1 (SQLite) for the database. Cloudflare Access for the login. Vite builds the app, and `cf` deploys it.
 
 ## Commands
 
-None yet. Piece 1 adds them here.
+Run `npm install` once after a fresh download. Node 22.19 or newer is needed.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the page and API on this PC, and updates as files change |
+| `npm run typecheck` | Checks the types in the page and the API |
+| `npm run build` | Checks the types and builds the live version into `.cloudflare/` |
+| `npm run preview` | Runs the built version on this PC. Run `build` first |
+| `npm run deploy` | Builds, then puts the app online. **Ask Harsh first** |
+
+`cf` is Cloudflare's command-line tool, and its settings are in `cloudflare.config.ts`. To run it directly, use `DO_NOT_TRACK=1 npx cf ...`, which turns off its usage reporting.
+
+There are no automatic tests yet. Piece 3 adds the first ones.

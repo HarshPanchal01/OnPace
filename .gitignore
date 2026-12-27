@@ -1,0 +1,15 @@
+# Installed packages and build output
+node_modules
+dist
+*.tsbuildinfo
+
+# Cloudflare: local database, cache and secrets
+.cloudflare
+.wrangler
+.dev.vars*
+.env*
+
+# Personal editor and Claude Code settings
+.claude/settings.local.json
+.DS_Store
+*.log

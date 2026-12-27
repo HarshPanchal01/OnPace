@@ -156,6 +156,22 @@ Each entry records what was decided, what else was considered, and what was give
 
 **In one sentence:** share the code, not the data.
 
+## 11. Cloudflare's `cf` tool instead of Wrangler
+
+**Date:** 2026-12-27
+
+**Decision:** use `cf` to configure and deploy the app, with version 2 of Cloudflare's Vite plugin.
+
+**Also considered:** Wrangler, Cloudflare's older tool. It has years of use, more guides, and commands for undoing a release and exporting the database. It can't deploy apps built with version 2 of the plugin, so it would need version 1.
+
+**Why:** Cloudflare's database documentation recommends `cf` for new projects, and starting with it avoids moving later. Its configuration can also name the database without an ID, so someone else can run a copy without editing code.
+
+**Trade-off:** version 1.0 of `cf` came out on 2026-12-08, so there are fewer answers online and there may be rough edges. On 2026-12-27 it had no database export command and no documented way to undo a release. Until that changes, releases are undone from Cloudflare's dashboard, and Wrangler can export the database.
+
+**Reconsider if:** a problem in `cf` blocks a piece. Going back means rewriting `cloudflare.config.ts` and using version 1 of the plugin. The app code and database stay the same.
+
+**In one sentence:** the project is new, so it starts on the tool Cloudflare recommends for new projects.
+
 ---
 
 ## Still to decide
