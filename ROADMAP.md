@@ -12,7 +12,7 @@ Open a new chat in this folder and paste:
 
 **Version 1: office days**
 
-- [ ] 1. An empty app, live online
+- [x] 1. An empty app, live online
 - [ ] 2. Login
 - [ ] 3. The office-day rules
 - [ ] 4. Database and API
@@ -45,13 +45,13 @@ Open a new chat in this folder and paste:
 
 **Done when:** the page loads on a phone, and the commands are listed in `CLAUDE.md`.
 
-**Progress (2026-12-27):** the page and API work on the PC, and the commands are in `CLAUDE.md`. Next: Harsh creates the Cloudflare account, then log in with `cf auth login`, deploy, and open the page on a phone.
-
 ### 2. Login
 
 **Build:** Cloudflare Access in front of the whole app, allowing one email address. The API also checks that each request really came through the login.
 
 **Learn:** the difference between proving who you are and being allowed in, what a signed token is, and why the API checks again instead of trusting the front door.
+
+**Watch for:** the live address also answers over plain `http`, without switching to `https`. Check that the login covers both.
 
 **Harsh needs to:** turn on Cloudflare's Zero Trust plan and choose a sign-in method. It may ask for a payment card.
 
