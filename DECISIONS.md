@@ -384,11 +384,38 @@ Each entry records what was decided, what else was considered, and what was give
 
 **In one sentence:** a rule has a start date, so changing it doesn't rewrite the past.
 
+## 26. GitHub Actions tests and releases the app
+
+**Date:** 2026-12-28
+
+**Decision:** every push runs the tests. A push to `main` that passes updates the live database, then deploys. The steps are in `.github/workflows/release.yml`.
+
+**Also considered:** Cloudflare's own build service. Nothing would be stored at GitHub, but on 2026-12-28 its documentation only described deploying with Wrangler, which can't deploy this app (see decision 11). Its settings are also kept in a dashboard instead of the repo.
+
+**Why:** the whole release can be read in one file, it's reviewed like any other code, and every copy of OnPace gets it.
+
+**Trade-off:** a Cloudflare token is stored at GitHub, and anyone who can change the repo's workflows could use it. It's limited to this Worker and to databases, and only the last two steps receive it.
+
+**In one sentence:** the release steps live next to the code they release.
+
+## 27. A migration must work with the version already live
+
+**Date:** 2026-12-28
+
+**Decision:** add new tables and columns first, and remove old ones in a later release. Each release that has a migration also prints the database's restore point.
+
+**Also considered:** allowing any migration. Simpler to write, but the live app breaks until the deploy finishes, as it would have with migration `0002`.
+
+**Why:** the database is updated just before the app, so the old code runs on the new database for a moment, or for longer if the deploy fails. Undoing a release brings back the old code but not the old database.
+
+**Trade-off:** removing or renaming something takes two releases. No test checks this rule, so it has to be remembered when writing a migration. Going back two releases or more may still not work.
+
+**In one sentence:** code can be undone in seconds, so the database must never need to be.
+
 ---
 
 ## Still to decide
 
 | Question | Piece |
 |---|---|
-| Deployment: GitHub Actions or Cloudflare's build service? | 7 |
 | Is an automatic backup needed beyond the 7 days? | 8 |

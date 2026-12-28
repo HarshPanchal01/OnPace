@@ -41,9 +41,10 @@ If a piece has to stop halfway, add a short note under it in `ROADMAP.md` saying
 - **Keep the date and target rules in plain functions**, with no database, network or UI code in them. Write tests for every rule.
 - **Treat a day as a `YYYY-MM-DD` date in Toronto time.** Cloudflare's servers run on UTC, so in the evening their "today" is already tomorrow.
 - **Change the database only through migrations.** Never edit a migration that has run on the live database; add a new one.
+- **Every migration must work with the version already live.** Add first, and remove in a later release, so that a release can be undone (decision 27).
 - **Keep personal values out of the code.** The allowed email, account IDs, weekly plan and start date belong in settings or Cloudflare configuration, so that someone else can run a copy without editing code.
 - **Every page and API route stays behind the login.**
-- **Ask before** deploying, or changing the live database or Cloudflare settings.
+- **Ask before** deploying, or changing the live database or Cloudflare settings. A push to `main` does both.
 - **Check the current Cloudflare docs** before using a Cloudflare feature or command, because they change often.
 
 ## Keep the repo safe to publish
@@ -67,7 +68,8 @@ Run `npm install`, then `npm run migrate:local`, once after a fresh download. No
 | `npm run typecheck` | Creates the types for the Cloudflare settings, then checks the page, the API and the rules |
 | `npm run build` | Checks the types and builds the live version into `.cloudflare/` |
 | `npm run preview` | Runs the built version on this PC. Run `build` first. The API refuses every request here, because there is no login on this PC |
-| `npm run deploy` | Builds, then puts the app online. **Ask Harsh first** |
+| `npm run migrate:live` | Runs new migrations on the live database. **Ask Harsh first.** With `-- --check` it only shows what would run |
+| `npm run deploy` | Builds, then puts the app online. Only needed if GitHub can't do it. **Ask Harsh first** |
 
 `cf` is Cloudflare's command-line tool, and its settings are in `cloudflare.config.ts`. To run it directly, use `DO_NOT_TRACK=1 npx cf ...`, which turns off its usage reporting. Sign in with only the access a deploy needs: `npx cf auth login --scopes account:read user:read workers_scripts:write d1:write`.
 
@@ -79,4 +81,8 @@ The office-day rules and their tests are in `rules/`. The API is in `worker/`, a
 
 The page is in `src/`. `src/App.tsx` holds what the page knows, and only `src/api.ts` talks to the API. The files in `src/components/ui/` come from shadcn/ui. Add another with `npx shadcn@latest add <name>`.
 
-Create a migration with `npx cf d1 migrations create <name>`. On the live database, run it **before** deploying the code that needs it: `npx cf d1 migrations apply <database ID>`, with the ID from `npx cf d1 list`. Without `--local`, `cf d1` commands change the live database, so **ask Harsh first**.
+GitHub runs `.github/workflows/release.yml` on every push. It tests and builds, and on `main` it then runs new migrations and deploys. It needs two secrets in the GitHub repo: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+To undo a release, open the Worker's Deployments page in Cloudflare's dashboard and roll back to the earlier version. Each version's tag is the commit it came from. Then undo the change in git too, or the next push to `main` releases it again. The database isn't rolled back.
+
+Create a migration with `npx cf d1 migrations create <name>`. The release runs it on the live database before deploying the code that needs it. Without `--local`, `cf d1` commands change the live database, so **ask Harsh first**.

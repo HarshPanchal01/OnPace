@@ -17,7 +17,7 @@ Open a new chat in this folder and paste:
 - [x] 3. The office-day rules
 - [x] 4. Database and API
 - [x] 5. The month page (*first usable version*)
-- [ ] 6. Catching up and settings
+- [x] 6. Catching up and settings
 - [ ] 7. Automatic tests and deployment
 - [ ] 8. Export, phone icon and setup guide
 
@@ -103,12 +103,6 @@ Open a new chat in this folder and paste:
 
 **Done when:** a week of unanswered days can be cleared in a few taps, and changing the plan leaves answered days alone.
 
-**Where it stands:** built and tested on the PC, but not live yet. Ask Harsh, then do these in order:
-
-1. Run migrations `0002` and `0003` on the live database, using the ID from `npx cf d1 list`: `npx cf d1 migrations apply <database ID>`. They move the weekly plan to its own table and add the target days, so **the live app stops working until step 2 is done**.
-2. Deploy straight away: `npm run deploy`
-3. On the phone, check that the calendar and the plan in Settings are the same as before.
-
 ### 7. Automatic tests and deployment
 
 **Build:** every push to GitHub runs the tests, and a push to the main branch updates the database and the live app if they pass.
@@ -120,6 +114,13 @@ Open a new chat in this folder and paste:
 **Harsh needs to:** add a limited Cloudflare access token to the GitHub repo's secrets, if GitHub Actions is chosen.
 
 **Done when:** a failing test stops a release, and going back to the previous version has been tried once.
+
+**Where it stands:** the workflow and the database step are written and were tried on the PC, but GitHub hasn't run them yet. Next:
+
+1. Harsh adds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the GitHub repo's secrets.
+2. Push to `main`, then check that the release passes and the app still works on the phone.
+3. Push a test that fails, check that nothing is deployed, then undo it.
+4. Roll back to the previous version in Cloudflare's dashboard, check the app, then return to the newest version.
 
 ### 8. Export, phone icon and setup guide
 
