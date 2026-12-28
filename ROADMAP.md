@@ -24,7 +24,7 @@ Open a new chat in this folder and paste:
 **Polish**
 
 - [x] 9. A proper PC layout
-- [ ] 10. Look and feel
+- [x] 10. Look and feel
 - [ ] 11. Motivation
 
 **Later**
@@ -176,6 +176,8 @@ These come before any new tracker, because each tracker will copy what the first
 **Decided:** dark mode follows the device, with no switch in the settings.
 
 **Done when:** both devices look right and are easy to read in light and dark, and measurements from before and after show the phone got faster or smoother.
+
+**Not measured:** speed on a real phone. The before and after numbers in decision 34 come from a simulated one, and the owner tries the phone by hand instead.
 
 ### 11. Motivation
 

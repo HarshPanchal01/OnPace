@@ -191,7 +191,7 @@ export function ReplaceData({ onChanged, onClose }: { onChanged: () => Promise<v
         onChoose={choose}
       />
       {chosen && (
-        <div className="flex flex-col gap-3 rounded-xl border border-amber-500 p-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-ask-border p-4">
           <dl className="grid grid-cols-2 gap-4">
             <Summary title="This file" summary={chosen.comparison.file}>
               <br />

@@ -505,3 +505,33 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** a change to a shared part has to be looked at in both shapes. If the window is resized past 1024 pixels while "Several days off" is open, the dates typed there are lost.
 
 **In one sentence:** write each thing once, and let the screen decide where it goes.
+
+## 34. Nearby months are loaded in advance
+
+**Date:** 2026-12-28
+
+**Decision:** after showing a month, the page also loads the ones before and after it. A month loaded earlier appears at once, and is still loaded again. Every change, and every return to the page, drops all of them.
+
+**Also considered:**
+- *Loading a month only when it's asked for.* Less to get wrong, but nearly all of the wait when changing month was for the network.
+- *Loading the settings page only when it's opened.* It was tried, and saved 1 kB of 145. An app left open during a release could then fail to open its settings, because the old file would be gone.
+
+**Why:** on a simulated slow phone, changing month went from 235 ms to 37 ms. It still follows decision 21, because every month shown is an answer from the API.
+
+**Trade-off:** three requests where there was one. For a moment, a month can be missing a change just made on another device.
+
+**In one sentence:** ask early, then check again.
+
+## 35. Dark mode follows the device
+
+**Date:** 2026-12-28
+
+**Decision:** the browser says whether the device is in dark mode, and the styles follow it. Each colour is named for its job, such as "planned", with a light and a dark value in `src/index.css`.
+
+**Also considered:** a switch in the settings. It would suit someone who wants OnPace to differ from the rest of their phone, but it's one more thing to store, and the page would have to know the answer before it could draw anything.
+
+**Why:** the device already has this setting, and naming colours by job means a new tracker gets dark mode without extra work.
+
+**Trade-off:** the colour of the browser's own bar is written in `index.html` too, so a new background has to be changed in both. The phone's opening screen can't follow the device, so it's the icon's green.
+
+**In one sentence:** use the answer the device already has.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { DayChange } from "../rules/changes.ts";
-import { todayInToronto, type Day, type Month } from "../rules/dates.ts";
+import { addMonths, todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import type { Entry, MonthView } from "../rules/month.ts";
 import { asApiError, changeDay, changeDays, loadMonth, type ApiError } from "./api.ts";
 import { BackupReminder } from "./Backup.tsx";
@@ -29,33 +29,75 @@ export function App() {
     latestMonth.current = month;
   }, [month]);
 
+  // Months the API has already sent, so that changing month feels instant. Each is still loaded again
+  // when it's shown, and all are dropped when anything might have changed.
+  const ready = useRef(new Map<Month, MonthView>());
+  const show = useCallback((answer: MonthView) => {
+    ready.current.set(answer.month, answer);
+    setView(answer);
+    setProblem(undefined);
+  }, []);
+
   // Only the newest request to load a month may change the page. Older answers may be out of date.
   const loading = useRef<AbortController>(undefined);
-  const load = useCallback(async (wanted: Month) => {
+  const startLoading = useCallback(() => {
     loading.current?.abort();
-    const request = (loading.current = new AbortController());
-    try {
-      const answer = await loadMonth(wanted, request.signal);
-      if (request.signal.aborted) return;
-      setView(answer);
-      setProblem(undefined);
-    } catch (error) {
-      if (!request.signal.aborted) setProblem(asApiError(error));
+    return (loading.current = new AbortController()).signal;
+  }, []);
+
+  /** Loads the months on either side. If one fails, it's simply loaded when it's needed. */
+  const loadNearby = useCallback((around: Month, signal: AbortSignal) => {
+    for (const month of [addMonths(around, 1), addMonths(around, -1)]) {
+      if (ready.current.has(month)) continue;
+      loadMonth(month, signal).then(
+        (answer) => !signal.aborted && ready.current.set(month, answer),
+        () => {},
+      );
     }
   }, []);
+
+  const load = useCallback(
+    async (wanted: Month) => {
+      const signal = startLoading();
+      try {
+        const answer = await loadMonth(wanted, signal);
+        if (signal.aborted) return;
+        show(answer);
+        loadNearby(wanted, signal);
+      } catch (error) {
+        if (!signal.aborted) setProblem(asApiError(error));
+      }
+    },
+    [startLoading, show, loadNearby],
+  );
+
+  /** Loads a month after something may have changed, so nothing loaded earlier can be trusted. */
+  const reload = useCallback(
+    (wanted: Month) => {
+      ready.current.clear();
+      return load(wanted);
+    },
+    [load],
+  );
 
   useEffect(() => {
     void load(month);
     // A phone can show a page it opened days ago, or one that the PC has changed since.
     const refresh = () => {
-      if (document.visibilityState === "visible") void load(month);
+      if (document.visibilityState === "visible") void reload(month);
     };
     document.addEventListener("visibilitychange", refresh);
     return () => {
       document.removeEventListener("visibilitychange", refresh);
       loading.current?.abort();
     };
-  }, [month, load]);
+  }, [month, load, reload]);
+
+  function changeMonth(wanted: Month) {
+    setMonth(wanted);
+    const answer = ready.current.get(wanted);
+    if (answer) setView(answer);
+  }
 
   async function save(date: Day, entry: Entry | "clear") {
     // A month asked for before this change would arrive without it.
@@ -64,16 +106,17 @@ export function App() {
     try {
       const answer = await changeDay(date, entry);
       // A refresh may have started while this was being saved.
-      loading.current?.abort();
-      setView(answer);
-      setProblem(undefined);
+      const signal = startLoading();
+      ready.current.clear();
+      show(answer);
+      loadNearby(answer.month, signal);
       setChange(undefined);
       setOpenDay(undefined);
     } catch (error) {
       setChange({ status: "failed", date, entry, problem: asApiError(error) });
       setOpenDay(date);
       // If only the answer got lost, the change was saved. Loading again shows which it was.
-      void load(date.slice(0, 7));
+      void reload(date.slice(0, 7));
     }
   }
 
@@ -83,16 +126,16 @@ export function App() {
       await changeDays(changes);
     } finally {
       // Also after a failure: if only the answer got lost, the changes were saved.
-      await load(latestMonth.current);
+      await reload(latestMonth.current);
     }
   }
 
-  if (problem?.code === "not-set-up") return <SetupPage onSaved={() => load(month)} />;
+  if (problem?.code === "not-set-up") return <SetupPage onSaved={() => reload(month)} />;
   if (settingsOpen) {
     return (
       <SettingsPage
         onClose={() => setSettingsOpen(false)}
-        onChanged={() => load(month)}
+        onChanged={() => reload(month)}
       />
     );
   }
@@ -108,7 +151,7 @@ export function App() {
         view={shown}
         change={change}
         openDay={openDay}
-        onMonth={setMonth}
+        onMonth={changeMonth}
         onOpenDay={(day) => {
           setOpenDay(day);
           // Closing the panel or opening another day puts an old failure away.
@@ -125,8 +168,8 @@ export function App() {
             Settings
           </Button>
         </div>
-        {view?.backupDue && <BackupReminder onDownloaded={() => load(latestMonth.current)} />}
-        {problem && <Problem problem={problem} stale={shown !== undefined} onRetry={() => load(month)} />}
+        {view?.backupDue && <BackupReminder onDownloaded={() => reload(latestMonth.current)} />}
+        {problem && <Problem problem={problem} stale={shown !== undefined} onRetry={() => reload(month)} />}
       </div>
     </main>
   );

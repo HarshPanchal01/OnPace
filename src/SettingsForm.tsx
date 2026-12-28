@@ -99,7 +99,7 @@ function SettingsForm({ current, onSaved }: FormProps) {
         )}
       </Group>
       {next && (
-        <p role="status" className="rounded-xl border border-amber-500 p-4 lg:mx-6 lg:mb-5">
+        <p role="status" className="rounded-xl border border-ask-border p-4 lg:mx-6 lg:mb-5">
           {next.from === from
             ? "This replaces the change you already have coming up on that day."
             : `This lasts until ${fullDayName(next.from)}. The change under "Coming up" then takes over, unless you cancel it.`}
@@ -130,7 +130,7 @@ function SettingsForm({ current, onSaved }: FormProps) {
           "flex flex-col",
           // Stays in view at the bottom of a small window.
           current &&
-            "lg:sticky lg:bottom-0 lg:flex-row lg:items-center lg:justify-between lg:rounded-b-xl lg:border-t lg:bg-neutral-50 lg:px-6 lg:py-4",
+            "lg:sticky lg:bottom-0 lg:flex-row lg:items-center lg:justify-between lg:rounded-b-xl lg:border-t lg:bg-muted lg:px-6 lg:py-4",
         )}
       >
         {current && (
@@ -189,7 +189,7 @@ function WeekdayField({ id, label, help, value, onChange }: FieldProps<readonly 
             value={String(day)}
             variant="outline"
             aria-label={name}
-            className="h-12 flex-1 px-0 text-base aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:text-white lg:h-10 lg:aria-pressed:hover:bg-emerald-800"
+            className="h-12 flex-1 px-0 text-base aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:h-10 lg:aria-pressed:hover:bg-primary/85"
           >
             {short}
           </ToggleGroupItem>

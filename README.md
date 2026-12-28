@@ -12,7 +12,7 @@ On a PC, the calendar sits beside the headline, and a day's choices open next to
 
 <img src="docs/pc.png" width="700" alt="The month on a wide screen, with a box of choices next to one planned day">
 
-The data in these screenshots is made up.
+It also has a dark mode, which follows your device. The data in these screenshots is made up.
 
 Each copy has one user. To use OnPace, you set up your own copy in your own Cloudflare account, and nobody else can see your data. It's designed to fit Cloudflare's free plan.
 

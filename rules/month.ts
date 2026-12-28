@@ -139,12 +139,16 @@ function resultOf(done: number, planned: number, target: number): Result {
 /** For example, "7 done, 5 planned, target 12: on pace". */
 export function headline(summary: MonthSummary): string {
   const { done, planned, target, needAnswer, result } = summary;
-  const text = `${done} done, ${planned} planned, target ${target}: ${describe(result)}`;
+  const text = `${done} done, ${planned} planned, target ${target}: ${describeResult(result)}`;
   if (needAnswer === 0) return text;
-  return `${text}. ${needAnswer} ${needAnswer === 1 ? "day needs" : "days need"} an answer`;
+  return `${text}. ${describeOpenDays(needAnswer)}`;
 }
 
-function describe(result: Result): string {
+/** For example, "1 day needs an answer". */
+export const describeOpenDays = (count: number) => `${count} ${count === 1 ? "day needs" : "days need"} an answer`;
+
+/** For example, "short by 4". */
+export function describeResult(result: Result): string {
   switch (result.kind) {
     case "target-met":
       return "target met";

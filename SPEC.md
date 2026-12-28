@@ -72,6 +72,8 @@ Only confirmed days count as done. Forgetting to answer must never raise the tot
 | On pace | Done plus planned is at least the target |
 | Short by N | Done plus planned is N below the target |
 
+The result is in large text, such as "Short by 2", with the counts below it. It's amber when the month is short, and green otherwise. A ring beside it fills up with the month: solid for done, pale for planned. A screen reader gets the headline as one sentence.
+
 If any days need an answer, the headline says how many, because they could change the result. For example, "0 done, 10 planned, target 12: short by 2. 1 day needs an answer".
 
 ### Catching up
@@ -95,6 +97,13 @@ If any days need an answer, the headline says how many, because they could chang
 - On a wide screen, the settings have named groups. "Save" is inside the border around "Target and plan" and "Tracking", because it covers both. "Your data" is separate. A line next to "Save" says whether anything has changed.
 - The left and right arrow keys change the month, except in a field, a row of choices or an open panel.
 - Everything can be done with only a keyboard. Opening a day's box doesn't select a choice, so pressing Enter twice can't record an answer.
+
+### Look and speed
+
+- Light or dark follows the device. There's no switch in the settings.
+- Each kind of day has its own icon as well as a colour, in both light and dark.
+- The months before and after the one on screen are loaded in advance, so they appear at once. They're loaded again when shown, in case another device changed something.
+- When the device asks for less motion, the animations are turned off.
 
 ### Backups
 

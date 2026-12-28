@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { addMonths, todayInToronto, type Day, type Month } from "../rules/dates.ts";
-import type { Entry, MonthView, Result } from "../rules/month.ts";
+import { describeOpenDays, describeResult, type Entry, type MonthView } from "../rules/month.ts";
 import type { ApiError } from "./api.ts";
 import { Calendar, Tally } from "./Calendar.tsx";
 import { DayPanel } from "./DayPanel.tsx";
@@ -78,13 +78,8 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
           </Button>
         </header>
 
-        <section aria-live="polite" className="flex min-h-20 flex-col gap-3">
-          {view && (
-            <>
-              <p className="text-lg font-medium text-balance">{view.headline}</p>
-              <Progress view={view} />
-            </>
-          )}
+        <section aria-live="polite" className="min-h-24">
+          {view && <Headline view={view} />}
         </section>
 
         {catchUp}
@@ -102,20 +97,54 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
   );
 }
 
-const RESULT_COLOURS: Record<Result["kind"], string> = {
-  "target-met": "bg-emerald-600",
-  "on-pace": "bg-emerald-600",
-  short: "bg-amber-500",
-};
-
-/** Done is solid and planned is pale. The headline says the same in words, so this is hidden from screen readers. */
-function Progress({ view: { done, planned, target, result } }: { view: MonthView }) {
-  const share = (count: number) => `${(100 * count) / Math.max(target, done + planned, 1)}%`;
-  const colour = RESULT_COLOURS[result.kind];
+/** The result in large text, with the counts behind it. A screen reader gets the same as one sentence. */
+function Headline({ view }: { view: MonthView }) {
+  const { done, planned, target, needAnswer, result } = view;
+  const colour = result.kind === "short" ? "text-warning" : "text-primary";
   return (
-    <div aria-hidden="true" className="flex h-3 overflow-hidden rounded-full bg-muted">
-      <div className={`${colour} transition-[width]`} style={{ width: share(done) }} />
-      <div className={`${colour} opacity-35 transition-[width]`} style={{ width: share(planned) }} />
-    </div>
+    <>
+      <p className="sr-only">{view.headline}</p>
+      <div aria-hidden="true" className="flex items-center gap-4">
+        <Ring view={view} colour={colour} />
+        <div className="flex flex-col gap-1">
+          <p className={`text-3xl leading-none font-bold tracking-tight first-letter:uppercase ${colour}`}>
+            {describeResult(result)}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {done} done · {planned} planned · target {target}
+          </p>
+          {needAnswer > 0 && <p className="text-sm font-medium">{describeOpenDays(needAnswer)}</p>}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** The ring from the icon, filled by the month. Done is solid and planned is pale. */
+function Ring({ view: { done, planned, target }, colour }: { view: MonthView; colour: string }) {
+  const whole = Math.max(target, done + planned, 1);
+  const arc = (count: number, className: string) => (
+    <circle
+      cx="48"
+      cy="48"
+      r="40"
+      // The length of the whole circle counts as 1, so a part of it is a fraction.
+      pathLength={1}
+      strokeDasharray="1 1"
+      strokeDashoffset={1 - count / whole}
+      className={`transition-[stroke-dashoffset] duration-300 ${className}`}
+    />
+  );
+  return (
+    <svg viewBox="0 0 96 96" className={`size-24 shrink-0 ${colour}`}>
+      <g fill="none" stroke="currentColor" strokeWidth="11" transform="rotate(-90 48 48)">
+        <circle cx="48" cy="48" r="40" className="stroke-muted" />
+        {arc(done + planned, "opacity-35")}
+        {arc(done, "")}
+      </g>
+      <text x="48" y="49" textAnchor="middle" dominantBaseline="central" className="fill-foreground text-3xl font-semibold tabular-nums">
+        {done}
+      </text>
+    </svg>
   );
 }

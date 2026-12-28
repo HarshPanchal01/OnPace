@@ -47,7 +47,7 @@ export function CatchUp({ questions, onSave }: Props) {
   }
 
   return (
-    <section aria-labelledby="catch-up" className="flex flex-col gap-4 rounded-xl border border-amber-500 p-4">
+    <section aria-labelledby="catch-up" className="flex flex-col gap-4 rounded-xl border border-ask-border p-4">
       <div>
         <h2 id="catch-up" className="font-medium">
           Were you in?
@@ -75,7 +75,7 @@ export function CatchUp({ questions, onSave }: Props) {
                 key={entry}
                 value={entry}
                 variant="outline"
-                className="h-11 flex-1 aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:text-white lg:h-9 lg:aria-pressed:hover:bg-emerald-800"
+                className="h-11 flex-1 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:h-9 lg:aria-pressed:hover:bg-primary/85"
               >
                 {name}
               </ToggleGroupItem>
