@@ -1,15 +1,34 @@
 import { Hono, type Context } from "hono";
-import { whyRefused } from "../rules/changes.ts";
-import { isDay, isMonth, todayInToronto, type Month } from "../rules/dates.ts";
-import { headline, summarizeMonth, type MonthView } from "../rules/month.ts";
-import { checkEntry, checkSettings } from "./input.ts";
+import { whyRangeRefused, whyRefused } from "../rules/changes.ts";
+import { addDays, daysBetween, isDay, isMonth, todayInToronto, type Day, type Month } from "../rules/dates.ts";
+import {
+  describeDays,
+  firstQuestionDay,
+  headline,
+  summarizeMonth,
+  unansweredDays,
+  type MonthDay,
+  type MonthView,
+} from "../rules/month.ts";
+import { changePlan, planOn, upcomingPlans, type SettingsView } from "../rules/plans.ts";
+import { checkChanges, checkEntry, checkSettings } from "./input.ts";
+import { logRequests } from "./log.ts";
 import { requireLogin } from "./login.ts";
-import { deleteEntry, readEntries, readSettings, saveEntry, saveSettings, type Settings } from "./store.ts";
+import {
+  deleteEntry,
+  readEntries,
+  readSettings,
+  saveChanges,
+  saveEntry,
+  saveSettings,
+  type Settings,
+} from "./store.ts";
 
 type App = { Bindings: Env };
 
 const app = new Hono<App>();
 
+app.use(logRequests);
 // Keep this above every route, so that none can be reached without it.
 app.use(requireLogin);
 
@@ -20,6 +39,36 @@ app.get("/api/months/:month", async (c) => {
   const settings = await readSettings(c.env.DB);
   if (!settings) return notSetUp(c);
   return sendMonth(c, month, settings);
+});
+
+/** The days in a range, so that the page can show what a change to all of them would do. */
+app.get("/api/days", async (c) => {
+  const { from = "", to = "" } = c.req.query();
+  if (!isDay(from) || !isDay(to)) return c.json({ error: NOT_A_DATE }, 400);
+  const refusal = whyRangeRefused(from, to);
+  if (refusal) return c.json({ error: refusal }, 400);
+
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+  const facts = { ...settings, today: todayInToronto(new Date()), entries: await readEntries(c.env.DB, from, to) };
+  return c.json<{ days: MonthDay[] }>({ days: describeDays(daysBetween(from, to), facts) });
+});
+
+/** Saves changes to several days together. If one is refused, none are saved. */
+app.put("/api/days", async (c) => {
+  const changes = checkChanges(await readBody(c));
+  if (!changes.ok) return c.json({ error: changes.error }, 400);
+
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+  const limits = { today: todayInToronto(new Date()), startDate: settings.startDate };
+  for (const { date, entry } of changes.value) {
+    const refusal = entry === "clear" ? undefined : whyRefused(entry, date, limits);
+    if (refusal) return c.json({ error: `${date}: ${refusal}` }, 400);
+  }
+
+  await saveChanges(c.env.DB, changes.value);
+  return c.json({ saved: changes.value.length });
 });
 
 app.put("/api/days/:date", async (c) => {
@@ -50,12 +99,42 @@ app.delete("/api/days/:date", async (c) => {
   return sendMonth(c, date.slice(0, 7), settings);
 });
 
-app.put("/api/settings", async (c) => {
-  const settings = checkSettings(await readBody(c));
-  if (!settings.ok) return c.json({ error: settings.error }, 400);
+app.get("/api/settings", async (c) => {
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+  return c.json(viewSettings(settings, todayInToronto(new Date())));
+});
 
-  await saveSettings(c.env.DB, settings.value);
-  return c.json(settings.value);
+app.put("/api/settings", async (c) => {
+  const input = checkSettings(await readBody(c));
+  if (!input.ok) return c.json({ error: input.error }, 400);
+
+  const today = todayInToronto(new Date());
+  const { weeklyPlan, targetDays, startDate, from = today } = input.value;
+  const current = await readSettings(c.env.DB);
+  if (current && from < today) return c.json({ error: "A change can start today or later, not in the past" }, 400);
+
+  const plans = current
+    ? changePlan(current.plans, { from, weeklyPlan, targetDays }, today)
+    : [{ from: startDate, weeklyPlan, targetDays }];
+  const settings = { plans, startDate };
+  await saveSettings(c.env.DB, settings);
+  return c.json(viewSettings(settings, today));
+});
+
+/** Cancels a change to the plan and target that hasn't started. */
+app.delete("/api/settings/upcoming/:from", async (c) => {
+  const from = c.req.param("from");
+  if (!isDay(from)) return c.json({ error: NOT_A_DATE }, 400);
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+  const today = todayInToronto(new Date());
+  if (from <= today) return c.json({ error: "This change has already started" }, 400);
+
+  const cancelled = upcomingPlans(settings.plans, today).find((plan) => plan.from === from);
+  const left = { ...settings, plans: settings.plans.filter((plan) => plan !== cancelled) };
+  if (cancelled) await saveSettings(c.env.DB, left);
+  return c.json(viewSettings(left, today));
 });
 
 app.notFound((c) => c.json({ error: "There is nothing at this address" }, 404));
@@ -74,20 +153,25 @@ const NOT_A_DATE = "The day must be a real date, written YYYY-MM-DD";
  */
 async function sendMonth(c: Context<App>, month: Month, settings: Settings) {
   const today = todayInToronto(new Date());
-  const summary = summarizeMonth({
-    month,
-    today,
-    plan: settings.weeklyPlan,
-    startDate: settings.startDate,
-    entries: await readEntries(c.env.DB, month),
-  });
   const { startDate } = settings;
-  return c.json<MonthView>({ month, today, startDate, headline: headline(summary), ...summary });
+  const [entries, pastEntries] = await Promise.all([
+    // No month has a day after 31, and dates sort as text, so this covers every month.
+    readEntries(c.env.DB, `${month}-01`, `${month}-31`),
+    readEntries(c.env.DB, firstQuestionDay({ today, startDate }), addDays(today, -1)),
+  ]);
+  const summary = summarizeMonth({ ...settings, month, today, entries });
+  const questions = unansweredDays({ ...settings, today, entries: pastEntries });
+  return c.json<MonthView>({ month, today, startDate, headline: headline(summary), questions, ...summary });
+}
+
+function viewSettings({ plans, startDate }: Settings, today: Day): SettingsView {
+  const { weeklyPlan = [], targetDays = [] } = planOn(plans, today) ?? {};
+  return { today, startDate, weeklyPlan, targetDays, upcoming: upcomingPlans(plans, today) };
 }
 
 /** The code lets the page tell this apart from other problems, and ask for the settings. */
 function notSetUp(c: Context<App>) {
-  return c.json({ error: "Choose a weekly plan and a start date first", code: "not-set-up" }, 409);
+  return c.json({ error: "Choose the target days, a weekly plan and a start date first", code: "not-set-up" }, 409);
 }
 
 /** What a request sent, or undefined if it isn't JSON. The checks then refuse it. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { choicesFor, whyRefused } from "./changes.ts";
+import { choicesFor, clearDaysOff, markDaysOff, whyRangeRefused, whyRefused } from "./changes.ts";
 import type { MonthDay } from "./month.ts";
 
 const limits = { today: "2027-02-10", startDate: "2027-02-03" };
@@ -58,5 +58,44 @@ describe("the choices offered for a day", () => {
     ["a day off to come", { date: "2027-02-16", state: "day-off", entry: "day-off" }, ["added", "skipped"]],
   ])("%s", (_, day, choices) => {
     expect(choicesFor(day, limits)).toEqual(choices);
+  });
+});
+
+describe("marking several days off", () => {
+  // Friday, February 12 to Thursday, February 18. Monday the 15th is Family Day.
+  const days: MonthDay[] = [
+    { date: "2027-02-12", state: "confirmed", entry: "confirmed" },
+    { date: "2027-02-13", state: "none" },
+    { date: "2027-02-14", state: "planned", entry: "added" },
+    { date: "2027-02-15", state: "day-off", holiday: "Family Day" },
+    { date: "2027-02-16", state: "none" },
+    { date: "2027-02-17", state: "skipped", entry: "skipped" },
+    { date: "2027-02-18", state: "day-off", entry: "day-off" },
+  ];
+
+  test("changes only weekdays that aren't off yet, and keeps confirmed days", () => {
+    expect(markDaysOff(days)).toEqual({
+      changes: [
+        { date: "2027-02-16", entry: "day-off" },
+        { date: "2027-02-17", entry: "day-off" },
+      ],
+      kept: ["2027-02-12"],
+    });
+  });
+
+  test("turns a holiday that was changed to a working day back into a holiday", () => {
+    const changed: MonthDay = { date: "2027-02-15", state: "planned", entry: "added", holiday: "Family Day" };
+    expect(markDaysOff([changed]).changes).toEqual([{ date: "2027-02-15", entry: "clear" }]);
+  });
+
+  test("can be undone, which leaves every other entry and holiday alone", () => {
+    expect(clearDaysOff(days)).toEqual([{ date: "2027-02-18", entry: "clear" }]);
+  });
+
+  test("needs the days in order, and not too many", () => {
+    expect(whyRangeRefused("2027-02-12", "2027-02-12")).toBeUndefined();
+    expect(whyRangeRefused("2027-02-12", "2027-02-11")).toMatch("before the first day");
+    expect(whyRangeRefused("2027-01-01", "2027-04-10")).toBeUndefined(); // 100 days
+    expect(whyRangeRefused("2027-01-01", "2027-04-11")).toMatch("100 days or fewer");
   });
 });

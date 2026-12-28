@@ -1,5 +1,6 @@
-import { daysInMonth, weekdayOf, type Day, type Month, type Weekday } from "./dates.ts";
+import { addDays, daysBetween, daysInMonth, weekdayOf, type Day, type Month, type Weekday } from "./dates.ts";
 import { holidaysIn } from "./holidays.ts";
+import { planOn, type PlanPeriod } from "./plans.ts";
 
 /** What the owner has said about a day. These are the only facts stored about days. */
 export const ENTRIES = ["added", "confirmed", "skipped", "day-off"] as const;
@@ -14,18 +15,17 @@ export type DayState =
   /** Not planned, and nothing to ask about. */
   | "none";
 
-/** The app never plans weekends on its own, so the plan can't hold them. */
-export type PlanWeekday = Exclude<Weekday, 0 | 6>;
-
-export type MonthInput = {
-  month: Month;
+/** What the state of a day is worked out from. */
+export type Facts = {
   today: Day;
-  /** The weekly plan. Monday is 1 and Friday is 5. */
-  plan: readonly PlanWeekday[];
+  /** Every weekly plan with its target days, oldest first. The last ones can start in the future. */
+  plans: readonly PlanPeriod[];
   /** The first day of tracking. Earlier days are never planned or asked about. */
   startDate: Day;
   entries: ReadonlyMap<Day, Entry>;
 };
+
+export type MonthInput = Facts & { month: Month };
 
 export type MonthDay = {
   date: Day;
@@ -56,30 +56,19 @@ export type MonthView = MonthSummary & {
   today: Day;
   startDate: Day;
   headline: string;
+  /** Days that need an answer, oldest first. They can be from any month. */
+  questions: Day[];
 };
-
-/** Tuesday, Wednesday and Thursday set the target. */
-const TARGET_WEEKDAYS: readonly Weekday[] = [2, 3, 4];
 
 /** Works out everything the app shows about a month from the stored facts. */
 export function summarizeMonth(input: MonthInput): MonthSummary {
-  const holidays = holidaysIn(Number(input.month.slice(0, 4)));
-  const days = daysInMonth(input.month).map((date): MonthDay => {
-    const holiday = holidays.get(date);
-    const entry = input.entries.get(date);
-    return {
-      date,
-      state: stateOf(date, holiday !== undefined, input),
-      ...(entry && { entry }),
-      ...(holiday && { holiday }),
-    };
-  });
+  const days = describeDays(daysInMonth(input.month), input);
 
   const count = (state: DayState) => days.filter((day) => day.state === state).length;
   const done = count("confirmed");
   const planned = count("planned");
   const target = days.filter(
-    (day) => TARGET_WEEKDAYS.includes(weekdayOf(day.date)) && day.state !== "day-off",
+    ({ date, state }) => state !== "day-off" && includes(planOn(input.plans, date)?.targetDays, weekdayOf(date)),
   ).length;
 
   return {
@@ -92,21 +81,52 @@ export function summarizeMonth(input: MonthInput): MonthSummary {
   };
 }
 
-function stateOf(date: Day, isHoliday: boolean, input: MonthInput): DayState {
+/** The state of each day, with the owner's entry and the public holiday if it has them. */
+export function describeDays(dates: readonly Day[], facts: Facts): MonthDay[] {
+  const years = new Set(dates.map((date) => Number(date.slice(0, 4))));
+  const holidays = new Map([...years].flatMap((year) => [...holidaysIn(year)]));
+  return dates.map((date) => {
+    const holiday = holidays.get(date);
+    const entry = facts.entries.get(date);
+    return {
+      date,
+      state: stateOf(date, holiday !== undefined, facts),
+      ...(entry && { entry }),
+      ...(holiday && { holiday }),
+    };
+  });
+}
+
+/** The first day worth asking about. A year is far enough, and keeps the work on each page load small. */
+export function firstQuestionDay({ today, startDate }: Pick<Facts, "today" | "startDate">): Day {
+  const yearAgo = addDays(today, -365);
+  return startDate > yearAgo ? startDate : yearAgo;
+}
+
+/** Past days that were planned and never answered, oldest first. */
+export function unansweredDays(facts: Facts): Day[] {
+  const past = daysBetween(firstQuestionDay(facts), addDays(facts.today, -1));
+  return describeDays(past, facts)
+    .filter(({ state }) => state === "needs-answer")
+    .map(({ date }) => date);
+}
+
+function stateOf(date: Day, isHoliday: boolean, facts: Facts): DayState {
   // The owner's own entry comes first, so it can override a public holiday.
-  const entry = input.entries.get(date);
+  const entry = facts.entries.get(date);
   if (entry === "confirmed" || entry === "skipped" || entry === "day-off") return entry;
 
   if (entry !== "added") {
     if (isHoliday) return "day-off";
-    const plan: readonly Weekday[] = input.plan;
-    if (!plan.includes(weekdayOf(date))) return "none";
+    if (!includes(planOn(facts.plans, date)?.weeklyPlan, weekdayOf(date))) return "none";
   }
 
   // Dates written YYYY-MM-DD sort in calendar order, so they can be compared as text.
-  if (date < input.startDate) return "none";
-  return date < input.today ? "needs-answer" : "planned";
+  if (date < facts.startDate) return "none";
+  return date < facts.today ? "needs-answer" : "planned";
 }
+
+const includes = (days: readonly Weekday[] = [], weekday: Weekday) => days.includes(weekday);
 
 function resultOf(done: number, planned: number, target: number): Result {
   if (done >= target) return { kind: "target-met" };

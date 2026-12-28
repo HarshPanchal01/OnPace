@@ -97,11 +97,17 @@ Open a new chat in this folder and paste:
 
 ### 6. Catching up and settings
 
-**Build:** the "Were you in on Monday?" questions, a way to mark several days off at once, and a settings page for the weekly plan and start date.
+**Build:** the "Were you in on Monday?" questions, a way to mark several days off at once, and a settings page for the weekly plan, the target days and the start date.
 
 **Learn:** how to make a correction cheap, and what should happen to old data when a setting changes.
 
 **Done when:** a week of unanswered days can be cleared in a few taps, and changing the plan leaves answered days alone.
+
+**Where it stands:** built and tested on the PC, but not live yet. Ask Harsh, then do these in order:
+
+1. Run migrations `0002` and `0003` on the live database, using the ID from `npx cf d1 list`: `npx cf d1 migrations apply <database ID>`. They move the weekly plan to its own table and add the target days, so **the live app stops working until step 2 is done**.
+2. Deploy straight away: `npm run deploy`
+3. On the phone, check that the calendar and the plan in Settings are the same as before.
 
 ### 7. Automatic tests and deployment
 

@@ -1,41 +1,77 @@
-import type { Day, Month } from "../rules/dates.ts";
-import type { Entry, PlanWeekday } from "../rules/month.ts";
+import type { DayChange } from "../rules/changes.ts";
+import type { Day } from "../rules/dates.ts";
+import type { Entry } from "../rules/month.ts";
+import type { PlanPeriod, PlanWeekday } from "../rules/plans.ts";
 
 /** The only file that talks to the database. Values always go in through `bind`, never into the SQL text. */
 
-export type Settings = { weeklyPlan: PlanWeekday[]; startDate: Day };
+/** Every weekly plan with its target days, oldest first, and the first day of tracking. */
+export type Settings = { plans: PlanPeriod[]; startDate: Day };
 
-type SettingsRow = { weekly_plan: string; start_date: string };
+type SettingsRow = { start_date: Day };
+type PlanRow = { from_date: Day; weekdays: string; target_weekdays: string };
 type DayRow = { date: Day; entry: Entry };
 
 /** The settings, or undefined if OnPace hasn't been set up yet. */
 export async function readSettings(db: D1Database): Promise<Settings | undefined> {
-  const row = await db.prepare("SELECT weekly_plan, start_date FROM settings").first<SettingsRow>();
-  if (!row) return undefined;
+  const [settings, plans] = await Promise.all([
+    db.prepare("SELECT start_date FROM settings").first<SettingsRow>(),
+    db.prepare("SELECT from_date, weekdays, target_weekdays FROM weekly_plans ORDER BY from_date").all<PlanRow>(),
+  ]);
+  if (!settings) return undefined;
   return {
-    // Stored as digits, so '135' becomes [1, 3, 5].
-    weeklyPlan: Array.from(row.weekly_plan, (digit) => Number(digit) as PlanWeekday),
-    startDate: row.start_date,
+    plans: plans.results.map((row) => ({
+      from: row.from_date,
+      weeklyPlan: fromDigits(row.weekdays),
+      targetDays: fromDigits(row.target_weekdays),
+    })),
+    startDate: settings.start_date,
   };
 }
 
-export async function saveSettings(db: D1Database, { weeklyPlan, startDate }: Settings) {
-  await db
-    .prepare(
-      `INSERT INTO settings (id, weekly_plan, start_date) VALUES (1, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET weekly_plan = excluded.weekly_plan, start_date = excluded.start_date`,
-    )
-    .bind(weeklyPlan.join(""), startDate)
-    .run();
+/** Weekdays are stored as digits, so '135' becomes [1, 3, 5]. */
+const fromDigits = (digits: string) => Array.from(digits, (digit) => Number(digit) as PlanWeekday);
+
+/** Replaces the settings and the list of plans. A batch saves everything or nothing. */
+export async function saveSettings(db: D1Database, { plans, startDate }: Settings) {
+  const addPlan = db.prepare("INSERT INTO weekly_plans (from_date, weekdays, target_weekdays) VALUES (?, ?, ?)");
+  await db.batch([
+    db.prepare("DELETE FROM weekly_plans"),
+    ...plans.map((plan) => addPlan.bind(plan.from, plan.weeklyPlan.join(""), plan.targetDays.join(""))),
+    db
+      .prepare(
+        `INSERT INTO settings (id, start_date) VALUES (1, ?)
+         ON CONFLICT (id) DO UPDATE SET start_date = excluded.start_date`,
+      )
+      .bind(startDate),
+  ]);
 }
 
-export async function readEntries(db: D1Database, month: Month): Promise<Map<Day, Entry>> {
+/** The entries from the first day to the last, counting both. */
+export async function readEntries(db: D1Database, first: Day, last: Day): Promise<Map<Day, Entry>> {
   const { results } = await db
     .prepare("SELECT date, entry FROM office_days WHERE date BETWEEN ? AND ?")
-    // No month has a day after 31, and dates sort as text, so this covers every month.
-    .bind(`${month}-01`, `${month}-31`)
+    .bind(first, last)
     .all<DayRow>();
   return new Map(results.map((row) => [row.date, row.entry]));
+}
+
+/** Saves several changes. A batch saves everything or nothing. */
+export async function saveChanges(db: D1Database, changes: readonly DayChange[]) {
+  // Each list goes in as one JSON value, because a query can't take one value per day for this many days.
+  const saved = JSON.stringify(changes.filter(({ entry }) => entry !== "clear"));
+  const cleared = JSON.stringify(changes.filter(({ entry }) => entry === "clear").map(({ date }) => date));
+  await db.batch([
+    db
+      .prepare(
+        // Without WHERE, SQLite would read ON CONFLICT as part of the SELECT.
+        `INSERT INTO office_days (date, entry)
+         SELECT value ->> 'date', value ->> 'entry' FROM json_each(?) WHERE true
+         ON CONFLICT (date) DO UPDATE SET entry = excluded.entry`,
+      )
+      .bind(saved),
+    db.prepare("DELETE FROM office_days WHERE date IN (SELECT value FROM json_each(?))").bind(cleared),
+  ]);
 }
 
 /** Saves an entry, replacing any the day already has. */

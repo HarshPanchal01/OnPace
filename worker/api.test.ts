@@ -25,15 +25,20 @@ async function send(method: string, path: string, body?: unknown) {
   return { status: response.status, body: (await response.json()) as any };
 }
 
-const setUp = () => send("PUT", "/api/settings", { weeklyPlan: [1, 3, 5], startDate: "2027-02-01" });
+const setUp = () => send("PUT", "/api/settings", { weeklyPlan: [1, 3, 5], targetDays: [2, 3, 4], startDate: "2027-02-01" });
 const setDay = (date: string, entry: string) => send("PUT", `/api/days/${date}`, { entry });
 const savedDays = async () => (await db.prepare("SELECT date, entry FROM office_days ORDER BY date").all()).results;
 const savedSettings = async () => (await db.prepare("SELECT * FROM settings").all()).results;
+const savedPlans = async () => (await db.prepare("SELECT * FROM weekly_plans ORDER BY from_date").all()).results;
 const stateOn = (body: any, date: string) => body.days.find((day: any) => day.date === date).state;
 
 describe("before OnPace is set up", () => {
   test.each([
     ["GET", "/api/months/2027-02", undefined],
+    ["GET", "/api/settings", undefined],
+    ["DELETE", "/api/settings/upcoming/2027-03-01", undefined],
+    ["GET", "/api/days?from=2027-02-10&to=2027-02-12", undefined],
+    ["PUT", "/api/days", { changes: [{ date: "2027-02-10", entry: "confirmed" }] }],
     ["PUT", "/api/days/2027-02-10", { entry: "confirmed" }],
     ["DELETE", "/api/days/2027-02-10", undefined],
   ])("%s %s asks for the settings", async (method, path, body) => {
@@ -44,39 +49,71 @@ describe("before OnPace is set up", () => {
 
 describe("settings", () => {
   test("are saved, with the plan in order and without repeats", async () => {
-    const settings = { weeklyPlan: [5, 1, 3, 1], startDate: "2027-02-01" };
+    const settings = { weeklyPlan: [5, 1, 3, 1], targetDays: [2, 3, 4], startDate: "2027-02-01" };
     expect(await send("PUT", "/api/settings", settings)).toEqual({
       status: 200,
-      body: { weeklyPlan: [1, 3, 5], startDate: "2027-02-01" },
+      body: {
+        weeklyPlan: [1, 3, 5],
+        targetDays: [2, 3, 4],
+        startDate: "2027-02-01",
+        today: "2027-02-10",
+        upcoming: [],
+      },
     });
-    expect(await savedSettings()).toEqual([{ id: 1, weekly_plan: "135", start_date: "2027-02-01" }]);
+    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-01" }]);
+    expect(await savedPlans()).toEqual([{ from_date: "2027-02-01", weekdays: "135", target_weekdays: "234" }]);
+    expect((await send("GET", "/api/settings")).body).toMatchObject({ weeklyPlan: [1, 3, 5], targetDays: [2, 3, 4], startDate: "2027-02-01" });
   });
 
   test("replace the old ones, and leave entries alone", async () => {
     await setUp();
     await setDay("2027-02-10", "confirmed");
-    await send("PUT", "/api/settings", { weeklyPlan: [2], startDate: "2027-02-08" });
+    await send("PUT", "/api/settings", { weeklyPlan: [2], targetDays: [2, 3, 4], startDate: "2027-02-08" });
 
-    expect(await savedSettings()).toEqual([{ id: 1, weekly_plan: "2", start_date: "2027-02-08" }]);
+    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-08" }]);
     const { body } = await send("GET", "/api/months/2027-02");
     expect(stateOn(body, "2027-02-10")).toBe("confirmed");
     expect(stateOn(body, "2027-02-16")).toBe("planned"); // A Tuesday, now in the plan
     expect(stateOn(body, "2027-02-17")).toBe("none"); // A Wednesday, no longer in it
   });
 
+  test("a new plan starts today, and earlier days keep the plan they had", async () => {
+    await setUp();
+    const { body: before } = await send("GET", "/api/months/2027-02");
+    await send("PUT", "/api/settings", { weeklyPlan: [2, 4], targetDays: [2, 3, 4], startDate: "2027-02-01" });
+
+    expect(await savedPlans()).toEqual([
+      { from_date: "2027-02-01", weekdays: "135", target_weekdays: "234" },
+      { from_date: "2027-02-10", weekdays: "24", target_weekdays: "234" },
+    ]);
+    const { body: after } = await send("GET", "/api/months/2027-02");
+    expect(before.questions).toEqual(["2027-02-01", "2027-02-03", "2027-02-05", "2027-02-08"]);
+    expect(after.questions).toEqual(before.questions);
+    expect(after.days.slice(0, 9)).toEqual(before.days.slice(0, 9));
+    expect(stateOn(after, "2027-02-11")).toBe("planned"); // A Thursday, now in the plan
+  });
+
   test("allow an empty plan, for someone who adds every day by hand", async () => {
-    await send("PUT", "/api/settings", { weeklyPlan: [], startDate: "2027-02-01" });
+    await send("PUT", "/api/settings", { weeklyPlan: [], targetDays: [2, 3, 4], startDate: "2027-02-01" });
     expect((await send("GET", "/api/months/2027-02")).body).toMatchObject({ planned: 0, target: 12 });
   });
 
   test.each([
-    ["a Saturday in the plan", { weeklyPlan: [1, 6], startDate: "2027-02-01" }, "weekly plan"],
-    ["a Sunday in the plan", { weeklyPlan: [0], startDate: "2027-02-01" }, "weekly plan"],
-    ["a plan written as text", { weeklyPlan: "135", startDate: "2027-02-01" }, "weekly plan"],
-    ["weekdays written as text", { weeklyPlan: ["1"], startDate: "2027-02-01" }, "weekly plan"],
+    ["a Saturday in the plan", { weeklyPlan: [1, 6], targetDays: [2, 3, 4], startDate: "2027-02-01" }, "weekly plan"],
+    ["a Sunday in the plan", { weeklyPlan: [0], targetDays: [2, 3, 4], startDate: "2027-02-01" }, "weekly plan"],
+    ["a plan written as text", { weeklyPlan: "135", targetDays: [2, 3, 4], startDate: "2027-02-01" }, "weekly plan"],
+    ["weekdays written as text", { weeklyPlan: ["1"], targetDays: [2, 3, 4], startDate: "2027-02-01" }, "weekly plan"],
     ["no plan", { startDate: "2027-02-01" }, "weekly plan"],
-    ["an impossible start date", { weeklyPlan: [1], startDate: "2027-02-30" }, "start date"],
-    ["no start date", { weeklyPlan: [1] }, "start date"],
+    ["an impossible start date", { weeklyPlan: [1], targetDays: [2, 3, 4], startDate: "2027-02-30" }, "start date"],
+    ["no start date", { weeklyPlan: [1], targetDays: [2, 3, 4] }, "start date"],
+    ["no target days", { weeklyPlan: [1], startDate: "2027-02-01" }, "target days"],
+    ["a Saturday in the target", { weeklyPlan: [1], targetDays: [6], startDate: "2027-02-01" }, "target days"],
+    ["an empty target", { weeklyPlan: [1], targetDays: [], startDate: "2027-02-01" }, "at least one day"],
+    [
+      "an impossible day to start",
+      { weeklyPlan: [1], targetDays: [2], startDate: "2027-02-01", from: "2027-02-30" },
+      "real date",
+    ],
     ["something that isn't JSON", "hello", "weekly plan"],
     ["nothing", undefined, "weekly plan"],
   ])("refuse %s", async (_, body, message) => {
@@ -84,6 +121,52 @@ describe("settings", () => {
     expect(response.status).toBe(400);
     expect(response.body.error).toMatch(message);
     expect(await savedSettings()).toEqual([]);
+    expect(await savedPlans()).toEqual([]);
+  });
+});
+
+describe("a change that starts later", () => {
+  beforeEach(setUp);
+  const change = (from: string, days: number[]) =>
+    send("PUT", "/api/settings", { weeklyPlan: days, targetDays: days, startDate: "2027-02-01", from });
+  const totals = async (month: string) => {
+    const { target, planned } = (await send("GET", `/api/months/${month}`)).body;
+    return { target, planned };
+  };
+
+  test("shows in the months after it, and nowhere before it", async () => {
+    const february = await totals("2027-02");
+    const { status, body } = await change("2027-03-01", [1, 2, 3, 4]);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      weeklyPlan: [1, 3, 5],
+      targetDays: [2, 3, 4],
+      upcoming: [{ from: "2027-03-01", weeklyPlan: [1, 2, 3, 4], targetDays: [1, 2, 3, 4] }],
+    });
+    expect(await totals("2027-02")).toEqual(february);
+    expect(await totals("2027-03")).toEqual({ target: 19, planned: 19 });
+
+    setNow("2027-03-01T17:00:00Z");
+    expect((await send("GET", "/api/settings")).body).toMatchObject({ targetDays: [1, 2, 3, 4], upcoming: [] });
+  });
+
+  test("can be cancelled, which is safe to repeat", async () => {
+    const before = await savedPlans();
+    await change("2027-03-01", [1, 2, 3, 4]);
+    for (const _ of ["first", "second"]) {
+      const { status, body } = await send("DELETE", "/api/settings/upcoming/2027-03-01");
+      expect(status).toBe(200);
+      expect(body.upcoming).toEqual([]);
+    }
+    expect(await savedPlans()).toEqual(before);
+  });
+
+  test("can't start in the past, and can't be cancelled once it has started", async () => {
+    const before = await savedPlans();
+    expect((await change("2027-02-09", [1])).body.error).toMatch("today or later");
+    expect((await send("DELETE", "/api/settings/upcoming/2027-02-01")).body.error).toMatch("already started");
+    expect((await send("DELETE", "/api/settings/upcoming/2027-02-30")).status).toBe(400);
+    expect(await savedPlans()).toEqual(before);
   });
 });
 
@@ -106,6 +189,15 @@ describe("reading a month", () => {
     });
     expect(body.days).toHaveLength(28);
     expect(body.days[14]).toEqual({ date: "2027-02-15", state: "day-off", holiday: "Family Day" });
+  });
+
+  test("asks about unanswered days from every month", async () => {
+    setNow("2027-03-03T17:00:00Z");
+    for (const day of ["01", "03", "05", "08", "10", "12", "17", "19", "22", "24"]) await setDay(`2027-02-${day}`, "skipped");
+    for (const month of ["2027-03", "2027-06"]) {
+      const { body } = await send("GET", `/api/months/${month}`);
+      expect(body.questions).toEqual(["2027-02-26", "2027-03-01"]);
+    }
   });
 
   test("uses only that month's entries", async () => {
@@ -179,12 +271,103 @@ describe("changing a day", () => {
   });
 });
 
+describe("changing several days", () => {
+  beforeEach(setUp);
+  const setDays = (...changes: unknown[]) => send("PUT", "/api/days", { changes });
+
+  test("saves, replaces and clears them together", async () => {
+    await setDay("2027-02-03", "skipped");
+    await setDay("2027-02-05", "confirmed");
+    const { status, body } = await setDays(
+      { date: "2027-02-01", entry: "confirmed" },
+      { date: "2027-02-03", entry: "day-off" },
+      { date: "2027-02-05", entry: "clear" },
+    );
+    expect({ status, body }).toEqual({ status: 200, body: { saved: 3 } });
+    expect(await savedDays()).toEqual([
+      { date: "2027-02-01", entry: "confirmed" },
+      { date: "2027-02-03", entry: "day-off" },
+    ]);
+  });
+
+  test("works for the most days allowed", async () => {
+    const weekdays = Array.from({ length: 200 }, (_, i) => new Date(Date.UTC(2027, 2, 1 + i)))
+      .filter((date) => date.getUTCDay() % 6 !== 0)
+      .map((date) => ({ date: date.toISOString().slice(0, 10), entry: "day-off" }));
+    expect(await setDays(...weekdays.slice(0, 100))).toMatchObject({ status: 200, body: { saved: 100 } });
+    expect(await savedDays()).toHaveLength(100);
+    expect((await setDays(...weekdays.slice(0, 101))).status).toBe(400);
+  });
+
+  test.each([
+    ["one can't be confirmed yet", [{ date: "2027-02-11", entry: "confirmed" }], "2027-02-11: You can't confirm"],
+    ["one is a weekend day off", [{ date: "2027-02-13", entry: "day-off" }], "Only weekdays"],
+    ["one is an impossible date", [{ date: "2027-02-30", entry: "skipped" }], "real date"],
+    ["one has an unknown entry", [{ date: "2027-02-05", entry: "vacation" }], "one of: added"],
+    ["one is sent twice", [{ date: "2027-02-01", entry: "skipped" }], "only once"],
+    ["one isn't a change at all", [null], "real date"],
+  ])("saves none if %s", async (_, bad, message) => {
+    const response = await setDays({ date: "2027-02-01", entry: "confirmed" }, ...bad);
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(message);
+    expect(await savedDays()).toEqual([]);
+  });
+
+  test.each([{}, { changes: [] }, { changes: "all" }, "hello"])("refuses %j", async (body) => {
+    expect((await send("PUT", "/api/days", body)).status).toBe(400);
+  });
+});
+
+describe("reading a range of days", () => {
+  beforeEach(setUp);
+
+  test("can cross into another month", async () => {
+    await setDay("2027-03-01", "day-off");
+    const { status, body } = await send("GET", "/api/days?from=2027-02-26&to=2027-03-02");
+    expect(status).toBe(200);
+    expect(body.days).toEqual([
+      { date: "2027-02-26", state: "planned" },
+      { date: "2027-02-27", state: "none" },
+      { date: "2027-02-28", state: "none" },
+      { date: "2027-03-01", state: "day-off", entry: "day-off" },
+      { date: "2027-03-02", state: "none" },
+    ]);
+  });
+
+  test.each([
+    ["", "real date"],
+    ["?from=2027-02-30&to=2027-03-02", "real date"],
+    ["?from=2027-03-02&to=2027-03-01", "before the first day"],
+    ["?from=2027-03-01&to=2028-03-01", "100 days or fewer"],
+  ])("refuses %s", async (query, message) => {
+    const response = await send("GET", `/api/days${query}`);
+    expect(response).toMatchObject({ status: 400, body: { error: expect.stringContaining(message) } });
+  });
+});
+
+test("the migrations keep the plan and target already in use, from the start date", async () => {
+  await reset();
+  await applyD1Migrations(db, TEST_MIGRATIONS.slice(0, 1));
+  await db.prepare("INSERT INTO settings (id, weekly_plan, start_date) VALUES (1, '135', '2027-02-01')").run();
+  await db.prepare("INSERT INTO office_days (date, entry) VALUES ('2027-02-03', 'confirmed')").run();
+
+  await applyD1Migrations(db, TEST_MIGRATIONS);
+  expect((await send("GET", "/api/settings")).body).toMatchObject({ weeklyPlan: [1, 3, 5], targetDays: [2, 3, 4], startDate: "2027-02-01" });
+  expect(await savedPlans()).toEqual([{ from_date: "2027-02-01", weekdays: "135", target_weekdays: "234" }]);
+  expect(await savedDays()).toEqual([{ date: "2027-02-03", entry: "confirmed" }]);
+});
+
 // The API checks first, so these only matter if it has a mistake or someone edits the data by hand.
 describe("the database itself refuses", () => {
   const addDay = (date: string | null, entry: string | null) =>
     db.prepare("INSERT INTO office_days (date, entry) VALUES (?, ?)").bind(date, entry).run();
-  const addSettings = (id: number, plan: string, start: string) =>
-    db.prepare("INSERT INTO settings (id, weekly_plan, start_date) VALUES (?, ?, ?)").bind(id, plan, start).run();
+  const addSettings = (id: number, start: string) =>
+    db.prepare("INSERT INTO settings (id, start_date) VALUES (?, ?)").bind(id, start).run();
+  const addPlan = (from: string, weekdays: string, target = "234") =>
+    db
+      .prepare("INSERT INTO weekly_plans (from_date, weekdays, target_weekdays) VALUES (?, ?, ?)")
+      .bind(from, weekdays, target)
+      .run();
 
   test("two rows for one date", async () => {
     await addDay("2027-02-10", "confirmed");
@@ -193,7 +376,9 @@ describe("the database itself refuses", () => {
 
   test.each(["2027-02-30", "2027-2-1", "tomorrow", "now", "", "2027-02-10T12:00", null])("the date %s", async (date) => {
     await expect(addDay(date, "confirmed")).rejects.toThrow();
-    if (date !== null) await expect(addSettings(1, "135", date)).rejects.toThrow();
+    if (date === null) return;
+    await expect(addSettings(1, date)).rejects.toThrow();
+    await expect(addPlan(date, "135")).rejects.toThrow();
   });
 
   test.each(["planned", "", null])("the entry %s", async (entry) => {
@@ -201,12 +386,22 @@ describe("the database itself refuses", () => {
   });
 
   test.each(["06", "7", "1,3", "Mon"])("the plan %s", async (plan) => {
-    await expect(addSettings(1, plan, "2027-02-01")).rejects.toThrow("CHECK");
+    await expect(addPlan("2027-02-01", plan)).rejects.toThrow("CHECK");
+    await expect(addPlan("2027-02-01", "135", plan)).rejects.toThrow("CHECK");
+  });
+
+  test("a plan with no target days", async () => {
+    await expect(addPlan("2027-02-01", "135", "")).rejects.toThrow("CHECK");
+  });
+
+  test("two plans that start on one day", async () => {
+    await addPlan("2027-02-01", "135");
+    await expect(addPlan("2027-02-01", "24")).rejects.toThrow("UNIQUE");
   });
 
   test("a second row of settings", async () => {
-    await addSettings(1, "135", "2027-02-01");
-    await expect(addSettings(1, "24", "2027-02-01")).rejects.toThrow("UNIQUE");
-    await expect(addSettings(2, "24", "2027-02-01")).rejects.toThrow("CHECK");
+    await addSettings(1, "2027-02-01");
+    await expect(addSettings(1, "2027-02-02")).rejects.toThrow("UNIQUE");
+    await expect(addSettings(2, "2027-02-01")).rejects.toThrow("CHECK");
   });
 });

@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { addMonths, todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import type { Entry, MonthView, Result } from "../rules/month.ts";
@@ -21,9 +22,11 @@ type Props = {
   onMonth: (month: Month) => void;
   onOpenDay: (day: Day | undefined) => void;
   onChoose: (day: Day, entry: Entry | "clear") => void;
+  /** The questions about past days, shown between the headline and the calendar. */
+  catchUp: ReactNode;
 };
 
-export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, onChoose }: Props) {
+export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, onChoose, catchUp }: Props) {
   // The answer to a change belongs to the month on screen, so stay on it until the answer arrives.
   const saving = change?.status === "saving";
   const thisMonth = (view?.today ?? todayInToronto(new Date())).slice(0, 7);
@@ -66,6 +69,7 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
         )}
       </section>
 
+      {catchUp}
       <Calendar month={month} view={view} savingDay={saving ? change.date : undefined} onOpenDay={onOpenDay} />
       <DayPanel view={view} openDay={openDay} change={change} onClose={() => onOpenDay(undefined)} onChoose={onChoose} />
     </>

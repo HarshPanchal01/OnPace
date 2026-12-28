@@ -126,7 +126,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 9. Days off lower the target
 
-**Date:** 2026-12-27
+**Date:** 2026-12-27. The target days can now be changed (see decision 25).
 
 **Decision:** vacation, sick days, business events and public holidays are marked as days off. One that falls on a Tuesday, Wednesday or Thursday lowers the month's target by 1. The reason isn't stored.
 
@@ -238,7 +238,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 16. One row of settings, with a column for each
 
-**Date:** 2026-12-28
+**Date:** 2026-12-28. The weekly plan has since moved to its own table (see decision 22).
 
 **Decision:** the `settings` table holds one row at most, with a column for the weekly plan and a column for the start date.
 
@@ -324,6 +324,65 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** each change waits for a round trip to the server.
 
 **In one sentence:** when in doubt, ask the database instead of assuming.
+
+## 22. Every weekly plan is kept, with the day it started
+
+**Date:** 2026-12-28
+
+**Decision:** a `weekly_plans` table holds each plan and its first day. Earlier days keep the plan they had. A new plan first always started today; decision 25 lets it start later.
+
+**Also considered:** keeping only the current plan. No database change, but switching from Monday, Wednesday and Friday to Tuesday and Thursday would ask about past Tuesdays that were never planned, and drop the unanswered Mondays.
+
+**Why:** "this was my plan from this date" is a fact. Once it's overwritten, nothing else in the database can bring it back.
+
+**Trade-off:** one more table, and a wrong plan noticed days later can't be corrected for the past. Those days have to be answered one by one.
+
+**In one sentence:** a plan that has been used is part of the record, so a new one is added instead of replacing it.
+
+## 23. Past days are answered in a list, with one Save
+
+**Date:** 2026-12-28
+
+**Decision:** unanswered days from every month are listed above the calendar, five at a time. Each gets an answer, nothing is chosen in advance, and one Save stores them all.
+
+**Also considered:** saving each answer on its first tap. One tap fewer, but the question would disappear at once, so a wrong tap would be easy to miss.
+
+**Why:** it follows decision 20. A false office day is worse than an extra tap, and here the choices can be checked before they're stored.
+
+**Trade-off:** choices that haven't been saved are lost if the page is closed.
+
+**In one sentence:** answer quickly, look once, then save.
+
+## 24. Several days off are chosen by first and last day
+
+**Date:** 2026-12-28
+
+**Decision:** a panel takes a first and last day, lists what will change, and saves it all together. Confirmed days are kept. The same panel can clear days off.
+
+**Also considered:** tapping days on the calendar. Better for scattered days, but awkward for a vacation that crosses two months.
+
+**Why:** a vacation is a range, and seeing the list first catches a wrong date. If the save fails, none of the days change, so a vacation is never half marked.
+
+**Trade-off:** scattered days still have to be marked one at a time. Clearing a day off goes back to the weekly plan, not to an entry the day had before.
+
+**In one sentence:** show what a big change will do, then do all of it or none of it.
+
+## 25. The target days are a setting, with a day they start
+
+**Date:** 2026-12-28
+
+**Decision:** the weekdays that set the target are chosen in the settings and stored with each weekly plan. One "Starting from" date, today or later, covers both.
+
+**Also considered:**
+- *Leaving Tuesday to Thursday in the code.* A new rule would need a code change, and so would anyone else's copy.
+- *One target setting for all time.* Simpler, but a month that finished on target could later show as short.
+- *Always starting today.* No date to choose, but a change known in advance would have to be entered on the day, and next month's forecast would be wrong until then.
+
+**Why:** a new rule is usually announced before it starts, and past months should be judged by the rule they had.
+
+**Trade-off:** one more question during setup. A rule that is entered late can't be applied to days that have passed.
+
+**In one sentence:** a rule has a start date, so changing it doesn't rewrite the past.
 
 ---
 

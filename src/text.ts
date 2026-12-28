@@ -9,6 +9,16 @@ export const monthName = (month: Month) => format(`${month}-01`, { month: "long"
 /** For example, "Monday, February 15". */
 export const dayName = (day: Day) => format(day, { weekday: "long", month: "long", day: "numeric" });
 
+/** For example, "Mon, Feb 15". */
+export const shortDayName = (day: Day) => format(day, { weekday: "short", month: "short", day: "numeric" });
+
+/** For example, "Monday, March 1, 2027". */
+export const fullDayName = (day: Day) =>
+  format(day, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+/** For example, "1 day" or "3 days". */
+export const countDays = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
+
 function format(day: Day, options: Intl.DateTimeFormatOptions): string {
   // A day has no time zone. Reading and writing it in UTC keeps it from moving to the day before.
   return new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));

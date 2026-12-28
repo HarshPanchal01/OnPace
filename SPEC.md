@@ -15,23 +15,32 @@ Anyone else who wants to use OnPace sets up their own copy, with their own Cloud
 - Shows a month view of planned and confirmed office days. Tapping a day opens a panel with the choices that make sense for it.
 - Shows a headline such as "7 done, 5 planned, target 12: on pace".
 - Asks about past days that were planned but never answered, such as "Were you in on Monday?"
-- Lets the weekly plan be changed.
-- Lets any weekday be marked as a day off, which can lower the month's target.
+- Lets the weekly plan and the target be changed, from today or a later day.
+- Lets any weekday be marked as a day off, which can lower the month's target. Several days can be marked at once.
 - Downloads all the data as a file.
 - Requires a login that only the owner can pass.
 
 ### The target
 
-The target is **the number of Tuesdays, Wednesdays and Thursdays in the month, minus any of those that are days off**.
+The target is **the number of target days in the month, minus any of those that are days off**.
+
+The target days are weekdays chosen in the settings, and there's always at least one. The examples in this document use Tuesday, Wednesday and Thursday.
 
 - A day off is vacation, a sick day, a business event or a public holiday. The app records that it was a day off, but not the reason.
-- A day off on a Monday or Friday doesn't lower the target.
+- A day off on any other weekday, such as a Monday or Friday in these examples, doesn't lower the target.
 - A day off never counts as done. For example, if the target is 12 and three of those days are taken off, the target becomes 9. Seven days in the office is then 7 out of 9, not 10 out of 12.
-- Any day spent in the office counts towards the target, not only those three. That includes a weekend day if it's entered by hand, but the app never plans weekends on its own.
+- Any day spent in the office counts towards the target, not only the target days. That includes a weekend day if it's entered by hand, but the app never plans weekends on its own.
 
 ### The plan
 
 The weekly plan is a set of weekdays, such as Monday, Wednesday and Friday. The app fills those days in as planned, except on days off. Public holidays are marked as days off automatically. Single days can be added or skipped, so moving a day means skipping one and adding another.
+
+### Changing the plan or the target
+
+- A change to the weekly plan or the target days has a "Starting from" date, today or later. Earlier days keep the plan and target days they had. The first ones apply from the start date.
+- A target can change partway through a month. Each day then follows the target days in use on that day.
+- Changes that haven't started are listed in the settings and can be cancelled. Making another change doesn't remove them, unless it starts on the same day. The form says when a change that is coming up will take over from the one being made.
+- For example, if Monday to Thursday become both the target and the plan from March 1, 2027, March's target is 19 instead of 14, and February stays at 12.
 
 ### Public holidays
 
@@ -51,7 +60,7 @@ The app works out these holidays for any year: New Year's Day, Family Day, Good 
 | Confirmed | "I was in" | Done |
 | Skipped | "I'm not going" or "I wasn't in", on a normal working day | Nothing |
 | Not planned | Not in the plan, or before the start date, with no entry | Nothing |
-| Day off | Vacation, sick day, business event or public holiday | Nothing, but lowers the target by 1 on a Tuesday, Wednesday or Thursday |
+| Day off | Vacation, sick day, business event or public holiday | Nothing, but lowers the target by 1 on a target day |
 
 Only confirmed days count as done. Forgetting to answer must never raise the total.
 
@@ -65,11 +74,23 @@ Only confirmed days count as done. Forgetting to answer must never raise the tot
 
 If any days need an answer, the headline says how many, because they could change the result. For example, "0 done, 10 planned, target 12: short by 2. 1 day needs an answer".
 
+### Catching up
+
+- Days that need an answer are listed above the calendar, oldest first and five at a time. They come from every month since the start date, but no more than a year back.
+- Each has three choices: "In", "Not in" and "Day off". A weekend day has no "Day off". Nothing is chosen in advance.
+- One Save stores every chosen answer. Days without one stay in the list.
+
+### Several days off
+
+- A first and last day are chosen, covering up to 100 days, and the panel lists which days will change before anything is saved.
+- Weekends, public holidays and confirmed days are left as they are. A public holiday that was changed to a working day becomes a day off again.
+- The same panel can clear days off, for a trip that is cancelled. Those days go back to what the weekly plan says.
+
 ### Rules for dates
 
 - "Today" is the current date in Toronto, whatever time zone the server uses.
 - Tracking has a start date. Earlier days are never planned or asked about. The target still covers the whole month, so starting partway through makes the first month look short.
-- Changing the weekly plan never changes a day that has been confirmed, skipped, added by hand or marked as a day off.
+- Changing the weekly plan never changes a day that has been confirmed, skipped, added by hand or marked as a day off. It also never changes which past days need an answer.
 
 ### Example: February 2027 with a Monday, Wednesday and Friday plan
 
@@ -103,7 +124,8 @@ It has been used on both a phone and a PC to track one full month.
 | Table | One row per | Holds |
 |---|---|---|
 | `office_days` | date | Added by hand, confirmed, skipped or day off |
-| `settings` | copy of OnPace, so one row at most | Weekly plan, tracking start date |
+| `weekly_plans` | change to the plan or target | The planned weekdays, the target days, and the day they start |
+| `settings` | copy of OnPace, so one row at most | Tracking start date |
 
 Days that come from the weekly plan are calculated, so they have no row until they're answered or changed. The database itself should reject invalid data, such as two rows for one date or an unknown state.
 
@@ -112,13 +134,15 @@ Days that come from the weekly plan are calculated, so they have no row until th
 - A change appears in the calendar only once it's stored. If saving fails, the panel says why and the day keeps what is stored.
 - When the sign-in has expired, the page says so and offers to sign in again.
 - The page loads the month again whenever it comes back into view, so it catches up with the date and with changes from another device.
-- Until a weekly plan and start date are chosen, the app says it isn't set up yet. It never guesses them.
+- Until the target days, a weekly plan and a start date are chosen, the app says it isn't set up yet. It never guesses them.
+- Changes to several days are saved together. If one is refused or fails, none are saved.
 - Undoing an answer deletes that day's row, so the day goes back to what the weekly plan says.
 - These are refused, with a message saying why:
   - confirming a day that hasn't happened yet. Today can be confirmed.
   - adding a planned day before the start date. It can still be confirmed, because that's a fact.
   - marking a weekend as a day off.
-  - an impossible date, an unknown kind of entry, or a weekend in the weekly plan.
+  - a change to the plan or target that starts in the past, or cancelling one that has started.
+  - an impossible date, an unknown kind of entry, a weekend in the weekly plan or target days, or no target days.
 
 ## Later versions
 
@@ -133,5 +157,5 @@ These are outlines. Settle the details at the start of each piece.
 ## Assumptions to check
 
 - A holiday that falls on a weekend is given on the next free weekday. A workplace may choose another day, which can be corrected by hand.
-- A public holiday on a Tuesday, Wednesday or Thursday lowers the target, like any other day off. The next one is Thursday, July 1, 2027.
+- A public holiday on a target day lowers the target, like any other day off. With Tuesday, Wednesday and Thursday, the next one is Thursday, July 1, 2027.
 - Hevy exports body measurements as a CSV file on the free plan. This came from third-party guides, not from Hevy.

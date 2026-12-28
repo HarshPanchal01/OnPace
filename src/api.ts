@@ -1,5 +1,7 @@
+import type { DayChange } from "../rules/changes.ts";
 import type { Day, Month } from "../rules/dates.ts";
-import type { Entry, MonthView, PlanWeekday } from "../rules/month.ts";
+import type { Entry, MonthDay, MonthView } from "../rules/month.ts";
+import type { SettingsChange, SettingsView } from "../rules/plans.ts";
 
 /** The only file that talks to the API. */
 
@@ -29,8 +31,28 @@ export function changeDay(date: Day, entry: Entry | "clear"): Promise<MonthView>
   return send("PUT", `/api/days/${date}`, { entry });
 }
 
-export function saveSettings(settings: { weeklyPlan: PlanWeekday[]; startDate: Day }): Promise<unknown> {
+/** The days from the first to the last, which can be in different months. */
+export async function loadDays(from: Day, to: Day, signal?: AbortSignal): Promise<MonthDay[]> {
+  const { days } = await send<{ days: MonthDay[] }>("GET", `/api/days?from=${from}&to=${to}`, undefined, signal);
+  return days;
+}
+
+/** Saves changes to several days together, or none of them. */
+export function changeDays(changes: DayChange[]): Promise<unknown> {
+  return send("PUT", "/api/days", { changes });
+}
+
+export function loadSettings(signal?: AbortSignal): Promise<SettingsView> {
+  return send("GET", "/api/settings", undefined, signal);
+}
+
+export function saveSettings(settings: SettingsChange): Promise<SettingsView> {
   return send("PUT", "/api/settings", settings);
+}
+
+/** Cancels a change to the plan and target that hasn't started. */
+export function cancelUpcoming(from: Day): Promise<SettingsView> {
+  return send("DELETE", `/api/settings/upcoming/${from}`);
 }
 
 async function send<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {

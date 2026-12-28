@@ -13,7 +13,7 @@ import { choicesFor } from "../rules/changes.ts";
 import type { Day } from "../rules/dates.ts";
 import type { Entry, MonthDay, MonthView } from "../rules/month.ts";
 import type { Change } from "./MonthPage.tsx";
-import { SignInAgain } from "./Problem.tsx";
+import { FormProblem } from "./Problem.tsx";
 import { choiceName, dayName, describeDay } from "./text.ts";
 
 type Props = {
@@ -70,9 +70,8 @@ function Choices({ view, day, change, onChoose }: ChoicesProps) {
       </DrawerHeader>
       <DrawerFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
         {failed && (
-          <div role="alert" className="flex flex-col gap-3 pb-2 text-base text-destructive">
-            <p>{failed.problem.message}</p>
-            {failed.problem.code === "signed-out" && <SignInAgain />}
+          <div className="pb-2">
+            <FormProblem problem={failed.problem} />
           </div>
         )}
         {choicesFor(day, view).map((entry) =>

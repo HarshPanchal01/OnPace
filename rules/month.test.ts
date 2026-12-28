@@ -1,8 +1,18 @@
 import { describe, expect, test } from "vitest";
 import type { Day } from "./dates.ts";
-import { headline, summarizeMonth, type Entry, type MonthInput } from "./month.ts";
+import {
+  describeDays,
+  headline,
+  summarizeMonth,
+  unansweredDays,
+  type Entry,
+  type Facts,
+  type MonthInput,
+} from "./month.ts";
+import type { PlanWeekday } from "./plans.ts";
 
 const MON_WED_FRI = [1, 3, 5] as const;
+const TUE_WED_THU = [2, 3, 4] as const;
 
 /** A month with a Monday, Wednesday and Friday plan, seen from its first day. */
 function summarize(
@@ -12,7 +22,7 @@ function summarize(
   return summarizeMonth({
     month,
     today: `${month}-01`,
-    plan: MON_WED_FRI,
+    plans: [{ from: "2027-01-01", weeklyPlan: MON_WED_FRI, targetDays: TUE_WED_THU }],
     startDate: "2027-01-01",
     entries: new Map(Object.entries(entries)),
     ...rest,
@@ -88,18 +98,75 @@ describe("the state of a day", () => {
 
   test("a new plan leaves days with an entry alone", () => {
     const entries = {
-      ...mark("confirmed", "2027-02-01"),
-      ...mark("skipped", "2027-02-03"),
+      ...mark("confirmed", "2027-02-08"),
+      ...mark("skipped", "2027-02-10"),
       ...mark("added", "2027-02-11"),
       ...mark("day-off", "2027-02-17"),
     };
-    const states = (plan: MonthInput["plan"]) => {
-      const summary = summarize("2027-02", { entries, plan, today: "2027-02-08" });
+    const states = (weekdays: readonly PlanWeekday[]) => {
+      const plans = [{ from: "2027-02-08", weeklyPlan: weekdays, targetDays: TUE_WED_THU }];
+      const summary = summarize("2027-02", { entries, plans, today: "2027-02-08" });
       return Object.keys(entries).map((date) => stateOn(summary, date));
     };
     expect(states([2])).toEqual(["confirmed", "skipped", "planned", "day-off"]);
     expect(states([2])).toEqual(states(MON_WED_FRI));
   });
+
+  test("a new plan partway through a month changes neither the questions nor the days before it", () => {
+    const plans = [
+      { from: "2027-02-01", weeklyPlan: MON_WED_FRI, targetDays: TUE_WED_THU },
+      { from: "2027-02-10", weeklyPlan: [2, 4] as const, targetDays: TUE_WED_THU },
+    ];
+    const summary = summarize("2027-02", { plans, today: "2027-02-10" });
+    expect(stateOn(summary, "2027-02-08")).toBe("needs-answer"); // Monday, in the old plan
+    expect(stateOn(summary, "2027-02-09")).toBe("none"); // Tuesday, only in the new plan
+    expect(stateOn(summary, "2027-02-10")).toBe("none"); // Wednesday, no longer in the plan
+    expect(stateOn(summary, "2027-02-11")).toBe("planned"); // Thursday
+  });
+});
+
+describe("days that need an answer", () => {
+  const facts = (rest: Partial<Facts> = {}): Facts => ({
+    today: "2027-02-04",
+    plans: [{ from: "2027-01-01", weeklyPlan: MON_WED_FRI, targetDays: TUE_WED_THU }],
+    startDate: "2027-01-27",
+    entries: new Map(),
+    ...rest,
+  });
+
+  test("come from every month since the start date, oldest first", () => {
+    expect(unansweredDays(facts())).toEqual(["2027-01-27", "2027-01-29", "2027-02-01", "2027-02-03"]);
+  });
+
+  test("leave out today, and days that have been answered", () => {
+    const entries = new Map(Object.entries({ ...mark("confirmed", "2027-01-27"), ...mark("skipped", "2027-02-01") }));
+    expect(unansweredDays(facts({ entries, today: "2027-02-03" }))).toEqual(["2027-01-29"]);
+  });
+
+  test("include a weekend day added by hand", () => {
+    const entries = new Map(Object.entries(mark("added", "2027-01-30")));
+    expect(unansweredDays(facts({ entries }))).toContain("2027-01-30");
+  });
+
+  test("are none before tracking has started", () => {
+    expect(unansweredDays(facts({ startDate: "2027-02-04" }))).toEqual([]);
+    expect(unansweredDays(facts({ startDate: "2027-03-01" }))).toEqual([]);
+  });
+
+  test("go back a year at most", () => {
+    const questions = unansweredDays(facts({ startDate: "2020-01-01" }));
+    expect(questions[0]).toBe("2026-02-04"); // A Wednesday, 365 days earlier
+  });
+});
+
+test("days across a new year get each year's holidays", () => {
+  const days = describeDays(["2026-12-25", "2027-01-01"], {
+    today: "2026-12-01",
+    plans: [],
+    startDate: "2026-12-01",
+    entries: new Map(),
+  });
+  expect(days.map((day) => day.holiday)).toEqual(["Christmas Day", "New Year's Day"]);
 });
 
 describe("what counts", () => {
@@ -125,6 +192,32 @@ describe("what counts", () => {
   test("unanswered days count as nothing", () => {
     const summary = summarize("2027-02", { today: "2027-02-28" });
     expect(summary).toMatchObject({ done: 0, planned: 0, needAnswer: 11 });
+  });
+});
+
+describe("a target set by other weekdays", () => {
+  const MON_TO_THU = [1, 2, 3, 4] as const;
+  const plans = [
+    { from: "2027-01-01", weeklyPlan: MON_WED_FRI, targetDays: TUE_WED_THU },
+    { from: "2027-03-01", weeklyPlan: MON_TO_THU, targetDays: MON_TO_THU },
+  ];
+
+  test("counts from the day it starts, and leaves earlier months alone", () => {
+    expect(summarize("2027-02", { plans })).toMatchObject({ target: 12, planned: 11 });
+    // Five Mondays, five Tuesdays, five Wednesdays and four Thursdays.
+    expect(summarize("2027-03", { plans })).toMatchObject({ target: 19, planned: 19 });
+  });
+
+  test("can start partway through a month, and each day follows the rule it had", () => {
+    const halfway = [plans[0]!, { ...plans[1]!, from: "2027-03-15" }];
+    // Three Mondays more than the 14 of a whole month of Tuesdays to Thursdays: the 15th, 22nd and 29th.
+    expect(summarize("2027-03", { plans: halfway }).target).toBe(17);
+  });
+
+  test("is lowered by a day off or a holiday on any of them", () => {
+    expect(summarize("2027-03", { plans, entries: mark("day-off", "2027-03-08") }).target).toBe(18);
+    // Five Mondays less Victoria Day, then four each of Tuesdays, Wednesdays and Thursdays.
+    expect(summarize("2027-05", { plans }).target).toBe(16);
   });
 });
 

@@ -73,6 +73,8 @@ Run `npm install`, then `npm run migrate:local`, once after a fresh download. No
 
 The login needs three settings, stored as secrets on the live Worker: `ACCESS_TEAM_DOMAIN` (starting with `https://`, with no slash at the end), `ACCESS_AUD` and `ALLOWED_EMAIL`. `npm run dev` skips the login check, and the live build doesn't contain that skip.
 
+`npm run dev` prints every API request, what was sent and the answer (`worker/log.ts`). The live build leaves that out. The database on this PC is an SQLite file in `.cloudflare/state/v3/d1/miniflare-D1DatabaseObject/`, which git ignores. While `npm run dev` is running, browse it at `/cdn-cgi/local/explorer/` on the same address.
+
 The office-day rules and their tests are in `rules/`. The API is in `worker/`, and only `worker/store.ts` talks to the database. Its tests run in Cloudflare's own runtime with a temporary database, and they skip the login check. The page and the login have no automatic tests yet.
 
 The page is in `src/`. `src/App.tsx` holds what the page knows, and only `src/api.ts` talks to the API. The files in `src/components/ui/` come from shadcn/ui. Add another with `npx shadcn@latest add <name>`.

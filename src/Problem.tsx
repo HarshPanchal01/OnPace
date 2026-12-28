@@ -28,3 +28,13 @@ export function SignInAgain() {
     </Button>
   );
 }
+
+/** Shown inside a form or panel when it couldn't load or save. */
+export function FormProblem({ problem }: { problem: ApiError }) {
+  return (
+    <div role="alert" className="flex flex-col items-start gap-3 text-base text-destructive">
+      <p>{problem.message}</p>
+      {problem.code === "signed-out" && <SignInAgain />}
+    </div>
+  );
+}

@@ -52,6 +52,14 @@ export function daysInMonth(month: Month): Day[] {
   return days;
 }
 
+/** Every day from the first to the last, counting both. Empty if the last comes before the first. */
+export function daysBetween(first: Day, last: Day): Day[] {
+  const days: Day[] = [];
+  // Dates written YYYY-MM-DD sort in calendar order, so they can be compared as text.
+  for (let day = first; day <= last; day = addDays(day, 1)) days.push(day);
+  return days;
+}
+
 /** Whether text from outside the app is a real date, written YYYY-MM-DD. */
 export function isDay(text: string): boolean {
   if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(text)) return false;

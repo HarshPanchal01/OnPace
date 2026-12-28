@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import type { DayChange } from "../rules/changes.ts";
 import { todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import type { Entry, MonthView } from "../rules/month.ts";
-import { asApiError, changeDay, loadMonth, type ApiError } from "./api.ts";
+import { asApiError, changeDay, changeDays, loadMonth, type ApiError } from "./api.ts";
+import { CatchUp } from "./CatchUp.tsx";
+import { DaysOffPanel } from "./DaysOffPanel.tsx";
 import { MonthPage, type Change } from "./MonthPage.tsx";
 import { Problem } from "./Problem.tsx";
-import { SetupForm } from "./SetupForm.tsx";
+import { SettingsPage, SetupPage } from "./SettingsForm.tsx";
 
 /**
  * Holds what the page knows. A month only ever comes from the API's answer, so the page
@@ -16,6 +20,13 @@ export function App() {
   const [problem, setProblem] = useState<ApiError>();
   const [change, setChange] = useState<Change>();
   const [openDay, setOpenDay] = useState<Day>();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // The month on screen now, for a change that takes a while to save.
+  const latestMonth = useRef(month);
+  useEffect(() => {
+    latestMonth.current = month;
+  }, [month]);
 
   // Only the newest request to load a month may change the page. Older answers may be out of date.
   const loading = useRef<AbortController>(undefined);
@@ -65,7 +76,25 @@ export function App() {
     }
   }
 
-  if (problem?.code === "not-set-up") return <SetupForm onSaved={() => load(month)} />;
+  /** Saves changes to several days, which can be in months that aren't on screen. */
+  async function saveSeveral(changes: DayChange[]) {
+    try {
+      await changeDays(changes);
+    } finally {
+      // Also after a failure: if only the answer got lost, the changes were saved.
+      await load(latestMonth.current);
+    }
+  }
+
+  if (problem?.code === "not-set-up") return <SetupPage onSaved={() => load(month)} />;
+  if (settingsOpen) {
+    return (
+      <SettingsPage
+        onClose={() => setSettingsOpen(false)}
+        onChanged={() => load(month)}
+      />
+    );
+  }
 
   // Until the new month arrives, the old one must not appear under its name.
   const shown = view?.month === month ? view : undefined;
@@ -83,7 +112,15 @@ export function App() {
           setChange((current) => (current?.status === "failed" ? undefined : current));
         }}
         onChoose={save}
+        // From the last month loaded, because the questions are the same whichever month is on screen.
+        catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
       />
+      <div className="flex gap-2">
+        <DaysOffPanel onSave={saveSeveral} />
+        <Button variant="outline" className="h-11 flex-1" onClick={() => setSettingsOpen(true)}>
+          Settings
+        </Button>
+      </div>
       {problem && <Problem problem={problem} stale={shown !== undefined} onRetry={() => load(month)} />}
     </main>
   );
