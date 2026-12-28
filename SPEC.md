@@ -100,10 +100,11 @@ If any days need an answer, the headline says how many, because they could chang
 
 ### Look and speed
 
-- Light or dark follows the device. There's no switch in the settings.
+- Light or dark follows the device, unless "Appearance" in the settings says otherwise. That choice is kept in the browser, so each device has its own, and it isn't part of a backup.
 - Each kind of day has its own icon as well as a colour, in both light and dark.
 - The months before and after the one on screen are loaded in advance, so they appear at once. They're loaded again when shown, in case another device changed something.
 - When the device asks for less motion, the animations are turned off.
+- The phone's back button closes the settings or an open panel, and returns to the month. From the month, it leaves the app.
 
 ### Backups
 

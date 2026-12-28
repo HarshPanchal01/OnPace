@@ -12,11 +12,11 @@ import { FormProblem } from "./Problem.tsx";
 import { countDays, shortDayName } from "./text.ts";
 
 type Props = { onSave: (changes: DayChange[]) => Promise<void> };
+type PanelProps = Props & { open: boolean; onOpen: (open: boolean) => void };
 type Action = "mark" | "clear";
 
 /** Marks a run of days off, such as a vacation, or clears them again if it's cancelled. */
-export function DaysOffPanel({ onSave }: Props) {
-  const [open, setOpen] = useState(false);
+export function DaysOffPanel({ open, onOpen, onSave }: PanelProps) {
   return (
     <>
       <Button
@@ -24,12 +24,12 @@ export function DaysOffPanel({ onSave }: Props) {
         className="h-11 flex-1 lg:h-10"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onClick={() => onOpen(true)}
       >
         Several days off
       </Button>
-      <Panel open={open} onClose={() => setOpen(false)}>
-        <DaysOffForm onSave={onSave} onSaved={() => setOpen(false)} />
+      <Panel open={open} onClose={() => onOpen(false)}>
+        <DaysOffForm onSave={onSave} onSaved={() => onOpen(false)} />
       </Panel>
     </>
   );

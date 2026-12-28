@@ -1,5 +1,6 @@
 import { Check, CircleQuestionMark, Circle, LoaderCircle, Minus, TreePalm, type LucideIcon } from "lucide-react";
 import { cn } from "cn";
+import { memo } from "react";
 import { daysInMonth, weekdayOf, type Day, type Month } from "../rules/dates.ts";
 import type { DayState, MonthDay, MonthView } from "../rules/month.ts";
 import { dayButtonId, dayName, describeDay, shortState, STATE_NAMES } from "./text.ts";
@@ -48,7 +49,7 @@ export function Calendar({ month, view, openDay, savingDay, onOpenDay }: Props) 
                 today={view.today}
                 open={date === openDay}
                 saving={date === savingDay}
-                onOpen={() => onOpenDay(date)}
+                onOpen={onOpenDay}
               />
             ) : (
               <div className={cn(CELL_HEIGHT, "animate-pulse rounded-lg bg-muted/60")} />
@@ -61,9 +62,10 @@ export function Calendar({ month, view, openDay, savingDay, onOpenDay }: Props) 
   );
 }
 
-type DayButtonProps = { day: MonthDay; today: Day; open: boolean; saving: boolean; onOpen: () => void };
+type DayButtonProps = { day: MonthDay; today: Day; open: boolean; saving: boolean; onOpen: (day: Day) => void };
 
-function DayButton({ day, today, open, saving, onOpen }: DayButtonProps) {
+/** `memo` skips the days that haven't changed, so opening one doesn't draw the whole month again. */
+const DayButton = memo(function DayButton({ day, today, open, saving, onOpen }: DayButtonProps) {
   const { cell, icon } = LOOKS[day.state];
   const Icon = saving ? LoaderCircle : icon;
   const isToday = day.date === today;
@@ -71,7 +73,7 @@ function DayButton({ day, today, open, saving, onOpen }: DayButtonProps) {
     <button
       type="button"
       id={dayButtonId(day.date)}
-      onClick={onOpen}
+      onClick={() => onOpen(day.date)}
       aria-label={`${dayName(day.date)}${isToday ? ", today" : ""}: ${saving ? "saving" : describeDay(day, today)}`}
       aria-current={isToday ? "date" : undefined}
       className={cn(
@@ -92,7 +94,7 @@ function DayButton({ day, today, open, saving, onOpen }: DayButtonProps) {
       </span>
     </button>
   );
-}
+});
 
 function Legend() {
   return (

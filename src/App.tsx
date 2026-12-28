@@ -4,6 +4,7 @@ import type { DayChange } from "../rules/changes.ts";
 import { addMonths, todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import type { Entry, MonthView } from "../rules/month.ts";
 import { asApiError, changeDay, changeDays, loadMonth, type ApiError } from "./api.ts";
+import { useBackToClose } from "./back.ts";
 import { BackupReminder } from "./Backup.tsx";
 import { CatchUp } from "./CatchUp.tsx";
 import { DaysOffPanel } from "./DaysOffPanel.tsx";
@@ -21,7 +22,20 @@ export function App() {
   const [problem, setProblem] = useState<ApiError>();
   const [change, setChange] = useState<Change>();
   const [openDay, setOpenDay] = useState<Day>();
+  const [daysOffOpen, setDaysOffOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const chooseDay = useCallback((day: Day | undefined) => {
+    setOpenDay(day);
+    // Closing the panel or opening another day puts an old failure away.
+    setChange((current) => (current?.status === "failed" ? undefined : current));
+  }, []);
+
+  useBackToClose(settingsOpen || daysOffOpen || openDay !== undefined, () => {
+    chooseDay(undefined);
+    setDaysOffOpen(false);
+    setSettingsOpen(false);
+  });
 
   // The month on screen now, for a change that takes a while to save.
   const latestMonth = useRef(month);
@@ -152,18 +166,14 @@ export function App() {
         change={change}
         openDay={openDay}
         onMonth={changeMonth}
-        onOpenDay={(day) => {
-          setOpenDay(day);
-          // Closing the panel or opening another day puts an old failure away.
-          setChange((current) => (current?.status === "failed" ? undefined : current));
-        }}
+        onOpenDay={chooseDay}
         onChoose={save}
         // From the last month loaded, because the questions are the same whichever month is on screen.
         catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
       />
       <div className="flex flex-col gap-5">
         <div className="flex gap-2">
-          <DaysOffPanel onSave={saveSeveral} />
+          <DaysOffPanel open={daysOffOpen} onOpen={setDaysOffOpen} onSave={saveSeveral} />
           <Button variant="outline" className="h-11 flex-1 lg:h-10" onClick={() => setSettingsOpen(true)}>
             Settings
           </Button>

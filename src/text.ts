@@ -4,20 +4,20 @@ import type { DayState, Entry, MonthDay } from "../rules/month.ts";
 /** The words the page uses for dates, states and choices. */
 
 /** For example, "February 2027". */
-export const monthName = (month: Month) => format(`${month}-01`, { month: "long", year: "numeric" });
+export const monthName = (month: Month) => monthAndYear(`${month}-01`);
+const monthAndYear = formatter({ month: "long", year: "numeric" });
 
 /** For example, "Monday, February 15". */
-export const dayName = (day: Day) => format(day, { weekday: "long", month: "long", day: "numeric" });
+export const dayName = formatter({ weekday: "long", month: "long", day: "numeric" });
 
 /** For example, "Mon, Feb 15". */
-export const shortDayName = (day: Day) => format(day, { weekday: "short", month: "short", day: "numeric" });
+export const shortDayName = formatter({ weekday: "short", month: "short", day: "numeric" });
 
 /** For example, "Monday, March 1, 2027". */
-export const fullDayName = (day: Day) =>
-  format(day, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+export const fullDayName = formatter({ weekday: "long", month: "long", day: "numeric", year: "numeric" });
 
 /** For example, "Mar 1, 2027". */
-export const shortDate = (day: Day) => format(day, { month: "short", day: "numeric", year: "numeric" });
+export const shortDate = formatter({ month: "short", day: "numeric", year: "numeric" });
 
 /** For example, "1 day" or "3 days". */
 export const countDays = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
@@ -25,9 +25,11 @@ export const countDays = (count: number) => `${count} ${count === 1 ? "day" : "d
 /** Names a day's button, so that its choices can open next to it. */
 export const dayButtonId = (day: Day) => `day-${day}`;
 
-function format(day: Day, options: Intl.DateTimeFormatOptions): string {
+/** Prepares a way of writing days once, because that's slow on a phone and the calendar writes 31 of them. */
+function formatter(options: Intl.DateTimeFormatOptions): (day: Day) => string {
   // A day has no time zone. Reading and writing it in UTC keeps it from moving to the day before.
-  return new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+  const { format } = new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" });
+  return (day) => format(new Date(`${day}T00:00:00Z`));
 }
 
 export const STATE_NAMES: Record<DayState, string> = {

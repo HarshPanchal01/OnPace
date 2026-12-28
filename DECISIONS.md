@@ -524,7 +524,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 35. Dark mode follows the device
 
-**Date:** 2026-12-28
+**Date:** 2026-12-28. A device can now also choose its own theme (see decision 36).
 
 **Decision:** the browser says whether the device is in dark mode, and the styles follow it. Each colour is named for its job, such as "planned", with a light and a dark value in `src/index.css`.
 
@@ -535,3 +535,31 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** the colour of the browser's own bar is written in `index.html` too, so a new background has to be changed in both. The phone's opening screen can't follow the device, so it's the icon's green.
 
 **In one sentence:** use the answer the device already has.
+
+## 36. Each device can choose its own theme
+
+**Date:** 2026-12-28. Changes the "no switch" part of decision 35.
+
+**Decision:** the settings offer automatic, light and dark. Automatic is the default. The choice is kept in the browser's own storage on that device.
+
+**Also considered:** keeping it in the database. One choice would cover every device, but the page would have to wait for the API before it knew which colours to draw, and it needs a migration and a place in the backup.
+
+**Why:** after using it, the owner wanted the choice. It's about a screen, not about office days, so it belongs to the device.
+
+**Trade-off:** it has to be chosen on each device, and is forgotten if the browser's data is cleared. When the page and the device differ, the bars around the app are green. The phone may draw white buttons on them, which would disappear on a white bar.
+
+**In one sentence:** the device keeps what's only about the device.
+
+## 37. The back button closes what's open
+
+**Date:** 2026-12-28
+
+**Decision:** opening the settings or a panel adds one step to the browser's history, and going back undoes it. `src/back.ts` does this for the whole app.
+
+**Also considered:** giving the settings their own address, with a routing library. A link could then open them, but nobody needs one, and the panels would still need this.
+
+**Why:** the app never told the browser that something had opened, so on a phone the back button left the app, which then showed a black screen.
+
+**Trade-off:** changes in the settings that haven't been saved are lost by going back, as they are with the page's own back button.
+
+**In one sentence:** back should undo the last thing that opened.

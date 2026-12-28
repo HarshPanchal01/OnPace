@@ -3,8 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-/* Dark mode follows the device. The `dark:` styles and the colours below use the same question. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* index.html puts `dark` on the page, from the choice in the settings or the device. */
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -48,8 +48,6 @@
 }
 
 :root {
-    /* Lets the browser draw its own parts, such as date fields and scrollbars, to match. */
-    color-scheme: light dark;
     --radius: 0.625rem;
     --background: oklch(0.988 0.004 165);
     --foreground: oklch(0.2 0.015 165);
@@ -84,40 +82,38 @@
     --warning: oklch(0.53 0.14 50);
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --background: oklch(0.18 0.012 165);
-        --foreground: oklch(0.95 0.006 165);
-        --card: oklch(0.22 0.014 165);
-        --card-foreground: oklch(0.95 0.006 165);
-        --popover: oklch(0.235 0.015 165);
-        --popover-foreground: oklch(0.95 0.006 165);
-        --primary: oklch(0.7 0.14 163);
-        --primary-foreground: oklch(0.18 0.03 165);
-        --secondary: oklch(0.29 0.015 165);
-        --secondary-foreground: oklch(0.95 0.006 165);
-        --muted: oklch(0.27 0.014 165);
-        --muted-foreground: oklch(0.73 0.015 165);
-        --accent: oklch(0.29 0.015 165);
-        --accent-foreground: oklch(0.95 0.006 165);
-        --destructive: oklch(0.72 0.17 22);
-        --border: oklch(1 0 0 / 13%);
-        --input: oklch(1 0 0 / 20%);
-        --ring: oklch(0.75 0.13 163);
-        /* The kinds of day in the calendar. A month of confirmed days would glare in the main colour. */
-        --confirmed: oklch(0.47 0.095 165.6);
-        --confirmed-foreground: oklch(0.99 0.005 165);
-        --planned: oklch(0.27 0.045 165);
-        --planned-foreground: oklch(0.9 0.08 165);
-        --planned-border: oklch(0.6 0.11 163);
-        --ask: oklch(0.33 0.065 75);
-        --ask-foreground: oklch(0.94 0.08 90);
-        --ask-border: oklch(0.75 0.15 72);
-        --day-off: oklch(0.33 0.055 240);
-        --day-off-foreground: oklch(0.9 0.05 235);
-        /* Text that says the month is short. */
-        --warning: oklch(0.8 0.14 75);
-    }
+.dark {
+    --background: oklch(0.18 0.012 165);
+    --foreground: oklch(0.95 0.006 165);
+    --card: oklch(0.22 0.014 165);
+    --card-foreground: oklch(0.95 0.006 165);
+    --popover: oklch(0.235 0.015 165);
+    --popover-foreground: oklch(0.95 0.006 165);
+    --primary: oklch(0.7 0.14 163);
+    --primary-foreground: oklch(0.18 0.03 165);
+    --secondary: oklch(0.29 0.015 165);
+    --secondary-foreground: oklch(0.95 0.006 165);
+    --muted: oklch(0.27 0.014 165);
+    --muted-foreground: oklch(0.73 0.015 165);
+    --accent: oklch(0.29 0.015 165);
+    --accent-foreground: oklch(0.95 0.006 165);
+    --destructive: oklch(0.72 0.17 22);
+    --border: oklch(1 0 0 / 13%);
+    --input: oklch(1 0 0 / 20%);
+    --ring: oklch(0.75 0.13 163);
+    /* The kinds of day in the calendar. A month of confirmed days would glare in the main colour. */
+    --confirmed: oklch(0.47 0.095 165.6);
+    --confirmed-foreground: oklch(0.99 0.005 165);
+    --planned: oklch(0.27 0.045 165);
+    --planned-foreground: oklch(0.9 0.08 165);
+    --planned-border: oklch(0.6 0.11 163);
+    --ask: oklch(0.33 0.065 75);
+    --ask-foreground: oklch(0.94 0.08 90);
+    --ask-border: oklch(0.75 0.15 72);
+    --day-off: oklch(0.33 0.055 240);
+    --day-off-foreground: oklch(0.9 0.05 235);
+    /* Text that says the month is short. */
+    --warning: oklch(0.8 0.14 75);
 }
 
 @layer base {

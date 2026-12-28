@@ -4,11 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <!-- Keeps the page from flashing white in dark mode while the styles load. -->
-    <meta name="color-scheme" content="light dark" />
-    <!-- The bar around the page on a phone. Keep these the same as --background in src/index.css. -->
-    <meta name="theme-color" content="#f9fcfa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d1310" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f9fcfa" />
+    <script>
+      // Chooses light or dark before anything is drawn, so that the page never flashes in the wrong one.
+      // src/Theme.tsx also uses this, when the choice in the settings changes.
+      const darkDevice = matchMedia("(prefers-color-scheme: dark)");
+      function savedTheme() {
+        try {
+          return localStorage.getItem("theme");
+        } catch {
+          return null;
+        }
+      }
+      function applyTheme(choice = savedTheme()) {
+        const dark = choice === "dark" || (choice !== "light" && darkDevice.matches);
+        document.documentElement.classList.toggle("dark", dark);
+        // Lets the browser draw its own parts, such as date fields and scrollbars, to match.
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        // The bars around the page on a phone. Keep the first two the same as --background in src/index.css.
+        // The phone picks the colour of the buttons on them, and may go by its own setting. If the page
+        // differs from that, the icon's green is a colour that both white and black buttons show up on.
+        const bars = dark !== darkDevice.matches ? "#047857" : dark ? "#0d1310" : "#f9fcfa";
+        document.querySelector("meta[name=theme-color]").content = bars;
+      }
+      applyTheme();
+      darkDevice.addEventListener("change", () => applyTheme());
+    </script>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- Browsers fetch this file without cookies unless told to, and the login would then refuse it. -->

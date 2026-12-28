@@ -173,7 +173,7 @@ These come before any new tracker, because each tracker will copy what the first
 
 **Watch for:** the calendar's colours are written for a light page only. Speed must not come from showing a change before it's stored (decision 21).
 
-**Decided:** dark mode follows the device, with no switch in the settings.
+**Decided:** dark mode follows the device. A choice for each device was added after trying it (decision 36).
 
 **Done when:** both devices look right and are easy to read in light and dark, and measurements from before and after show the phone got faster or smoother.
 
