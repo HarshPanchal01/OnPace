@@ -81,7 +81,7 @@ The office-day rules and their tests are in `rules/`. The API is in `worker/`, a
 
 The page is in `src/`. `src/App.tsx` holds what the page knows, and only `src/api.ts` talks to the API. The files in `src/components/ui/` come from shadcn/ui. Add another with `npx shadcn@latest add <name>`.
 
-GitHub runs `.github/workflows/release.yml` on every push. It tests and builds, and on `main` it then runs new migrations and deploys. It needs two secrets in the GitHub repo: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+GitHub runs `.github/workflows/release.yml` on every push. It tests and builds, and on `main` it then runs new migrations and deploys. It needs two secrets in the GitHub repo: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token is an account API token with **Editor** on the `onpace` Worker only, and **D1: Edit** on the account. If it expires, releases fail until it's replaced, but the live app keeps running.
 
 To undo a release, open the Worker's Deployments page in Cloudflare's dashboard and roll back to the earlier version. Each version's tag is the commit it came from. Then undo the change in git too, or the next push to `main` releases it again. The database isn't rolled back.
 

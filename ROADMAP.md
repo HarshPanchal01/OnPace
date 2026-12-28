@@ -18,7 +18,7 @@ Open a new chat in this folder and paste:
 - [x] 4. Database and API
 - [x] 5. The month page (*first usable version*)
 - [x] 6. Catching up and settings
-- [ ] 7. Automatic tests and deployment
+- [x] 7. Automatic tests and deployment
 - [ ] 8. Export, phone icon and setup guide
 
 **Later**
@@ -115,13 +115,6 @@ Open a new chat in this folder and paste:
 
 **Done when:** a failing test stops a release, and going back to the previous version has been tried once.
 
-**Where it stands:** the workflow and the database step are written and were tried on the PC, but GitHub hasn't run them yet. Next:
-
-1. Harsh adds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the GitHub repo's secrets.
-2. Push to `main`, then check that the release passes and the app still works on the phone.
-3. Push a test that fails, check that nothing is deployed, then undo it.
-4. Roll back to the previous version in Cloudflare's dashboard, check the app, then return to the newest version.
-
 ### 8. Export, phone icon and setup guide
 
 **Build:** a button that downloads all the data, a home screen icon on the phone, and a README. The README has a diagram, screenshots that use made-up data, and steps for setting up your own copy. Add a licence so others know they can use the code.
@@ -129,6 +122,8 @@ Open a new chat in this folder and paste:
 **Learn:** the difference between a backup and an undo, how to test that a backup can really be restored, and how to write instructions for someone who wasn't there when it was built.
 
 **Decide:** whether to add an automatic backup, since Cloudflare's free plan can only go back 7 days.
+
+**Watch for:** GitHub's logs of past releases become public along with the repo, and they show the live app's address. The login still protects it, but the old runs can be deleted first.
 
 **Done when:** an export has been restored into an empty local database, and following the README from a fresh download produces a working second copy without changing any code.
 
