@@ -2,7 +2,7 @@
 
 OnPace is a private web app for one person that answers "am I on pace this month?" Version 1 tracks office days against a monthly target. Stretching, reading, weight and gym sessions come later. Anyone else who wants it runs their own copy, so there are no user accounts inside the app.
 
-Claude writes most of the code. Harsh makes the decisions and should be able to explain how the system works and why it was built this way.
+Claude writes most of the code. The owner makes the decisions and should be able to explain how the system works and why it was built this way.
 
 ## Project documents
 
@@ -11,19 +11,19 @@ Claude writes most of the code. Harsh makes the decisions and should be able to 
 - `DECISIONS.md`: what was decided, and why
 - `README.md`: for other people: what OnPace is and how to set up a copy. Keep its steps and screenshots (`docs/`) up to date
 
-## Working with Harsh
+## Working with the owner
 
 - **Explain why before any significant choice.** Give the options, the trade-offs and a recommendation in plain language, then wait for a decision. A choice is significant if it is hard to undo, adds a service or major dependency, costs money, or affects stored data, login or how the app is used. Make smaller choices yourself and mention them in the summary.
 - **Don't reopen settled decisions** in `DECISIONS.md` unless something new has come up. If it has, say what changed.
 - **Do one piece per chat.** Don't start the next piece, even if there's room.
 - **Teach the system, not the syntax.** Focus on how data moves, how login protects it, how changes reach the live app, and what happens when something fails. Keep explanations of UI code short.
-- **Harsh commits and pushes.** Say when the work is at a good point to commit, and suggest a message.
+- **The owner commits and pushes.** Say when the work is at a good point to commit, and suggest a message.
 
 ## Starting a piece
 
 1. Read `ROADMAP.md`, then the parts of `SPEC.md` and `DECISIONS.md` that the piece touches.
 2. Compare the progress list with the code and `git log`. If they disagree, trust the code and say so.
-3. Say in a few lines which piece is next, what it will add, and what Harsh needs to do.
+3. Say in a few lines which piece is next, what it will add, and what the owner needs to do.
 
 ## Finishing a piece
 
@@ -32,7 +32,7 @@ Claude writes most of the code. Harsh makes the decisions and should be able to 
 3. End with a short summary:
    - **What was built**
    - **Why it was built this way**
-   - **One question** to check Harsh understood it. Wait for the answer, then fill in anything that was missed.
+   - **One question** to check the owner understood it. Wait for the answer, then fill in anything that was missed.
 
 If a piece has to stop halfway, add a short note under it in `ROADMAP.md` saying what's done and what's next.
 
@@ -51,7 +51,8 @@ If a piece has to stop halfway, add a short note under it in `ROADMAP.md` saying
 ## Keep the repo safe to publish
 
 - No secrets, real tracking data or exported files. Use made-up data in tests and screenshots.
-- No employer name, workplace policy, or details of when Harsh is away from home. Call the rule "a monthly office target".
+- No personal names in the notes and project documents. Write "the owner" instead. The licence and the repo's address are fine.
+- No employer name, workplace policy, or details of when the owner is away from home. Call the rule "a monthly office target".
 
 ## Stack
 
@@ -69,8 +70,8 @@ Run `npm install`, then `npm run migrate:local`, once after a fresh download. No
 | `npm run typecheck` | Creates the types for the Cloudflare settings, then checks the page, the API and the rules |
 | `npm run build` | Checks the types and builds the live version into `.cloudflare/` |
 | `npm run preview` | Runs the built version on this PC. Run `build` first. The API refuses every request here, because there is no login on this PC |
-| `npm run migrate:live` | Runs new migrations on the live database. **Ask Harsh first.** With `-- --check` it only shows what would run |
-| `npm run deploy` | Builds, then puts the app online. Only needed if GitHub can't do it. **Ask Harsh first** |
+| `npm run migrate:live` | Runs new migrations on the live database. **Ask the owner first.** With `-- --check` it only shows what would run |
+| `npm run deploy` | Builds, then puts the app online. Only needed if GitHub can't do it. **Ask the owner first** |
 
 `cf` is Cloudflare's command-line tool, and its settings are in `cloudflare.config.ts`. To run it directly, use `DO_NOT_TRACK=1 npx cf ...`, which turns off its usage reporting. Sign in with only the access a deploy needs: `npx cf auth login --scopes account:read user:read workers_scripts:write d1:write`.
 
@@ -88,4 +89,4 @@ GitHub runs `.github/workflows/release.yml` on every push. It tests and builds, 
 
 To undo a release, open the Worker's Deployments page in Cloudflare's dashboard and roll back to the earlier version. Each version's tag is the commit it came from. Then undo the change in git too, or the next push to `main` releases it again. The database isn't rolled back.
 
-Create a migration with `npx cf d1 migrations create <name>`. The release runs it on the live database before deploying the code that needs it. Without `--local`, `cf d1` commands change the live database, so **ask Harsh first**.
+Create a migration with `npx cf d1 migrations create <name>`. The release runs it on the live database before deploying the code that needs it. Without `--local`, `cf d1` commands change the live database, so **ask the owner first**.

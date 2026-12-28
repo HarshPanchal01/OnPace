@@ -21,13 +21,19 @@ Open a new chat in this folder and paste:
 - [x] 7. Automatic tests and deployment
 - [x] 8. Export, phone icon and setup guide
 
+**Polish**
+
+- [ ] 9. A proper PC layout
+- [ ] 10. Look and feel
+- [ ] 11. Motivation
+
 **Later**
 
-- [ ] 9. Stretching and reading
-- [ ] 10. Weight trend
-- [ ] 11. Gym sessions from Hevy
-- [ ] 12. Is my routine working?
-- [ ] 13. Reminders, if still wanted
+- [ ] 12. Stretching and reading
+- [ ] 13. Weight trend
+- [ ] 14. Gym sessions from Hevy
+- [ ] 15. Is my routine working?
+- [ ] 16. Reminders, if still wanted
 
 ---
 
@@ -39,7 +45,7 @@ Open a new chat in this folder and paste:
 
 **Learn:** what "serverless" means, how one project serves both the page and the API, and how local and live versions differ.
 
-**Harsh needs to:** create a free Cloudflare account, create the GitHub repo, and approve the Cloudflare login on the PC.
+**The owner needs to:** create a free Cloudflare account, create the GitHub repo, and approve the Cloudflare login on the PC.
 
 **Watch for:** this folder already contains the project documents, so the setup tool must not overwrite them.
 
@@ -53,7 +59,7 @@ Open a new chat in this folder and paste:
 
 **Watch for:** the live address also answers over plain `http`, without switching to `https`. Check that the login covers both.
 
-**Harsh needs to:** turn on Cloudflare's Zero Trust plan and choose a sign-in method. It may ask for a payment card.
+**The owner needs to:** turn on Cloudflare's Zero Trust plan and choose a sign-in method. It may ask for a payment card.
 
 **Done when:** a private browser window can't reach the page or the API, and the owner can sign in on both devices.
 
@@ -87,7 +93,7 @@ Open a new chat in this folder and paste:
 
 **Watch for:** moving a public holiday to another day takes two changes (see "Public holidays" in `SPEC.md`). Make that easy to do and to undo.
 
-**Going live:** the live database doesn't exist yet, because piece 4 was only run on the PC. Ask Harsh, then do these in order:
+**Going live:** the live database doesn't exist yet, because piece 4 was only run on the PC. Ask the owner, then do these in order:
 
 1. Create it in eastern North America, which can't be changed later: `npx cf d1 create --name onpace --primary-location-hint enam`
 2. Run the migration on it, using the ID from step 1: `npx cf d1 migrations apply <database ID>`
@@ -111,7 +117,7 @@ Open a new chat in this folder and paste:
 
 **Decide:** GitHub Actions or Cloudflare's own build service.
 
-**Harsh needs to:** add a limited Cloudflare access token to the GitHub repo's secrets, if GitHub Actions is chosen.
+**The owner needs to:** add a limited Cloudflare access token to the GitHub repo's secrets, if GitHub Actions is chosen.
 
 **Done when:** a failing test stops a release, and going back to the previous version has been tried once.
 
@@ -131,11 +137,77 @@ Open a new chat in this folder and paste:
 
 ---
 
+## Polish
+
+These come before any new tracker, because each tracker will copy what the first one does.
+
+### 9. A proper PC layout
+
+**Build:** a layout for wide screens. The phone keeps the one it has.
+
+- **Month page:** two columns, with the headline, questions and buttons on the left and a larger calendar on the right.
+- **Day choices:** a small box next to the clicked day, instead of a panel from the bottom. "Several days off" becomes a window in the middle of the screen.
+- **Settings:** grouped into "Target and plan", "Tracking" and "Your data", so it's clear what "Save" covers.
+- **Mouse and keyboard:** highlight what the mouse points at, and change month with the arrow keys.
+
+**Learn:** how one page adapts to different screens, and why the PC and phone share the same code instead of having two versions.
+
+**Decided:** two columns, not one wider column, because the calendar would still end up below the questions.
+
+**Done when:** a normal month fits on a laptop screen without scrolling, everything works with only a keyboard, and the phone layout hasn't changed.
+
+### 10. Look and feel
+
+**Build:**
+
+- **Dark mode** that follows the device's setting.
+- **A clearer headline:** the result, such as "Short by 4", in large text with the counts below it.
+- **Some colour and character,** starting from the green in the icon.
+- **A smoother, lighter app.** Measure first on a real phone, then fix what is slow. Things to try:
+  - Remove the blur behind the day panel, in `src/components/ui/drawer.tsx`. In Firefox on a phone, the panel felt less smooth than on the PC.
+  - Load the months before and after in advance, so that changing month feels instant.
+  - Send less code to the phone, for example by loading the settings page only when it's opened.
+  - Turn off animations when the device asks for less motion.
+
+**Learn:** how to measure whether an app is slow and where the time goes, instead of guessing.
+
+**Watch for:** the calendar's colours are written for a light page only. Speed must not come from showing a change before it's stored (decision 21).
+
+**Decided:** dark mode follows the device, with no switch in the settings.
+
+**Done when:** both devices look right and are easy to read in light and dark, and measurements from before and after show the phone got faster or smoother.
+
+### 11. Motivation
+
+**Build:** something that makes reaching the target feel good. Ideas to choose from:
+
+- **A month streak:** how many months in a row met the target.
+- **A year view:** twelve small rings that fill up like the one in the icon, one for each month.
+- **A moment to celebrate** when a month's target is met.
+- **The next step:** "2 more days and December is done", instead of only a count.
+- **Milestones,** such as the first full month, or 50 office days.
+
+**Learn:** how rewards change behaviour, and how they can push it the wrong way.
+
+**Decide:** which of these to build. Start with one or two, and add more only if they help.
+
+**Watch for:**
+
+- Only confirmed days count, so a reward never gives a reason to log a day that didn't happen.
+- Streaks count months, not days. A day off lowers the target, so a vacation or sick day must never break one.
+- The first month usually looks short because tracking started partway through, so it shouldn't count as a miss.
+- A missed month is shown plainly, without blame.
+- Streaks and milestones are worked out from what's stored, and never saved (decision 7).
+
+**Done when:** the chosen ideas are on the month page, tests cover the streak rules, and a vacation month doesn't break a streak.
+
+---
+
 ## Later
 
 Start one of these only when the tracker before it is in regular use. Before building, agree on the details and update `SPEC.md`.
 
-### 9. Stretching and reading
+### 12. Stretching and reading
 
 **Build:** a daily tap for each, and a simple view of recent weeks.
 
@@ -143,7 +215,7 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Done when:** both can be logged from the first screen in one tap each.
 
-### 10. Weight trend
+### 13. Weight trend
 
 **Build:** weight entry, a trend chart, and an import of weights already logged in Hevy.
 
@@ -151,7 +223,7 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Done when:** the chart shows both the entries and the trend, and gaps between entries don't break it.
 
-### 11. Gym sessions from Hevy
+### 14. Gym sessions from Hevy
 
 **Build:** a page to upload Hevy's CSV export, and sessions per week compared with the plan.
 
@@ -159,7 +231,7 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Done when:** uploading the same file twice changes nothing the second time.
 
-### 12. Is my routine working?
+### 15. Is my routine working?
 
 **Build:** weight trend and gym consistency on one page.
 
@@ -167,7 +239,7 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Done when:** the page answers the question in one sentence, and says so when there isn't enough data yet.
 
-### 13. Reminders, if still wanted
+### 16. Reminders, if still wanted
 
 **Build:** a phone notification for days that need an answer.
 
@@ -183,4 +255,3 @@ Add ideas here so they don't grow the current piece.
 
 - Confirm office days automatically from an Android automation app
 - Turn the login checks (forged, expired and wrong-email tokens) into automatic tests, now that piece 3 has set up testing
-- Make the day panel slide more smoothly on a phone. In Firefox on a phone it felt less smooth than on the PC. First thing to try: remove the blur behind the panel, in `src/components/ui/drawer.tsx`

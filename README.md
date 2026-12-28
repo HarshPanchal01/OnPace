@@ -129,12 +129,6 @@ For a recent mistake, Cloudflare can also take the database back to any minute i
 
 Public holidays and the time zone are the two things you'd change in the code. The holidays are in `rules/holidays.ts` and the time zone is in `rules/dates.ts`. Their tests expect Ontario, so they need changing too.
 
-## Working on the code
-
-[CLAUDE.md](CLAUDE.md) lists every command and explains where things are. [ROADMAP.md](ROADMAP.md) shows what's done and what's next.
-
-Claude wrote most of the code. Harsh made the decisions.
-
 ## Licence
 
 [MIT](LICENSE)
