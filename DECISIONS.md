@@ -414,7 +414,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 28. A backup is one JSON file, restored only into an empty copy
 
-**Date:** 2026-12-28
+**Date:** 2026-12-28. A file can now also replace existing data (see decision 32).
 
 **Decision:** a button downloads everything as JSON, with a version number. The setup page can restore it, using the same checks as normal input.
 
@@ -473,3 +473,19 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** if a phone fetches the icon without the sign-in, it shows a plain letter instead.
 
 **In one sentence:** an ugly icon is a smaller problem than an exception in the login.
+
+## 32. A backup can also replace the data in use
+
+**Date:** 2026-12-28. Changes the "only into an empty copy" part of decision 28.
+
+**Decision:** the settings can restore a file over existing data. The page compares the two, downloads the current data, and then asks before replacing everything.
+
+**Also considered:**
+- *Only restoring into an empty copy, as first built.* Nothing could be overwritten, but the owner's own copy is never empty. It would first have to be emptied with commands on the live database, which is riskier than a checked button.
+- *Merging the file with the current data.* Nothing would be lost, but when the two disagree about a day, the app can't know which is right.
+
+**Why:** the likeliest reason to restore is a mistake in the copy that's in use, so that has to work without a PC.
+
+**Trade-off:** the app can now overwrite everything. The comparison, the download and Cloudflare's 7 days of history each give a way out. Anything newer than the file has to be entered again.
+
+**In one sentence:** make the way back first, then replace.

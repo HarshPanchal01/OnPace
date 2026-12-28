@@ -17,7 +17,7 @@ Anyone else who wants to use OnPace sets up their own copy, with their own Cloud
 - Asks about past days that were planned but never answered, such as "Were you in on Monday?"
 - Lets the weekly plan and the target be changed, from today or a later day.
 - Lets any weekday be marked as a day off, which can lower the month's target. Several days can be marked at once.
-- Downloads all the data as a file, which can be restored into an empty copy.
+- Downloads all the data as a file, which can be restored later.
 - Requires a login that only the owner can pass.
 
 ### The target
@@ -91,8 +91,10 @@ If any days need an answer, the headline says how many, because they could chang
 - "Download my data" in the settings saves everything that's stored as one JSON file. Totals aren't in it, because they're worked out again.
 - When the last download is more than 30 days old, the month page shows a reminder with the same button. Before the first download, the 30 days count from the start date.
 - The day of the last download is noted only after the page has received the whole file. The app can't tell whether the browser then kept it.
-- A file can be restored on the setup page, so only into an empty copy. It never replaces or adds to existing data.
-- The whole file is checked first, and all of it is restored or none of it. A file from a newer version of OnPace is refused.
+- A new copy can restore a file on the setup page.
+- A copy with data can restore one in the settings. The file replaces everything, and the two are never merged. The page first compares the file with what's stored, then downloads the current data, and only then offers to replace it.
+- The API refuses to replace existing data unless the request asks for that.
+- The whole file is checked first, and all of it is restored or none of it. If a replacement fails, the old data stays. A file from a newer version of OnPace is refused.
 
 ### Rules for dates
 

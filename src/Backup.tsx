@@ -1,12 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { BackupComparison, BackupSummary } from "../rules/backup.ts";
 import type { Day } from "../rules/dates.ts";
 import type { SettingsView } from "../rules/plans.ts";
-import { ApiError, asApiError, loadBackup, noteDownload, restoreBackup } from "./api.ts";
+import { ApiError, asApiError, compareBackup, loadBackup, noteDownload, restoreBackup } from "./api.ts";
 import { FormProblem } from "./Problem.tsx";
-import { fullDayName } from "./text.ts";
+import { countDays, fullDayName, shortDate } from "./text.ts";
 
 /** Downloads all the data. The day is noted only once the page has the whole file. */
 function DownloadButton({ onDownloaded }: { onDownloaded: (settings: SettingsView) => void | Promise<void> }) {
@@ -55,8 +56,7 @@ export function YourData({ lastDownload, onDownloaded }: { lastDownload?: Day; o
         Your data
       </h2>
       <p className="text-sm text-muted-foreground">
-        Everything in one file. Keep it somewhere other than Cloudflare, such as your PC. A new copy of OnPace can restore
-        it.
+        Everything in one file. Keep it somewhere other than Cloudflare, such as your PC.
       </p>
       <DownloadButton onDownloaded={onDownloaded} />
       <p role="status" className="text-sm text-muted-foreground">
@@ -76,7 +76,30 @@ export function BackupReminder({ onDownloaded }: { onDownloaded: () => Promise<v
   );
 }
 
-/** During setup, because a backup can only be restored into an empty copy. */
+type FileFieldProps = { id: string; label: string; help: string; onChoose: (file: File | undefined) => void };
+
+function FileField({ id, label, help, onChoose }: FileFieldProps) {
+  return (
+    <>
+      <Label htmlFor={id} className="text-base">
+        {label}
+      </Label>
+      <p id={`${id}-help`} className="text-sm text-muted-foreground">
+        {help}
+      </p>
+      <Input
+        id={id}
+        type="file"
+        accept=".json,application/json"
+        aria-describedby={`${id}-help`}
+        className="h-12 py-2.5 md:text-base"
+        onChange={(event) => onChoose(event.target.files?.[0])}
+      />
+    </>
+  );
+}
+
+/** During setup. There is nothing to replace yet, so one tap is enough. */
 export function RestoreForm({ onRestored }: { onRestored: () => Promise<void> }) {
   const [file, setFile] = useState<File>();
   const [busy, setBusy] = useState(false);
@@ -99,21 +122,12 @@ export function RestoreForm({ onRestored }: { onRestored: () => Promise<void> })
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 border-t pt-6">
-      <Label htmlFor="backup-file" className="text-base">
-        Or restore a backup
-      </Label>
-      <p id="backup-file-help" className="text-sm text-muted-foreground">
-        Choose a file that was downloaded from OnPace. It brings back every day, plan and setting.
-      </p>
-      <Input
+      <FileField
         id="backup-file"
-        type="file"
-        accept=".json,application/json"
-        required
-        aria-describedby="backup-file-help"
-        className="h-12 py-2.5 md:text-base"
-        onChange={(event) => {
-          setFile(event.target.files?.[0]);
+        label="Or restore a backup"
+        help="Choose a file that was downloaded from OnPace. It brings back every day, plan and setting."
+        onChoose={(chosen) => {
+          setFile(chosen);
           setProblem(undefined);
         }}
       />
@@ -122,6 +136,117 @@ export function RestoreForm({ onRestored }: { onRestored: () => Promise<void> })
         {busy ? "Restoring…" : "Restore this file"}
       </Button>
     </form>
+  );
+}
+
+/**
+ * In the settings, where a file replaces data that is in use. The download and the replacement are
+ * separate taps, because only the owner can see whether the browser really kept the download.
+ */
+export function ReplaceData({ onChanged, onClose }: { onChanged: () => Promise<void>; onClose: () => void }) {
+  const [chosen, setChosen] = useState<{ content: unknown; comparison: BackupComparison }>();
+  const [savedAs, setSavedAs] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiError>();
+  // Only the newest choice counts, if a second file is chosen while the first is being checked.
+  const latest = useRef<File>(undefined);
+
+  async function run(step: () => Promise<void>) {
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      await step();
+    } catch (error) {
+      setProblem(asApiError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const choose = (file: File | undefined) =>
+    run(async () => {
+      latest.current = file;
+      setChosen(undefined);
+      setSavedAs(undefined);
+      if (!file) return;
+      const content = await readJson(file);
+      const comparison = await compareBackup(content);
+      if (latest.current === file) setChosen({ content, comparison });
+    });
+
+  const downloadCurrent = () =>
+    run(async () => {
+      const current = await loadBackup();
+      const name = `onpace-before-restore-${current.downloadedOn}.json`;
+      saveFile(name, JSON.stringify(current, null, 2));
+      setSavedAs(name);
+    });
+
+  return (
+    <section className="flex flex-col gap-2">
+      <FileField
+        id="replace-file"
+        label="Restore from a file"
+        help="Puts back everything from a file you downloaded, in place of what's here now. You'll see a comparison first."
+        onChoose={choose}
+      />
+      {chosen && (
+        <div className="flex flex-col gap-3 rounded-xl border border-amber-500 p-4">
+          <dl className="grid grid-cols-2 gap-4">
+            <Summary title="This file" summary={chosen.comparison.file}>
+              <br />
+              Downloaded {shortDate(chosen.comparison.file.downloadedOn)}
+            </Summary>
+            <Summary title="Here now" summary={chosen.comparison.now} />
+          </dl>
+          {savedAs ? (
+            <>
+              <p role="status">
+                Check that {savedAs} is in your downloads. It's your way back, because the next step replaces every day, plan
+                and setting.
+              </p>
+              <Button
+                variant="destructive"
+                className="h-12 text-base"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    try {
+                      await restoreBackup(chosen.content, { replace: true });
+                    } finally {
+                      // Also after a failure: if only the answer got lost, the data was replaced.
+                      await onChanged();
+                    }
+                    onClose();
+                  })
+                }
+              >
+                {busy ? "Replacing…" : "Replace everything"}
+              </Button>
+            </>
+          ) : (
+            <Button variant="outline" className="h-12 text-base" disabled={busy} onClick={downloadCurrent}>
+              First, download what's here now
+            </Button>
+          )}
+        </div>
+      )}
+      {problem && <FormProblem problem={problem} />}
+    </section>
+  );
+}
+
+function Summary({ title, summary, children }: { title: string; summary: BackupSummary; children?: ReactNode }) {
+  return (
+    <div>
+      <dt className="font-medium">{title}</dt>
+      <dd className="text-sm text-muted-foreground">
+        {countDays(summary.days)} saved
+        <br />
+        Tracking since {shortDate(summary.startDate)}
+        {children}
+      </dd>
+    </div>
   );
 }
 

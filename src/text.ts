@@ -16,6 +16,9 @@ export const shortDayName = (day: Day) => format(day, { weekday: "short", month:
 export const fullDayName = (day: Day) =>
   format(day, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 
+/** For example, "Mar 1, 2027". */
+export const shortDate = (day: Day) => format(day, { month: "short", day: "numeric", year: "numeric" });
+
 /** For example, "1 day" or "3 days". */
 export const countDays = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
 

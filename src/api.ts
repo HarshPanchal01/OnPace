@@ -1,4 +1,4 @@
-import type { Backup } from "../rules/backup.ts";
+import type { Backup, BackupComparison } from "../rules/backup.ts";
 import type { DayChange } from "../rules/changes.ts";
 import type { Day, Month } from "../rules/dates.ts";
 import type { Entry, MonthDay, MonthView } from "../rules/month.ts";
@@ -66,9 +66,14 @@ export function noteDownload(): Promise<SettingsView> {
   return send("PUT", "/api/backup/downloaded");
 }
 
-/** Fills an empty copy from a file. The API checks what is in it. */
-export function restoreBackup(file: unknown): Promise<unknown> {
-  return send("PUT", "/api/backup", file);
+/** Checks a file and compares it with what is stored. Changes nothing. */
+export function compareBackup(file: unknown): Promise<BackupComparison> {
+  return send("POST", "/api/backup/compare", file);
+}
+
+/** Restores a file. Without `replace`, the API refuses if anything is stored already. */
+export function restoreBackup(file: unknown, { replace = false } = {}): Promise<unknown> {
+  return send("PUT", `/api/backup${replace ? "?replace=true" : ""}`, file);
 }
 
 async function send<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {

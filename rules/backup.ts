@@ -15,6 +15,16 @@ export type Backup = {
   days: { date: Day; entry: Entry }[];
 };
 
+/** Enough about a file, or about what is stored now, for the owner to tell them apart. */
+export type BackupSummary = Pick<Backup, "downloadedOn" | "startDate"> & { days: number };
+
+/** What replacing the stored data with a file would do. */
+export type BackupComparison = { file: BackupSummary; now: BackupSummary };
+
+export function summarizeBackup({ downloadedOn, startDate, days }: Backup): BackupSummary {
+  return { downloadedOn, startDate, days: days.length };
+}
+
 /** How long a download stays recent enough. */
 const DAYS_BETWEEN_BACKUPS = 30;
 

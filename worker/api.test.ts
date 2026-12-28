@@ -2,6 +2,7 @@ import { applyD1Migrations, reset, type D1Migration } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import app from "./index.ts";
+import { restoreBackup } from "./store.ts";
 
 const db = env.DB;
 const { TEST_MIGRATIONS } = env as unknown as { TEST_MIGRATIONS: D1Migration[] };
@@ -32,6 +33,15 @@ const savedSettings = async () => (await db.prepare("SELECT * FROM settings").al
 const savedPlans = async () => (await db.prepare("SELECT * FROM weekly_plans ORDER BY from_date").all()).results;
 const stateOn = (body: any, date: string) => body.days.find((day: any) => day.date === date).state;
 
+const emptyBackup = {
+  app: "onpace",
+  version: 1,
+  downloadedOn: "2027-02-01",
+  startDate: "2027-02-01",
+  plans: [{ from: "2027-02-01", weeklyPlan: [], targetDays: [2] }],
+  days: [],
+};
+
 describe("before OnPace is set up", () => {
   test.each([
     ["GET", "/api/months/2027-02", undefined],
@@ -43,6 +53,7 @@ describe("before OnPace is set up", () => {
     ["DELETE", "/api/days/2027-02-10", undefined],
     ["GET", "/api/backup", undefined],
     ["PUT", "/api/backup/downloaded", undefined],
+    ["POST", "/api/backup/compare", emptyBackup],
   ])("%s %s asks for the settings", async (method, path, body) => {
     expect(await send(method, path, body)).toMatchObject({ status: 409, body: { code: "not-set-up" } });
     expect(await savedDays()).toEqual([]);
@@ -426,7 +437,47 @@ describe("a backup", () => {
     expect(await savedDays()).toEqual(days);
   });
 
-  test("never replaces data that is already there", async () => {
+  describe("over data that is already there", () => {
+    beforeEach(async () => {
+      await setUp();
+      await setDay("2027-02-03", "confirmed");
+    });
+    const replace = (body: unknown) => send("PUT", "/api/backup?replace=true", body);
+
+    test("is compared with it first, which changes nothing", async () => {
+      const before = await everything();
+      expect(await send("POST", "/api/backup/compare", { ...backup, downloadedOn: "2027-02-09", startDate: "2027-01-04" })).toEqual({
+        status: 200,
+        body: {
+          file: { downloadedOn: "2027-02-09", startDate: "2027-01-04", days: 4 },
+          now: { downloadedOn: "2027-02-10", startDate: "2027-02-01", days: 1 },
+        },
+      });
+      expect(await send("POST", "/api/backup/compare", { ...backup, plans: [] })).toMatchObject({ status: 400 });
+      expect(await everything()).toEqual(before);
+    });
+
+    test("replaces all of it when asked to", async () => {
+      expect(await replace(backup)).toEqual({ status: 200, body: { restored: 4 } });
+      expect((await send("GET", "/api/backup")).body).toEqual(backup); // February 3 is gone
+      expect((await send("GET", "/api/settings")).body).toMatchObject({ lastDownload: "2027-02-10" });
+    });
+
+    test("leaves it alone if the file is damaged", async () => {
+      const before = await everything();
+      expect((await replace({ ...backup, days: [{ date: "2027-02-30", entry: "confirmed" }] })).status).toBe(400);
+      expect(await everything()).toEqual(before);
+    });
+
+    test("brings it back if storing the file fails partway", async () => {
+      const before = await everything();
+      const days = [{ date: "2027-02-04", entry: "nonsense" as "added" }];
+      await expect(restoreBackup(db, { ...backup, days } as any, { replace: true })).rejects.toThrow("CHECK");
+      expect(await everything()).toEqual(before);
+    });
+  });
+
+  test("never replaces data unless asked to", async () => {
     await setUp();
     await setDay("2027-02-03", "confirmed");
     const before = await everything();

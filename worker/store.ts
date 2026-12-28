@@ -74,11 +74,18 @@ export async function saveLastDownload(db: D1Database, today: Day) {
 }
 
 /**
- * Fills an empty database from a backup. Nothing here replaces a row that exists, so if OnPace
- * was set up in the meantime, the database refuses the batch and nothing changes.
+ * Fills the database from a backup, removing what is there first only if `replace` is true. Otherwise
+ * the database refuses to store a row that exists. A batch saves everything or nothing, so a
+ * failure also brings back what was removed.
  */
-export async function restoreBackup(db: D1Database, { startDate, downloadedOn, plans, days }: Backup) {
+export async function restoreBackup(
+  db: D1Database,
+  { startDate, downloadedOn, plans, days }: Backup,
+  { replace }: { replace: boolean },
+) {
+  const tables = ["office_days", "weekly_plans", "settings"];
   await db.batch([
+    ...(replace ? tables.map((table) => db.prepare(`DELETE FROM ${table}`)) : []),
     db.prepare("INSERT INTO settings (id, start_date, last_download) VALUES (1, ?, ?)").bind(startDate, downloadedOn),
     addPlans(db, plans),
     db

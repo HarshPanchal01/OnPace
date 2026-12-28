@@ -1,5 +1,11 @@
 import { Hono, type Context } from "hono";
-import { BACKUP_VERSION, backupDue, type Backup } from "../rules/backup.ts";
+import {
+  BACKUP_VERSION,
+  backupDue,
+  summarizeBackup,
+  type Backup,
+  type BackupComparison,
+} from "../rules/backup.ts";
 import { whyRangeRefused, whyRefused } from "../rules/changes.ts";
 import { addDays, daysBetween, isDay, isMonth, todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import {
@@ -144,14 +150,18 @@ app.delete("/api/settings/upcoming/:from", async (c) => {
 app.get("/api/backup", async (c) => {
   const settings = await readSettings(c.env.DB);
   if (!settings) return notSetUp(c);
-  const entries = await readEntries(c.env.DB, "1000-01-01", "9999-12-31");
-  return c.json<Backup>({
-    app: "onpace",
-    version: BACKUP_VERSION,
-    downloadedOn: todayInToronto(new Date()),
-    startDate: settings.startDate,
-    plans: settings.plans,
-    days: Array.from(entries, ([date, entry]) => ({ date, entry })),
+  return c.json(await makeBackup(c.env.DB, settings));
+});
+
+/** Checks a file and compares it with what is stored, so that the owner can decide. Saves nothing. */
+app.post("/api/backup/compare", async (c) => {
+  const file = checkBackup(await readBody(c), todayInToronto(new Date()));
+  if (!file.ok) return c.json({ error: file.error }, 400);
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+  return c.json<BackupComparison>({
+    file: summarizeBackup(file.value),
+    now: summarizeBackup(await makeBackup(c.env.DB, settings)),
   });
 });
 
@@ -164,14 +174,15 @@ app.put("/api/backup/downloaded", async (c) => {
   return c.json(viewSettings({ ...settings, lastDownload: today }, today));
 });
 
-/** Restores a file, but only into an empty copy, so that it can never replace anything. */
+/** Restores a file. Data that is already there is only replaced if the request says so. */
 app.put("/api/backup", async (c) => {
-  if (await readSettings(c.env.DB)) {
+  const replace = c.req.query("replace") === "true";
+  if (!replace && (await readSettings(c.env.DB))) {
     return c.json({ error: "This copy already has data, so nothing was restored" }, 409);
   }
   const backup = checkBackup(await readBody(c), todayInToronto(new Date()));
   if (!backup.ok) return c.json({ error: backup.error }, 400);
-  await restoreBackup(c.env.DB, backup.value);
+  await restoreBackup(c.env.DB, backup.value, { replace });
   return c.json({ restored: backup.value.days.length });
 });
 
@@ -208,6 +219,18 @@ async function sendMonth(c: Context<App>, month: Month, settings: Settings) {
     backupDue: backupDue({ today, startDate, lastDownload }),
     ...summary,
   });
+}
+
+async function makeBackup(db: D1Database, { startDate, plans }: Settings): Promise<Backup> {
+  const entries = await readEntries(db, "1000-01-01", "9999-12-31");
+  return {
+    app: "onpace",
+    version: BACKUP_VERSION,
+    downloadedOn: todayInToronto(new Date()),
+    startDate,
+    plans,
+    days: Array.from(entries, ([date, entry]) => ({ date, entry })),
+  };
 }
 
 function viewSettings({ plans, startDate, lastDownload }: Settings, today: Day): SettingsView {

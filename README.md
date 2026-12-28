@@ -121,7 +121,7 @@ Open your address on the phone, sign in, and choose **Add to Home screen** in th
 
 **Settings > Download my data** saves everything as one file, and OnPace reminds you when the last one is over a month old. Keep the file somewhere other than Cloudflare.
 
-To restore it, set up a new copy and choose the file on the first screen. A file can only be restored into an empty copy, so it never replaces anything.
+To restore it, choose **Settings > Restore from a file**. The file replaces everything in the app, so OnPace first shows a comparison and downloads what's there now. A new copy can also restore a file on its first screen.
 
 For a recent mistake, Cloudflare can also take the database back to any minute in the last 7 days on the free plan. See [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
 

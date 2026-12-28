@@ -7,7 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Day } from "../rules/dates.ts";
 import type { PlanPeriod, PlanWeekday, SettingsView } from "../rules/plans.ts";
 import { asApiError, cancelUpcoming, loadSettings, saveSettings, type ApiError } from "./api.ts";
-import { RestoreForm, YourData } from "./Backup.tsx";
+import { ReplaceData, RestoreForm, YourData } from "./Backup.tsx";
 import { FormProblem } from "./Problem.tsx";
 import { fullDayName } from "./text.ts";
 
@@ -272,6 +272,7 @@ export function SettingsPage({ onChanged, onClose }: { onChanged: () => Promise<
               void onChanged();
             }}
           />
+          <ReplaceData onChanged={onChanged} onClose={onClose} />
         </>
       )}
     </main>
