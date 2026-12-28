@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addDays, daysInMonth, isDay, isMonth, todayInToronto, weekdayOf } from "./dates.ts";
+import { addDays, addMonths, daysInMonth, isDay, isMonth, todayInToronto, weekdayOf } from "./dates.ts";
 
 describe("today in Toronto", () => {
   test("a late winter evening is still today, though it's tomorrow in UTC", () => {
@@ -18,6 +18,11 @@ describe("today in Toronto", () => {
 });
 
 describe("calendar days", () => {
+  test("months are counted across the end of a year", () => {
+    expect(addMonths("2026-12", 1)).toBe("2027-01");
+    expect(addMonths("2027-01", -1)).toBe("2026-12");
+  });
+
   test("weekdays count from Sunday", () => {
     expect(weekdayOf("2027-02-14")).toBe(0);
     expect(weekdayOf("2027-02-15")).toBe(1);

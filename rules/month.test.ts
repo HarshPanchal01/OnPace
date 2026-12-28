@@ -151,7 +151,12 @@ describe("overriding a public holiday", () => {
 
   test("the holiday's name is kept, so the page can still show it", () => {
     const summary = summarize("2027-07", { entries: mark("confirmed", "2027-07-01") });
-    expect(summary.days[0]).toEqual({ date: "2027-07-01", state: "confirmed", holiday: "Canada Day" });
+    expect(summary.days[0]).toEqual({
+      date: "2027-07-01",
+      state: "confirmed",
+      entry: "confirmed",
+      holiday: "Canada Day",
+    });
   });
 });
 

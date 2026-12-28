@@ -30,6 +30,8 @@ export type MonthInput = {
 export type MonthDay = {
   date: Day;
   state: DayState;
+  /** What the owner said about this day. Missing when the state comes from the plan or a holiday. */
+  entry?: Entry;
   /** The public holiday on this day, even when the owner's own entry overrides it. */
   holiday?: string;
 };
@@ -48,6 +50,14 @@ export type MonthSummary = {
   result: Result;
 };
 
+/** What the API sends to the page about a month. */
+export type MonthView = MonthSummary & {
+  month: Month;
+  today: Day;
+  startDate: Day;
+  headline: string;
+};
+
 /** Tuesday, Wednesday and Thursday set the target. */
 const TARGET_WEEKDAYS: readonly Weekday[] = [2, 3, 4];
 
@@ -56,8 +66,13 @@ export function summarizeMonth(input: MonthInput): MonthSummary {
   const holidays = holidaysIn(Number(input.month.slice(0, 4)));
   const days = daysInMonth(input.month).map((date): MonthDay => {
     const holiday = holidays.get(date);
-    const state = stateOf(date, holiday !== undefined, input);
-    return holiday === undefined ? { date, state } : { date, state, holiday };
+    const entry = input.entries.get(date);
+    return {
+      date,
+      state: stateOf(date, holiday !== undefined, input),
+      ...(entry && { entry }),
+      ...(holiday && { holiday }),
+    };
   });
 
   const count = (state: DayState) => days.filter((day) => day.state === state).length;

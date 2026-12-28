@@ -280,12 +280,56 @@ Each entry records what was decided, what else was considered, and what was give
 
 **In one sentence:** test the migration and the queries that will really run.
 
+## 19. shadcn/ui for the ready-made components
+
+**Date:** 2026-12-28
+
+**Decision:** use shadcn/ui, with Base UI underneath. Its tool copies each component's code into `src/components/ui/`, and only the ones in use are added. The calendar grid is our own.
+
+**Also considered:**
+- *Base UI alone.* One package that handles behaviour, but has no styling, so everything would need designing.
+- *Mantine.* The most complete set, but it brings its own styling system alongside Tailwind.
+- *A ready-made calendar.* Mainly made for picking a date, while this one only shows states that the API has already worked out.
+
+**Why:** it looks good with little design work and keeps one way of styling.
+
+**Trade-off:** the copied files are ours to maintain, and updates are applied by hand.
+
+**In one sentence:** borrow the buttons and the panel, and own the part that is special to this app.
+
+## 20. Tapping a day opens a panel
+
+**Date:** 2026-12-28
+
+**Decision:** a tap opens a panel with only the choices that make sense for that day. A second tap saves one.
+
+**Also considered:** saving the likeliest answer on the first tap. Quicker, but a stray tap could record an office day that never happened, and the other choices would need a hidden gesture.
+
+**Why:** only confirmed days count as done, so a false one is worse than an extra tap.
+
+**Trade-off:** two taps for every answer.
+
+**In one sentence:** looking at a day is free, and changing it is deliberate.
+
+## 21. The page shows only what the API says is stored
+
+**Date:** 2026-12-28
+
+**Decision:** a tapped day shows "saving" until the API answers with the month as it's now stored. If no usable answer comes, the page says so and loads the month again.
+
+**Also considered:** showing the change straight away and undoing it if saving fails. It feels faster, but for a moment the page claims something that may not be true.
+
+**Why:** a request can fail on the way there or on the way back, and the page can't tell which. Loading again shows whether the change was stored. Trying again is safe, because saving the same answer twice leaves one row.
+
+**Trade-off:** each change waits for a round trip to the server.
+
+**In one sentence:** when in doubt, ask the database instead of assuming.
+
 ---
 
 ## Still to decide
 
 | Question | Piece |
 |---|---|
-| Which ready-made component set? | 5 |
 | Deployment: GitHub Actions or Cloudflare's build service? | 7 |
 | Is an automatic backup needed beyond the 7 days? | 8 |

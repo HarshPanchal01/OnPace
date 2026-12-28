@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { whyRefused } from "../rules/changes.ts";
 import { isDay, isMonth, todayInToronto, type Month } from "../rules/dates.ts";
-import { headline, summarizeMonth } from "../rules/month.ts";
+import { headline, summarizeMonth, type MonthView } from "../rules/month.ts";
 import { checkEntry, checkSettings } from "./input.ts";
 import { requireLogin } from "./login.ts";
 import { deleteEntry, readEntries, readSettings, saveEntry, saveSettings, type Settings } from "./store.ts";
@@ -12,8 +12,6 @@ const app = new Hono<App>();
 
 // Keep this above every route, so that none can be reached without it.
 app.use(requireLogin);
-
-app.get("/api/hello", (c) => c.json({ message: "Hello from the OnPace API" }));
 
 app.get("/api/months/:month", async (c) => {
   const month = c.req.param("month");
@@ -83,7 +81,8 @@ async function sendMonth(c: Context<App>, month: Month, settings: Settings) {
     startDate: settings.startDate,
     entries: await readEntries(c.env.DB, month),
   });
-  return c.json({ month, today, headline: headline(summary), ...summary });
+  const { startDate } = settings;
+  return c.json<MonthView>({ month, today, startDate, headline: headline(summary), ...summary });
 }
 
 /** The code lets the page tell this apart from other problems, and ask for the settings. */

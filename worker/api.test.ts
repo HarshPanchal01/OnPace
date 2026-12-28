@@ -96,6 +96,7 @@ describe("reading a month", () => {
     expect(body).toMatchObject({
       month: "2027-02",
       today: "2027-02-10",
+      startDate: "2027-02-01",
       headline: "0 done, 7 planned, target 12: short by 5. 4 days need an answer",
       target: 12,
       done: 0,

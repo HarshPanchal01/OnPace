@@ -93,6 +93,8 @@ Open a new chat in this folder and paste:
 2. Run the migration on it, using the ID from step 1: `npx cf d1 migrations apply <database ID>`
 3. Deploy. The app should find the database by its name. Check that it didn't create a second one: `npx cf d1 list`
 
+**Progress (2026-12-28):** the page is built and tested on this PC. Next is "Going live" above, then the check on the phone.
+
 **Done when:** a day confirmed on the phone appears on the PC after a refresh. **Start using it for real from here.**
 
 ### 6. Catching up and settings

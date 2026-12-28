@@ -1,5 +1,6 @@
-import { expect, test } from "vitest";
-import { whyRefused } from "./changes.ts";
+import { describe, expect, test } from "vitest";
+import { choicesFor, whyRefused } from "./changes.ts";
+import type { MonthDay } from "./month.ts";
 
 const limits = { today: "2027-02-10", startDate: "2027-02-03" };
 
@@ -32,4 +33,30 @@ test("a weekend can be planned or confirmed by hand", () => {
 test("a future day can be skipped or taken off", () => {
   expect(whyRefused("skipped", "2027-02-15", limits)).toBeUndefined();
   expect(whyRefused("day-off", "2027-02-15", limits)).toBeUndefined();
+});
+
+describe("the choices offered for a day", () => {
+  // Today is Wednesday, February 10, and tracking starts on February 3.
+  test.each<[string, MonthDay, string[]]>([
+    ["a past day that needs an answer", { date: "2027-02-08", state: "needs-answer" }, ["confirmed", "skipped", "day-off"]],
+    ["a past day that wasn't planned", { date: "2027-02-09", state: "none" }, ["confirmed", "day-off"]],
+    ["a day before the start date", { date: "2027-02-02", state: "none" }, ["confirmed", "day-off"]],
+    ["a past day already confirmed", { date: "2027-02-08", state: "confirmed", entry: "confirmed" }, ["skipped", "day-off"]],
+    ["today, when planned", { date: "2027-02-10", state: "planned" }, ["confirmed", "skipped", "day-off"]],
+    ["today, when not planned", { date: "2027-02-10", state: "none" }, ["confirmed", "added", "day-off"]],
+    ["today, already confirmed", { date: "2027-02-10", state: "confirmed", entry: "confirmed" }, ["skipped", "day-off"]],
+    ["a planned day to come", { date: "2027-02-12", state: "planned" }, ["skipped", "day-off"]],
+    ["a day to come that isn't planned", { date: "2027-02-11", state: "none" }, ["added", "day-off"]],
+    ["a weekend to come", { date: "2027-02-13", state: "none" }, ["added"]],
+    ["a past weekend", { date: "2027-02-06", state: "none" }, ["confirmed"]],
+    ["a holiday to come", { date: "2027-02-15", state: "day-off", holiday: "Family Day" }, ["added", "skipped"]],
+    [
+      "a holiday that is now a working day",
+      { date: "2027-02-15", state: "planned", entry: "added", holiday: "Family Day" },
+      ["skipped"],
+    ],
+    ["a day off to come", { date: "2027-02-16", state: "day-off", entry: "day-off" }, ["added", "skipped"]],
+  ])("%s", (_, day, choices) => {
+    expect(choicesFor(day, limits)).toEqual(choices);
+  });
 });

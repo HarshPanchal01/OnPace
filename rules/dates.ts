@@ -38,6 +38,12 @@ export function addDays(day: Day, count: number): Day {
   return fromUtc(date);
 }
 
+export function addMonths(month: Month, count: number): Month {
+  const date = toUtc(`${month}-01`);
+  date.setUTCMonth(date.getUTCMonth() + count);
+  return fromUtc(date).slice(0, 7);
+}
+
 export function daysInMonth(month: Month): Day[] {
   const days: Day[] = [];
   for (let day = `${month}-01`; day.startsWith(`${month}-`); day = addDays(day, 1)) {

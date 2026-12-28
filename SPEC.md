@@ -12,7 +12,7 @@ Anyone else who wants to use OnPace sets up their own copy, with their own Cloud
 
 ### What it does
 
-- Shows a month view of planned and confirmed office days. Tapping a day changes it.
+- Shows a month view of planned and confirmed office days. Tapping a day opens a panel with the choices that make sense for it.
 - Shows a headline such as "7 done, 5 planned, target 12: on pace".
 - Asks about past days that were planned but never answered, such as "Were you in on Monday?"
 - Lets the weekly plan be changed.
@@ -109,6 +109,9 @@ Days that come from the weekly plan are calculated, so they have no row until th
 
 ### Changing the data
 
+- A change appears in the calendar only once it's stored. If saving fails, the panel says why and the day keeps what is stored.
+- When the sign-in has expired, the page says so and offers to sign in again.
+- The page loads the month again whenever it comes back into view, so it catches up with the date and with changes from another device.
 - Until a weekly plan and start date are chosen, the app says it isn't set up yet. It never guesses them.
 - Undoing an answer deletes that day's row, so the day goes back to what the weekly plan says.
 - These are refused, with a message saying why:

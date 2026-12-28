@@ -75,4 +75,6 @@ The login needs three settings, stored as secrets on the live Worker: `ACCESS_TE
 
 The office-day rules and their tests are in `rules/`. The API is in `worker/`, and only `worker/store.ts` talks to the database. Its tests run in Cloudflare's own runtime with a temporary database, and they skip the login check. The page and the login have no automatic tests yet.
 
+The page is in `src/`. `src/App.tsx` holds what the page knows, and only `src/api.ts` talks to the API. The files in `src/components/ui/` come from shadcn/ui. Add another with `npx shadcn@latest add <name>`.
+
 Create a migration with `npx cf d1 migrations create <name>`. On the live database, run it **before** deploying the code that needs it: `npx cf d1 migrations apply <database ID>`, with the ID from `npx cf d1 list`. Without `--local`, `cf d1` commands change the live database, so **ask Harsh first**.

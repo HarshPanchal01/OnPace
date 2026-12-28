@@ -5,4 +5,6 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), cloudflare()],
+  // The shadcn/ui components import each other through the @/ shortcut in tsconfig.app.json.
+  resolve: { tsconfigPaths: true },
 });
