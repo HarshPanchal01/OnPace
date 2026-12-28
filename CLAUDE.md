@@ -9,6 +9,7 @@ Claude writes most of the code. Harsh makes the decisions and should be able to 
 - `ROADMAP.md`: the work, split into pieces, and what's done
 - `SPEC.md`: what the app does and the rules it follows
 - `DECISIONS.md`: what was decided, and why
+- `README.md`: for other people: what OnPace is and how to set up a copy. Keep its steps and screenshots (`docs/`) up to date
 
 ## Working with Harsh
 
@@ -79,7 +80,9 @@ The login needs three settings, stored as secrets on the live Worker: `ACCESS_TE
 
 The office-day rules and their tests are in `rules/`. The API is in `worker/`, and only `worker/store.ts` talks to the database. Its tests run in Cloudflare's own runtime with a temporary database, and they skip the login check. The page and the login have no automatic tests yet.
 
-The page is in `src/`. `src/App.tsx` holds what the page knows, and only `src/api.ts` talks to the API. The files in `src/components/ui/` come from shadcn/ui. Add another with `npx shadcn@latest add <name>`.
+A backup must hold everything that's stored. When a migration adds a table or column, add it to `rules/backup.ts`, the backup routes and `checkBackup`, and raise `BACKUP_VERSION`. Files from earlier versions must still restore. A test in `worker/api.test.ts` fails if a new column is forgotten.
+
+The page is in `src/`. `src/App.tsx` holds what the page knows, and only `src/api.ts` talks to the API. The files in `src/components/ui/` come from shadcn/ui. Add another with `npx shadcn@latest add <name>`. The icons and the web app manifest are in `public/`. `icon.svg` is the original, so redraw the PNG files if it changes.
 
 GitHub runs `.github/workflows/release.yml` on every push. It tests and builds, and on `main` it then runs new migrations and deploys. It needs two secrets in the GitHub repo: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token is an account API token with **Editor** on the `onpace` Worker only, and **D1: Edit** on the account. If it expires, releases fail until it's replaced, but the live app keeps running.
 

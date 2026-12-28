@@ -20,6 +20,8 @@ export type SettingsView = WeekChoice & {
   startDate: Day;
   /** Changes that haven't started yet, soonest first. */
   upcoming: PlanPeriod[];
+  /** The day all the data was last downloaded. Missing if it never was. */
+  lastDownload?: Day;
 };
 
 /** The settings as the page sends them. */

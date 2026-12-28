@@ -1,7 +1,8 @@
-import { MAX_DAYS_AT_ONCE, type DayChange } from "../rules/changes.ts";
-import { isDay } from "../rules/dates.ts";
+import { BACKUP_VERSION, type Backup } from "../rules/backup.ts";
+import { MAX_DAYS_AT_ONCE, whyRefused, type DayChange } from "../rules/changes.ts";
+import { isDay, type Day } from "../rules/dates.ts";
 import { ENTRIES, type Entry } from "../rules/month.ts";
-import type { PlanWeekday, SettingsChange } from "../rules/plans.ts";
+import type { PlanPeriod, PlanWeekday, SettingsChange } from "../rules/plans.ts";
 
 /** Turns what a request sent into values the rules can trust, or says what's wrong with it. */
 type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -28,7 +29,7 @@ export function checkChanges(body: unknown): Checked<DayChange[]> {
     if (!entry.ok) return entry;
     changes.push({ date, entry: entry.value });
   }
-  if (new Set(changes.map(({ date }) => date)).size < changes.length) {
+  if (hasRepeats(changes.map(({ date }) => date))) {
     return { ok: false, error: "Send each day only once" };
   }
   return { ok: true, value: changes };
@@ -57,6 +58,57 @@ export function checkSettings(body: unknown): Checked<SettingsChange> {
   }
   return { ok: true, value: { weeklyPlan, targetDays, startDate, from } };
 }
+
+/** Checks a whole backup before any of it is stored, because the file could be damaged or edited. */
+export function checkBackup(body: unknown, today: Day): Checked<Backup> {
+  if (field(body, "app") !== "onpace") return { ok: false, error: "This isn't a file downloaded from OnPace" };
+  const version = field(body, "version");
+  if (typeof version === "number" && version > BACKUP_VERSION) {
+    return { ok: false, error: "This file comes from a newer version of OnPace. Update this copy first" };
+  }
+  if (version !== BACKUP_VERSION) return damaged("its version is missing");
+
+  const startDate = field(body, "startDate");
+  if (typeof startDate !== "string" || !isDay(startDate)) return damaged("its start date isn't a real date");
+  const downloadedOn = field(body, "downloadedOn");
+  if (typeof downloadedOn !== "string" || !isDay(downloadedOn) || downloadedOn > today) {
+    return damaged("its download date isn't a real date up to today");
+  }
+
+  const planList = field(body, "plans");
+  if (!Array.isArray(planList) || planList.length === 0) return damaged("it has no weekly plan");
+  const plans: PlanPeriod[] = [];
+  for (const item of planList) {
+    const from = field(item, "from");
+    if (typeof from !== "string" || !isDay(from)) return damaged("a weekly plan doesn't start on a real date");
+    const weeklyPlan = checkWeekdays(field(item, "weeklyPlan"));
+    const targetDays = checkWeekdays(field(item, "targetDays"));
+    if (!weeklyPlan || !targetDays?.length) return damaged(`the plan from ${from} has the wrong weekdays`);
+    plans.push({ from, weeklyPlan, targetDays });
+  }
+  if (hasRepeats(plans.map(({ from }) => from))) return damaged("two weekly plans start on the same day");
+
+  const dayList = field(body, "days");
+  if (!Array.isArray(dayList)) return damaged("its list of days is missing");
+  const days: Backup["days"] = [];
+  for (const item of dayList) {
+    const date = field(item, "date");
+    if (typeof date !== "string" || !isDay(date)) return damaged("one of its days isn't a real date");
+    const entry = checkEntry(item);
+    if (!entry.ok) return damaged(`${date} has an unknown entry`);
+    // A day can be planned and the start date moved past it later, so that isn't a reason to refuse.
+    const refusal = whyRefused(entry.value, date, { today, startDate: date });
+    if (refusal) return { ok: false, error: `${date}: ${refusal}` };
+    days.push({ date, entry: entry.value });
+  }
+  if (hasRepeats(days.map(({ date }) => date))) return damaged("it has the same day twice");
+
+  return { ok: true, value: { app: "onpace", version, downloadedOn, startDate, plans, days } };
+}
+
+const damaged = (why: string) => ({ ok: false as const, error: `This file can't be restored, because ${why}` });
+
+const hasRepeats = (days: Day[]) => new Set(days).size < days.length;
 
 /** The weekdays in order and without repeats, or undefined if it isn't a list of them. */
 function checkWeekdays(value: unknown): PlanWeekday[] | undefined {

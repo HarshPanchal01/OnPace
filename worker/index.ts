@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { BACKUP_VERSION, backupDue, type Backup } from "../rules/backup.ts";
 import { whyRangeRefused, whyRefused } from "../rules/changes.ts";
 import { addDays, daysBetween, isDay, isMonth, todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import {
@@ -11,15 +12,17 @@ import {
   type MonthView,
 } from "../rules/month.ts";
 import { changePlan, planOn, upcomingPlans, type SettingsView } from "../rules/plans.ts";
-import { checkChanges, checkEntry, checkSettings } from "./input.ts";
+import { checkBackup, checkChanges, checkEntry, checkSettings } from "./input.ts";
 import { logRequests } from "./log.ts";
 import { requireLogin } from "./login.ts";
 import {
   deleteEntry,
   readEntries,
   readSettings,
+  restoreBackup,
   saveChanges,
   saveEntry,
+  saveLastDownload,
   saveSettings,
   type Settings,
 } from "./store.ts";
@@ -117,7 +120,7 @@ app.put("/api/settings", async (c) => {
   const plans = current
     ? changePlan(current.plans, { from, weeklyPlan, targetDays }, today)
     : [{ from: startDate, weeklyPlan, targetDays }];
-  const settings = { plans, startDate };
+  const settings = { ...current, plans, startDate };
   await saveSettings(c.env.DB, settings);
   return c.json(viewSettings(settings, today));
 });
@@ -137,6 +140,41 @@ app.delete("/api/settings/upcoming/:from", async (c) => {
   return c.json(viewSettings(left, today));
 });
 
+/** Everything that is stored, for the owner to keep as a file. */
+app.get("/api/backup", async (c) => {
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+  const entries = await readEntries(c.env.DB, "1000-01-01", "9999-12-31");
+  return c.json<Backup>({
+    app: "onpace",
+    version: BACKUP_VERSION,
+    downloadedOn: todayInToronto(new Date()),
+    startDate: settings.startDate,
+    plans: settings.plans,
+    days: Array.from(entries, ([date, entry]) => ({ date, entry })),
+  });
+});
+
+/** The page calls this once it has the whole file, so that a failed download isn't counted. */
+app.put("/api/backup/downloaded", async (c) => {
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+  const today = todayInToronto(new Date());
+  await saveLastDownload(c.env.DB, today);
+  return c.json(viewSettings({ ...settings, lastDownload: today }, today));
+});
+
+/** Restores a file, but only into an empty copy, so that it can never replace anything. */
+app.put("/api/backup", async (c) => {
+  if (await readSettings(c.env.DB)) {
+    return c.json({ error: "This copy already has data, so nothing was restored" }, 409);
+  }
+  const backup = checkBackup(await readBody(c), todayInToronto(new Date()));
+  if (!backup.ok) return c.json({ error: backup.error }, 400);
+  await restoreBackup(c.env.DB, backup.value);
+  return c.json({ restored: backup.value.days.length });
+});
+
 app.notFound((c) => c.json({ error: "There is nothing at this address" }, 404));
 
 app.onError((error, c) => {
@@ -153,7 +191,7 @@ const NOT_A_DATE = "The day must be a real date, written YYYY-MM-DD";
  */
 async function sendMonth(c: Context<App>, month: Month, settings: Settings) {
   const today = todayInToronto(new Date());
-  const { startDate } = settings;
+  const { startDate, lastDownload } = settings;
   const [entries, pastEntries] = await Promise.all([
     // No month has a day after 31, and dates sort as text, so this covers every month.
     readEntries(c.env.DB, `${month}-01`, `${month}-31`),
@@ -161,12 +199,20 @@ async function sendMonth(c: Context<App>, month: Month, settings: Settings) {
   ]);
   const summary = summarizeMonth({ ...settings, month, today, entries });
   const questions = unansweredDays({ ...settings, today, entries: pastEntries });
-  return c.json<MonthView>({ month, today, startDate, headline: headline(summary), questions, ...summary });
+  return c.json<MonthView>({
+    month,
+    today,
+    startDate,
+    headline: headline(summary),
+    questions,
+    backupDue: backupDue({ today, startDate, lastDownload }),
+    ...summary,
+  });
 }
 
-function viewSettings({ plans, startDate }: Settings, today: Day): SettingsView {
+function viewSettings({ plans, startDate, lastDownload }: Settings, today: Day): SettingsView {
   const { weeklyPlan = [], targetDays = [] } = planOn(plans, today) ?? {};
-  return { today, startDate, weeklyPlan, targetDays, upcoming: upcomingPlans(plans, today) };
+  return { today, startDate, weeklyPlan, targetDays, upcoming: upcomingPlans(plans, today), lastDownload };
 }
 
 /** The code lets the page tell this apart from other problems, and ask for the settings. */

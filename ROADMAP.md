@@ -127,6 +127,8 @@ Open a new chat in this folder and paste:
 
 **Done when:** an export has been restored into an empty local database, and following the README from a fresh download produces a working second copy without changing any code.
 
+**Where it stands:** everything is built, and both checks passed on the PC on 2026-12-28. The README's online steps were only tried without uploading anything, because a second copy needs a second Cloudflare account. Still to do: release it, then try the download and the icon on the phone.
+
 ---
 
 ## Later

@@ -17,7 +17,7 @@ Anyone else who wants to use OnPace sets up their own copy, with their own Cloud
 - Asks about past days that were planned but never answered, such as "Were you in on Monday?"
 - Lets the weekly plan and the target be changed, from today or a later day.
 - Lets any weekday be marked as a day off, which can lower the month's target. Several days can be marked at once.
-- Downloads all the data as a file.
+- Downloads all the data as a file, which can be restored into an empty copy.
 - Requires a login that only the owner can pass.
 
 ### The target
@@ -86,6 +86,14 @@ If any days need an answer, the headline says how many, because they could chang
 - Weekends, public holidays and confirmed days are left as they are. A public holiday that was changed to a working day becomes a day off again.
 - The same panel can clear days off, for a trip that is cancelled. Those days go back to what the weekly plan says.
 
+### Backups
+
+- "Download my data" in the settings saves everything that's stored as one JSON file. Totals aren't in it, because they're worked out again.
+- When the last download is more than 30 days old, the month page shows a reminder with the same button. Before the first download, the 30 days count from the start date.
+- The day of the last download is noted only after the page has received the whole file. The app can't tell whether the browser then kept it.
+- A file can be restored on the setup page, so only into an empty copy. It never replaces or adds to existing data.
+- The whole file is checked first, and all of it is restored or none of it. A file from a newer version of OnPace is refused.
+
 ### Rules for dates
 
 - "Today" is the current date in Toronto, whatever time zone the server uses.
@@ -125,7 +133,7 @@ It has been used on both a phone and a PC to track one full month.
 |---|---|---|
 | `office_days` | date | Added by hand, confirmed, skipped or day off |
 | `weekly_plans` | change to the plan or target | The planned weekdays, the target days, and the day they start |
-| `settings` | copy of OnPace, so one row at most | Tracking start date |
+| `settings` | copy of OnPace, so one row at most | Tracking start date, and the day of the last download |
 
 Days that come from the weekly plan are calculated, so they have no row until they're answered or changed. The database itself should reject invalid data, such as two rows for one date or an unknown state.
 
@@ -142,6 +150,7 @@ Days that come from the weekly plan are calculated, so they have no row until th
   - adding a planned day before the start date. It can still be confirmed, because that's a fact.
   - marking a weekend as a day off.
   - a change to the plan or target that starts in the past, or cancelling one that has started.
+  - restoring a file that is damaged, comes from another app or has an entry the app wouldn't allow.
   - an impossible date, an unknown kind of entry, a weekend in the weekly plan or target days, or no target days.
 
 ## Later versions

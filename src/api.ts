@@ -1,3 +1,4 @@
+import type { Backup } from "../rules/backup.ts";
 import type { DayChange } from "../rules/changes.ts";
 import type { Day, Month } from "../rules/dates.ts";
 import type { Entry, MonthDay, MonthView } from "../rules/month.ts";
@@ -53,6 +54,21 @@ export function saveSettings(settings: SettingsChange): Promise<SettingsView> {
 /** Cancels a change to the plan and target that hasn't started. */
 export function cancelUpcoming(from: Day): Promise<SettingsView> {
   return send("DELETE", `/api/settings/upcoming/${from}`);
+}
+
+/** Everything that is stored, to keep as a file. */
+export function loadBackup(): Promise<Backup> {
+  return send("GET", "/api/backup");
+}
+
+/** Notes that the file has arrived, so that the next reminder is a month away. */
+export function noteDownload(): Promise<SettingsView> {
+  return send("PUT", "/api/backup/downloaded");
+}
+
+/** Fills an empty copy from a file. The API checks what is in it. */
+export function restoreBackup(file: unknown): Promise<unknown> {
+  return send("PUT", "/api/backup", file);
 }
 
 async function send<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {

@@ -4,6 +4,7 @@ import type { DayChange } from "../rules/changes.ts";
 import { todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import type { Entry, MonthView } from "../rules/month.ts";
 import { asApiError, changeDay, changeDays, loadMonth, type ApiError } from "./api.ts";
+import { BackupReminder } from "./Backup.tsx";
 import { CatchUp } from "./CatchUp.tsx";
 import { DaysOffPanel } from "./DaysOffPanel.tsx";
 import { MonthPage, type Change } from "./MonthPage.tsx";
@@ -121,6 +122,7 @@ export function App() {
           Settings
         </Button>
       </div>
+      {view?.backupDue && <BackupReminder onDownloaded={() => load(latestMonth.current)} />}
       {problem && <Problem problem={problem} stale={shown !== undefined} onRetry={() => load(month)} />}
     </main>
   );

@@ -7,6 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Day } from "../rules/dates.ts";
 import type { PlanPeriod, PlanWeekday, SettingsView } from "../rules/plans.ts";
 import { asApiError, cancelUpcoming, loadSettings, saveSettings, type ApiError } from "./api.ts";
+import { RestoreForm, YourData } from "./Backup.tsx";
 import { FormProblem } from "./Problem.tsx";
 import { fullDayName } from "./text.ts";
 
@@ -219,6 +220,7 @@ export function SetupPage({ onSaved }: { onSaved: () => Promise<void> }) {
         <p className="text-muted-foreground">Three things to choose before it can tell you if you're on pace.</p>
       </header>
       <SettingsForm onSaved={onSaved} />
+      <RestoreForm onRestored={onSaved} />
     </main>
   );
 }
@@ -260,6 +262,14 @@ export function SettingsPage({ onChanged, onClose }: { onChanged: () => Promise<
             onSaved={async () => {
               await onChanged();
               onClose();
+            }}
+          />
+          <hr />
+          <YourData
+            lastDownload={current.lastDownload}
+            onDownloaded={(settings) => {
+              setCurrent(settings);
+              void onChanged();
             }}
           />
         </>

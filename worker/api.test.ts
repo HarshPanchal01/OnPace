@@ -41,6 +41,8 @@ describe("before OnPace is set up", () => {
     ["PUT", "/api/days", { changes: [{ date: "2027-02-10", entry: "confirmed" }] }],
     ["PUT", "/api/days/2027-02-10", { entry: "confirmed" }],
     ["DELETE", "/api/days/2027-02-10", undefined],
+    ["GET", "/api/backup", undefined],
+    ["PUT", "/api/backup/downloaded", undefined],
   ])("%s %s asks for the settings", async (method, path, body) => {
     expect(await send(method, path, body)).toMatchObject({ status: 409, body: { code: "not-set-up" } });
     expect(await savedDays()).toEqual([]);
@@ -60,7 +62,7 @@ describe("settings", () => {
         upcoming: [],
       },
     });
-    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-01" }]);
+    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-01", last_download: null }]);
     expect(await savedPlans()).toEqual([{ from_date: "2027-02-01", weekdays: "135", target_weekdays: "234" }]);
     expect((await send("GET", "/api/settings")).body).toMatchObject({ weeklyPlan: [1, 3, 5], targetDays: [2, 3, 4], startDate: "2027-02-01" });
   });
@@ -70,7 +72,7 @@ describe("settings", () => {
     await setDay("2027-02-10", "confirmed");
     await send("PUT", "/api/settings", { weeklyPlan: [2], targetDays: [2, 3, 4], startDate: "2027-02-08" });
 
-    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-08" }]);
+    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-08", last_download: null }]);
     const { body } = await send("GET", "/api/months/2027-02");
     expect(stateOn(body, "2027-02-10")).toBe("confirmed");
     expect(stateOn(body, "2027-02-16")).toBe("planned"); // A Tuesday, now in the plan
@@ -345,6 +347,138 @@ describe("reading a range of days", () => {
   });
 });
 
+describe("a backup", () => {
+  const backup = {
+    app: "onpace",
+    version: 1,
+    downloadedOn: "2027-02-10",
+    startDate: "2027-02-01",
+    plans: [
+      { from: "2027-02-01", weeklyPlan: [1, 3, 5], targetDays: [2, 3, 4] },
+      { from: "2027-03-01", weeklyPlan: [], targetDays: [1] },
+    ],
+    days: [
+      { date: "2027-02-01", entry: "confirmed" },
+      { date: "2027-02-04", entry: "added" },
+      { date: "2027-02-08", entry: "skipped" },
+      { date: "2027-02-12", entry: "day-off" },
+    ],
+  };
+  const everything = async () => [await savedSettings(), await savedPlans(), await savedDays()];
+  const restore = (body: unknown) => send("PUT", "/api/backup", body);
+  const emptyDatabase = async () => {
+    await reset();
+    await applyD1Migrations(db, TEST_MIGRATIONS);
+  };
+
+  test("holds everything, and restores all of it into an empty copy", async () => {
+    await setUp();
+    await send("PUT", "/api/settings", { weeklyPlan: [], targetDays: [1], startDate: "2027-02-01", from: "2027-03-01" });
+    await setDay("2027-02-01", "confirmed");
+    await setDay("2027-02-04", "added");
+    await setDay("2027-02-08", "skipped");
+    await setDay("2027-02-12", "day-off");
+    const { body: file } = await send("GET", "/api/backup");
+    expect(file).toEqual(backup);
+    await send("PUT", "/api/backup/downloaded");
+    const before = await everything();
+    const { body: month } = await send("GET", "/api/months/2027-02");
+
+    await emptyDatabase();
+    expect(await restore(file)).toEqual({ status: 200, body: { restored: 4 } });
+    expect(await everything()).toEqual(before);
+    expect((await send("GET", "/api/months/2027-02")).body).toEqual(month);
+  });
+
+  // If a new table or column is ever left out of the backup, this list is the reminder.
+  test("covers every table and column there is", async () => {
+    const { results } = await db
+      .prepare(
+        `SELECT t.name || '.' || c.name AS name FROM sqlite_schema t, pragma_table_info(t.name) c
+         WHERE t.type = 'table' AND t.name NOT LIKE 'sqlite%' AND t.name NOT LIKE '_cf%' AND t.name NOT LIKE 'd1_%'
+         ORDER BY 1`,
+      )
+      .all<{ name: string }>();
+    expect(results.map(({ name }) => name)).toEqual([
+      "office_days.date",
+      "office_days.entry",
+      "settings.id",
+      "settings.last_download",
+      "settings.start_date",
+      "weekly_plans.from_date",
+      "weekly_plans.target_weekdays",
+      "weekly_plans.weekdays",
+    ]);
+  });
+
+  test("works for many years of days", async () => {
+    const days = Array.from({ length: 5000 }, (_, index) => ({
+      date: new Date(Date.UTC(2013, 0, 1 + index)).toISOString().slice(0, 10),
+      entry: "confirmed",
+    }));
+    expect((await restore({ ...backup, days })).status).toBe(200);
+    expect((await send("GET", "/api/backup")).body.days).toEqual(days);
+  });
+
+  test("keeps a day that was planned before the start date was moved", async () => {
+    const days = [{ date: "2027-01-20", entry: "added" }];
+    expect((await restore({ ...backup, days })).status).toBe(200);
+    expect(await savedDays()).toEqual(days);
+  });
+
+  test("never replaces data that is already there", async () => {
+    await setUp();
+    await setDay("2027-02-03", "confirmed");
+    const before = await everything();
+    expect(await restore(backup)).toMatchObject({ status: 409, body: { error: expect.stringContaining("already has data") } });
+    expect(await everything()).toEqual(before);
+  });
+
+  test("is stored completely or not at all", async () => {
+    // A day left over in the database makes the last step fail.
+    await db.prepare("INSERT INTO office_days (date, entry) VALUES ('2027-02-12', 'skipped')").run();
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect((await restore(backup)).status).toBe(500);
+    expect(await everything()).toEqual([[], [], [{ date: "2027-02-12", entry: "skipped" }]]);
+  });
+
+  const plan = { from: "2027-02-01", weeklyPlan: [1], targetDays: [2] };
+  test.each([
+    ["another app's file", { hello: "there" }, "isn't a file downloaded from OnPace"],
+    ["something that isn't JSON", "hello", "isn't a file downloaded from OnPace"],
+    ["a newer version", { ...backup, version: 2 }, "newer version"],
+    ["no version", { ...backup, version: undefined }, "version is missing"],
+    ["an impossible start date", { ...backup, startDate: "2027-02-30" }, "start date"],
+    ["a download date in the future", { ...backup, downloadedOn: "2027-02-11" }, "download date"],
+    ["no plans", { ...backup, plans: [] }, "no weekly plan"],
+    ["a weekend in a plan", { ...backup, plans: [{ ...plan, weeklyPlan: [6] }] }, "wrong weekdays"],
+    ["a plan without target days", { ...backup, plans: [{ ...plan, targetDays: [] }] }, "wrong weekdays"],
+    ["two plans from one day", { ...backup, plans: [plan, plan] }, "same day"],
+    ["no list of days", { ...backup, days: undefined }, "list of days is missing"],
+    ["an impossible day", { ...backup, days: [{ date: "2027-02-30", entry: "confirmed" }] }, "real date"],
+    ["an unknown entry", { ...backup, days: [{ date: "2027-02-01", entry: "clear" }] }, "unknown entry"],
+    ["a day confirmed too early", { ...backup, days: [{ date: "2027-02-11", entry: "confirmed" }] }, "hasn't happened"],
+    ["a weekend day off", { ...backup, days: [{ date: "2027-02-06", entry: "day-off" }] }, "Only weekdays"],
+    ["a day twice", { ...backup, days: [backup.days[0], backup.days[0]] }, "same day twice"],
+  ])("refuses %s", async (_, body, message) => {
+    expect(await restore(body)).toMatchObject({ status: 400, body: { error: expect.stringContaining(message) } });
+    expect(await everything()).toEqual([[], [], []]);
+  });
+
+  test("is asked for a month after the last one, and changing the settings doesn't forget it", async () => {
+    await setUp();
+    const due = async () => (await send("GET", "/api/months/2027-02")).body.backupDue;
+    expect(await due()).toBe(false);
+    setNow("2027-03-10T17:00:00Z");
+    expect(await due()).toBe(true);
+
+    expect((await send("PUT", "/api/backup/downloaded")).body).toMatchObject({ lastDownload: "2027-03-10" });
+    expect(await due()).toBe(false);
+    await setUp();
+    expect((await send("GET", "/api/settings")).body).toMatchObject({ lastDownload: "2027-03-10" });
+  });
+});
+
 test("the migrations keep the plan and target already in use, from the start date", async () => {
   await reset();
   await applyD1Migrations(db, TEST_MIGRATIONS.slice(0, 1));
@@ -397,6 +531,12 @@ describe("the database itself refuses", () => {
   test("two plans that start on one day", async () => {
     await addPlan("2027-02-01", "135");
     await expect(addPlan("2027-02-01", "24")).rejects.toThrow("UNIQUE");
+  });
+
+  test("an impossible download date", async () => {
+    await addSettings(1, "2027-02-01");
+    const download = (date: string) => db.prepare("UPDATE settings SET last_download = ?").bind(date).run();
+    await expect(download("2027-02-30")).rejects.toThrow("CHECK");
   });
 
   test("a second row of settings", async () => {

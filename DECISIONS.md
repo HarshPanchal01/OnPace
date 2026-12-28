@@ -412,10 +412,64 @@ Each entry records what was decided, what else was considered, and what was give
 
 **In one sentence:** code can be undone in seconds, so the database must never need to be.
 
----
+## 28. A backup is one JSON file, restored only into an empty copy
 
-## Still to decide
+**Date:** 2026-12-28
 
-| Question | Piece |
-|---|---|
-| Is an automatic backup needed beyond the 7 days? | 8 |
+**Decision:** a button downloads everything as JSON, with a version number. The setup page can restore it, using the same checks as normal input.
+
+**Also considered:**
+- *An SQL file.* Needs less code, but restoring it takes a PC with the project set up, and it would run whatever the file contains.
+- *CSV files.* Easy to open in a spreadsheet, but there would be one for each table, and they're awkward to restore.
+
+**Why:** a backup is only useful if it can be restored, and this way a phone is enough. Because it needs an empty copy, a restore can never overwrite anything.
+
+**Trade-off:** each new table has to be added to the backup. A test lists every table and column, so it fails when a new one appears. To go back to an older file, the data in the current copy has to be removed first.
+
+**In one sentence:** restoring is a normal part of setup, not an emergency tool.
+
+## 29. Backups are downloaded by hand, with a reminder
+
+**Date:** 2026-12-28
+
+**Decision:** no automatic backup. The app reminds the owner when the last download is over 30 days old.
+
+**Also considered:**
+- *A scheduled copy to R2, Cloudflare's file storage.* Nothing to remember, but it needs an R2 subscription, and losing the Cloudflare account would lose both.
+- *A scheduled copy to GitHub.* Outside Cloudflare, but it puts personal data at GitHub and needs a second, private repo.
+
+**Why:** Cloudflare can already undo the last 7 days. What's missing is a copy somewhere else, and a downloaded file is one.
+
+**Trade-off:** about a month of answers could be lost, or more if the reminder is ignored.
+
+**Reconsider if:** the reminder keeps being ignored, or a later tracker holds data that would be hard to enter again.
+
+**In one sentence:** keep the copy where one lost account can't take both.
+
+## 30. The MIT licence
+
+**Date:** 2026-12-28
+
+**Decision:** publish the code under the MIT licence.
+
+**Also considered:** AGPL, which makes anyone who offers a changed version online share their changes.
+
+**Why:** the aim is that others can run their own copy. MIT is short, well known and asks for almost nothing.
+
+**Trade-off:** someone could sell a closed version of it.
+
+**In one sentence:** make it easy to use, because there's nothing here to protect.
+
+## 31. The phone icon stays behind the login
+
+**Date:** 2026-12-28
+
+**Decision:** the icon and the web app manifest are behind Cloudflare Access like everything else. The page asks the browser to send its sign-in when it fetches the manifest.
+
+**Also considered:** letting those files through without a login. More certain to work on every phone, but it makes a hole in the login, and every copy would have to set it up.
+
+**Why:** every page and file having the same rule is easier to check than a rule with exceptions.
+
+**Trade-off:** if a phone fetches the icon without the sign-in, it shows a plain letter instead.
+
+**In one sentence:** an ugly icon is a smaller problem than an exception in the login.

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The colour fills the square, and the drawing stays inside the middle circle that every phone shows. -->
+  <rect width="512" height="512" fill="#047857"/>
+  <circle cx="256" cy="256" r="136" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="40"/>
+  <path d="M256 120a136 136 0 1 1-129.3 94" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round"/>
+  <path d="M200 260l40 40 74-80" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

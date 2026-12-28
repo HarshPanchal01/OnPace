@@ -58,6 +58,8 @@ export type MonthView = MonthSummary & {
   headline: string;
   /** Days that need an answer, oldest first. They can be from any month. */
   questions: Day[];
+  /** Whether to remind the owner to download their data. */
+  backupDue: boolean;
 };
 
 /** Works out everything the app shows about a month from the stored facts. */
