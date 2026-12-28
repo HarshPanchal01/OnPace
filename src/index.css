@@ -9,8 +9,6 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
-    --color-confirmed: var(--confirmed);
-    --color-confirmed-foreground: var(--confirmed-foreground);
     --color-planned: var(--planned);
     --color-planned-foreground: var(--planned-foreground);
     --color-planned-border: var(--planned-border);
@@ -19,6 +17,7 @@
     --color-ask-border: var(--ask-border);
     --color-day-off: var(--day-off);
     --color-day-off-foreground: var(--day-off-foreground);
+    --color-success: var(--success);
     --color-warning: var(--warning);
     --color-ring: var(--ring);
     --color-input: var(--input);
@@ -67,9 +66,7 @@
     --border: oklch(0.9 0.01 165);
     --input: oklch(0.87 0.012 165);
     --ring: oklch(0.6 0.13 163);
-    /* The kinds of day in the calendar. */
-    --confirmed: oklch(0.508 0.105 165.6);
-    --confirmed-foreground: oklch(1 0 0);
+    /* The kinds of day in the calendar. A confirmed day uses the main colour. */
     --planned: oklch(0.965 0.03 165);
     --planned-foreground: oklch(0.378 0.077 168.9);
     --planned-border: oklch(0.508 0.105 165.6);
@@ -78,7 +75,8 @@
     --ask-border: oklch(0.65 0.145 65);
     --day-off: oklch(0.94 0.03 236);
     --day-off-foreground: oklch(0.391 0.085 240.9);
-    /* Text that says the month is short. */
+    /* The result of the month, as text and as the ring. */
+    --success: oklch(0.508 0.105 165.6);
     --warning: oklch(0.53 0.14 50);
 }
 
@@ -89,8 +87,8 @@
     --card-foreground: oklch(0.95 0.006 165);
     --popover: oklch(0.235 0.015 165);
     --popover-foreground: oklch(0.95 0.006 165);
-    --primary: oklch(0.7 0.14 163);
-    --primary-foreground: oklch(0.18 0.03 165);
+    --primary: oklch(0.49 0.1 165.6);
+    --primary-foreground: oklch(1 0 0);
     --secondary: oklch(0.29 0.015 165);
     --secondary-foreground: oklch(0.95 0.006 165);
     --muted: oklch(0.27 0.014 165);
@@ -101,9 +99,7 @@
     --border: oklch(1 0 0 / 13%);
     --input: oklch(1 0 0 / 20%);
     --ring: oklch(0.75 0.13 163);
-    /* The kinds of day in the calendar. A month of confirmed days would glare in the main colour. */
-    --confirmed: oklch(0.47 0.095 165.6);
-    --confirmed-foreground: oklch(0.99 0.005 165);
+    /* The kinds of day in the calendar. A confirmed day uses the main colour. */
     --planned: oklch(0.27 0.045 165);
     --planned-foreground: oklch(0.9 0.08 165);
     --planned-border: oklch(0.6 0.11 163);
@@ -112,7 +108,8 @@
     --ask-border: oklch(0.75 0.15 72);
     --day-off: oklch(0.33 0.055 240);
     --day-off-foreground: oklch(0.9 0.05 235);
-    /* Text that says the month is short. */
+    /* The result of the month, as text and as the ring. Brighter than the main colour, which is made to go behind text. */
+    --success: oklch(0.74 0.14 163);
     --warning: oklch(0.8 0.14 75);
 }
 

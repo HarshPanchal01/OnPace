@@ -2,7 +2,7 @@
   "name": "OnPace",
   "short_name": "OnPace",
   "start_url": "/",
-  "display": "standalone",
+  "display": "browser",
   "background_color": "#047857",
   "theme_color": "#047857",
   "icons": [

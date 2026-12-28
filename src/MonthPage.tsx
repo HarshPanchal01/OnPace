@@ -100,7 +100,7 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
 /** The result in large text, with the counts behind it. A screen reader gets the same as one sentence. */
 function Headline({ view }: { view: MonthView }) {
   const { done, planned, target, needAnswer, result } = view;
-  const colour = result.kind === "short" ? "text-warning" : "text-primary";
+  const colour = result.kind === "short" ? "text-warning" : "text-success";
   return (
     <>
       <p className="sr-only">{view.headline}</p>

@@ -46,7 +46,7 @@ export function ThemeChoice() {
             key={value}
             value={value}
             variant="outline"
-            className="h-11 flex-1 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:h-10 lg:aria-pressed:hover:bg-primary/85"
+            className="h-11 flex-1 lg:h-10"
           >
             {name}
           </ToggleGroupItem>

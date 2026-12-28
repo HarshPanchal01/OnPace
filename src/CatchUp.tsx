@@ -75,7 +75,7 @@ export function CatchUp({ questions, onSave }: Props) {
                 key={entry}
                 value={entry}
                 variant="outline"
-                className="h-11 flex-1 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:h-9 lg:aria-pressed:hover:bg-primary/85"
+                className="h-11 flex-1 lg:h-9"
               >
                 {name}
               </ToggleGroupItem>

@@ -7,7 +7,7 @@ import { dayButtonId, dayName, describeDay, shortState, STATE_NAMES } from "./te
 
 /** Each state has its own icon as well as a colour, so it can be read without telling colours apart. */
 const LOOKS: Record<DayState, { cell: string; icon?: LucideIcon }> = {
-  confirmed: { cell: "bg-confirmed text-confirmed-foreground", icon: Check },
+  confirmed: { cell: "bg-primary text-primary-foreground", icon: Check },
   planned: { cell: "border-planned-border bg-planned text-planned-foreground", icon: Circle },
   "needs-answer": { cell: "border-ask-border bg-ask text-ask-foreground", icon: CircleQuestionMark },
   skipped: { cell: "bg-muted text-muted-foreground", icon: Minus },

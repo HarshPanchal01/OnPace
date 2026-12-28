@@ -92,8 +92,8 @@ If any days need an answer, the headline says how many, because they could chang
 
 - The phone has one column. A window at least 1024 pixels wide has two: the headline, questions and buttons on the left, and a calendar on the right that fills the rest of the window.
 - On a wide screen, each kind of day has a count next to its colour in the left column. From 1280 pixels, each day also says what it is, such as "Planned" or the name of a holiday.
-- A day's choices slide up from the bottom on a phone. On a wide screen, they open in a box next to the day.
-- "Several days off" slides up on a phone, and is a window in the middle of a wide screen.
+- A day's choices open at the bottom of the screen on a phone, and can be swiped away. On a wide screen, they open in a box next to the day.
+- "Several days off" opens the same way on a phone, and is a window in the middle of a wide screen.
 - On a wide screen, the settings have named groups. "Save" is inside the border around "Target and plan" and "Tracking", because it covers both. "Your data" is separate. A line next to "Save" says whether anything has changed.
 - The left and right arrow keys change the month, except in a field, a row of choices or an open panel.
 - Everything can be done with only a keyboard. Opening a day's box doesn't select a choice, so pressing Enter twice can't record an answer.
@@ -104,7 +104,8 @@ If any days need an answer, the headline says how many, because they could chang
 - Each kind of day has its own icon as well as a colour, in both light and dark.
 - The months before and after the one on screen are loaded in advance, so they appear at once. They're loaded again when shown, in case another device changed something.
 - When the device asks for less motion, the animations are turned off.
-- The phone's back button closes the settings or an open panel, and returns to the month. From the month, it leaves the app.
+- The phone's back button closes the settings or an open panel, and returns to the month. From the month, it leaves OnPace.
+- The icon on the phone's home screen opens OnPace in a normal browser tab.
 
 ### Backups
 

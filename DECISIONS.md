@@ -563,3 +563,19 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** changes in the settings that haven't been saved are lost by going back, as they are with the page's own back button.
 
 **In one sentence:** back should undo the last thing that opened.
+
+## 38. The phone icon opens a normal browser tab
+
+**Date:** 2026-12-28
+
+**Decision:** the web app manifest asks for `browser` instead of `standalone`, so the icon opens OnPace in a tab with the address bar.
+
+**Also considered:** opening as an installed app, as first built. It has more room and looks like its own app, but in Firefox 162 on Android, going back from the first page shows a black screen before it closes. A blank page with no code does the same, so OnPace can't fix it.
+
+**Why:** the owner's other Firefox shortcuts open in a tab, and going back works there.
+
+**Trade-off:** the browser's bars take some space. An icon that was added earlier has to be removed and added again.
+
+**Reconsider if:** Firefox fixes this, or reminders (piece 16) need an installed app.
+
+**In one sentence:** a tab that works is better than an app window that sometimes goes black.

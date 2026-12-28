@@ -145,7 +145,7 @@ function DaysOffForm({ onSave, onSaved }: Props & { onSaved: () => void }) {
   );
 }
 
-const CHOICE = "h-11 flex-1 lg:h-10 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background lg:aria-pressed:hover:bg-foreground/85";
+const CHOICE = "h-11 flex-1 lg:h-10";
 
 type DateFieldProps = {
   id: string;

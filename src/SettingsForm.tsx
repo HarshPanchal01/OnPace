@@ -190,7 +190,7 @@ function WeekdayField({ id, label, help, value, onChange }: FieldProps<readonly 
             value={String(day)}
             variant="outline"
             aria-label={name}
-            className="h-12 flex-1 px-0 text-base aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:h-10 lg:aria-pressed:hover:bg-primary/85"
+            className="h-12 flex-1 px-0 text-base lg:h-10"
           >
             {short}
           </ToggleGroupItem>
