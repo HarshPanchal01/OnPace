@@ -69,7 +69,7 @@ Run `npm install`, then `npm run migrate:local`, once after a fresh download. No
 | `npm run preview` | Runs the built version on this PC. Run `build` first. The API refuses every request here, because there is no login on this PC |
 | `npm run deploy` | Builds, then puts the app online. **Ask Harsh first** |
 
-`cf` is Cloudflare's command-line tool, and its settings are in `cloudflare.config.ts`. To run it directly, use `DO_NOT_TRACK=1 npx cf ...`, which turns off its usage reporting.
+`cf` is Cloudflare's command-line tool, and its settings are in `cloudflare.config.ts`. To run it directly, use `DO_NOT_TRACK=1 npx cf ...`, which turns off its usage reporting. Sign in with only the access a deploy needs: `npx cf auth login --scopes account:read user:read workers_scripts:write d1:write`.
 
 The login needs three settings, stored as secrets on the live Worker: `ACCESS_TEAM_DOMAIN` (starting with `https://`, with no slash at the end), `ACCESS_AUD` and `ALLOWED_EMAIL`. `npm run dev` skips the login check, and the live build doesn't contain that skip.
 

@@ -16,7 +16,7 @@ Open a new chat in this folder and paste:
 - [x] 2. Login
 - [x] 3. The office-day rules
 - [x] 4. Database and API
-- [ ] 5. The month page (*first usable version*)
+- [x] 5. The month page (*first usable version*)
 - [ ] 6. Catching up and settings
 - [ ] 7. Automatic tests and deployment
 - [ ] 8. Export, phone icon and setup guide
@@ -92,8 +92,6 @@ Open a new chat in this folder and paste:
 1. Create it in eastern North America, which can't be changed later: `npx cf d1 create --name onpace --primary-location-hint enam`
 2. Run the migration on it, using the ID from step 1: `npx cf d1 migrations apply <database ID>`
 3. Deploy. The app should find the database by its name. Check that it didn't create a second one: `npx cf d1 list`
-
-**Progress (2026-12-28):** the page is built and tested on this PC. Next is "Going live" above, then the check on the phone.
 
 **Done when:** a day confirmed on the phone appears on the PC after a refresh. **Start using it for real from here.**
 
@@ -181,3 +179,4 @@ Add ideas here so they don't grow the current piece.
 
 - Confirm office days automatically from an Android automation app
 - Turn the login checks (forged, expired and wrong-email tokens) into automatic tests, now that piece 3 has set up testing
+- Make the day panel slide more smoothly on a phone. In Firefox on a phone it felt less smooth than on the PC. First thing to try: remove the blur behind the panel, in `src/components/ui/drawer.tsx`
