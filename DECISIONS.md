@@ -236,6 +236,50 @@ Each entry records what was decided, what else was considered, and what was give
 
 **In one sentence:** the calendar makes a guess, and the person has the last word.
 
+## 16. One row of settings, with a column for each
+
+**Date:** 2026-12-28
+
+**Decision:** the `settings` table holds one row at most, with a column for the weekly plan and a column for the start date.
+
+**Also considered:** one row per setting, as first planned. A new setting would need no database change, but every value would share one text column, so the database couldn't easily check them.
+
+**Why:** it follows decision 6. The database can refuse an impossible start date, a weekend in the plan and a second row.
+
+**Trade-off:** each new setting needs a small migration.
+
+**In one sentence:** a column can be checked, and a general-purpose text box can't.
+
+## 17. No guessed plan or start date
+
+**Date:** 2026-12-28
+
+**Decision:** until both settings are saved, the API answers "not set up yet", and the page asks for them.
+
+**Also considered:**
+- *A default plan starting today.* No form is needed, but the headline could be wrong without anyone noticing, and one person's plan would be in the code.
+- *Setting them in Cloudflare.* Also needs no form, but they couldn't be changed in the app.
+
+**Why:** a number based on a guess looks the same as a real one.
+
+**Trade-off:** the month page needs a small first-time form, so some work moves from piece 6 to piece 5.
+
+**In one sentence:** ask once instead of guessing.
+
+## 18. API tests run against a real database
+
+**Date:** 2026-12-28
+
+**Decision:** test the API with Cloudflare's `@cloudflare/vitest-plugin`. Each test starts with an empty temporary database, built by the real migrations.
+
+**Also considered:** a stand-in for the database. It adds no package, but a test could pass on something the real database would refuse.
+
+**Why:** the database's own checks are part of what protects the data, so the tests need to reach them.
+
+**Trade-off:** one more development package, and the tests take a few seconds instead of a fraction of one. The login check is skipped in these tests, as it is in `npm run dev`.
+
+**In one sentence:** test the migration and the queries that will really run.
+
 ---
 
 ## Still to decide

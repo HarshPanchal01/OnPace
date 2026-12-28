@@ -103,9 +103,19 @@ It has been used on both a phone and a PC to track one full month.
 | Table | One row per | Holds |
 |---|---|---|
 | `office_days` | date | Added by hand, confirmed, skipped or day off |
-| `settings` | setting | Weekly plan, tracking start date |
+| `settings` | copy of OnPace, so one row at most | Weekly plan, tracking start date |
 
 Days that come from the weekly plan are calculated, so they have no row until they're answered or changed. The database itself should reject invalid data, such as two rows for one date or an unknown state.
+
+### Changing the data
+
+- Until a weekly plan and start date are chosen, the app says it isn't set up yet. It never guesses them.
+- Undoing an answer deletes that day's row, so the day goes back to what the weekly plan says.
+- These are refused, with a message saying why:
+  - confirming a day that hasn't happened yet. Today can be confirmed.
+  - adding a planned day before the start date. It can still be confirmed, because that's a fact.
+  - marking a weekend as a day off.
+  - an impossible date, an unknown kind of entry, or a weekend in the weekly plan.
 
 ## Later versions
 

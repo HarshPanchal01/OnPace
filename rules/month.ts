@@ -2,7 +2,8 @@ import { daysInMonth, weekdayOf, type Day, type Month, type Weekday } from "./da
 import { holidaysIn } from "./holidays.ts";
 
 /** What the owner has said about a day. These are the only facts stored about days. */
-export type Entry = "added" | "confirmed" | "skipped" | "day-off";
+export const ENTRIES = ["added", "confirmed", "skipped", "day-off"] as const;
+export type Entry = (typeof ENTRIES)[number];
 
 export type DayState =
   | "planned"

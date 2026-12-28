@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addDays, daysInMonth, todayInToronto, weekdayOf } from "./dates.ts";
+import { addDays, daysInMonth, isDay, isMonth, todayInToronto, weekdayOf } from "./dates.ts";
 
 describe("today in Toronto", () => {
   test("a late winter evening is still today, though it's tomorrow in UTC", () => {
@@ -39,5 +39,16 @@ describe("calendar days", () => {
     expect(() => weekdayOf("2027-02-30")).toThrow("Not a real date");
     expect(() => weekdayOf("tomorrow")).toThrow("Not a real date");
     expect(() => daysInMonth("2027-13")).toThrow("Not a real date");
+  });
+
+  test("only real dates and months written in full are recognised", () => {
+    expect(isDay("2028-02-29")).toBe(true);
+    for (const text of ["2027-02-29", "2027-2-1", "0000-01-01", "2027-02-01T00:00:00Z", " 2027-02-01", ""]) {
+      expect(isDay(text), text).toBe(false);
+    }
+    expect(isMonth("2027-12")).toBe(true);
+    for (const text of ["2027-13", "2027-00", "2027-1", "2027", "2027-01-01"]) {
+      expect(isMonth(text), text).toBe(false);
+    }
   });
 });

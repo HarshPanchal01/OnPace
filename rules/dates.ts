@@ -46,17 +46,26 @@ export function daysInMonth(month: Month): Day[] {
   return days;
 }
 
+/** Whether text from outside the app is a real date, written YYYY-MM-DD. */
+export function isDay(text: string): boolean {
+  if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(text)) return false;
+  const date = new Date(`${text}T00:00:00Z`);
+  // The second check catches days like February 30, which JavaScript turns into March 2.
+  return !Number.isNaN(date.getTime()) && fromUtc(date) === text;
+}
+
+/** Whether text from outside the app is a real month, written YYYY-MM. */
+export function isMonth(text: string): boolean {
+  return isDay(`${text}-01`);
+}
+
 /**
  * JavaScript has no built-in type for a day alone, so sums are done at midnight UTC.
  * UTC never changes its clocks, so every day there is exactly 24 hours long.
  */
 function toUtc(day: Day): Date {
-  const date = new Date(`${day}T00:00:00Z`);
-  // The second check catches days like February 30, which JavaScript turns into March 2.
-  if (Number.isNaN(date.getTime()) || fromUtc(date) !== day) {
-    throw new Error(`Not a real date: ${day}`);
-  }
-  return date;
+  if (!isDay(day)) throw new Error(`Not a real date: ${day}`);
+  return new Date(`${day}T00:00:00Z`);
 }
 
 function fromUtc(date: Date): Day {

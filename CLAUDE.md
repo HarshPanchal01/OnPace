@@ -57,12 +57,13 @@ React, TypeScript and Tailwind for the pages. Hono on Cloudflare Workers for the
 
 ## Commands
 
-Run `npm install` once after a fresh download. Node 22.19 or newer is needed.
+Run `npm install`, then `npm run migrate:local`, once after a fresh download. Node 22.19 or newer is needed.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Runs the page and API on this PC, and updates as files change |
-| `npm test` | Runs the tests for the office-day rules |
+| `npm test` | Runs the tests for the office-day rules and the API |
+| `npm run migrate:local` | Creates or updates the database on this PC. Run it again after adding a migration |
 | `npm run typecheck` | Creates the types for the Cloudflare settings, then checks the page, the API and the rules |
 | `npm run build` | Checks the types and builds the live version into `.cloudflare/` |
 | `npm run preview` | Runs the built version on this PC. Run `build` first. The API refuses every request here, because there is no login on this PC |
@@ -72,4 +73,6 @@ Run `npm install` once after a fresh download. Node 22.19 or newer is needed.
 
 The login needs three settings, stored as secrets on the live Worker: `ACCESS_TEAM_DOMAIN` (starting with `https://`, with no slash at the end), `ACCESS_AUD` and `ALLOWED_EMAIL`. `npm run dev` skips the login check, and the live build doesn't contain that skip.
 
-The office-day rules and their tests are in `rules/`. The page and the API have no automatic tests yet.
+The office-day rules and their tests are in `rules/`. The API is in `worker/`, and only `worker/store.ts` talks to the database. Its tests run in Cloudflare's own runtime with a temporary database, and they skip the login check. The page and the login have no automatic tests yet.
+
+Create a migration with `npx cf d1 migrations create <name>`. On the live database, run it **before** deploying the code that needs it: `npx cf d1 migrations apply <database ID>`, with the ID from `npx cf d1 list`. Without `--local`, `cf d1` commands change the live database, so **ask Harsh first**.

@@ -15,7 +15,7 @@ Open a new chat in this folder and paste:
 - [x] 1. An empty app, live online
 - [x] 2. Login
 - [x] 3. The office-day rules
-- [ ] 4. Database and API
+- [x] 4. Database and API
 - [ ] 5. The month page (*first usable version*)
 - [ ] 6. Catching up and settings
 - [ ] 7. Automatic tests and deployment
@@ -79,7 +79,7 @@ Open a new chat in this folder and paste:
 
 ### 5. The month page
 
-**Build:** the calendar, the headline, and tapping a day to confirm it, skip it, add it or mark it as a day off. It should be comfortable to use on a phone.
+**Build:** a short first-time form for the weekly plan and start date, the calendar, the headline, and tapping a day to confirm it, skip it, add it or mark it as a day off. It should be comfortable to use on a phone.
 
 **Learn:** the full path of a tap: page, API, database and back. Also what the page should show while saving, and when saving fails.
 
