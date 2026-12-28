@@ -87,6 +87,12 @@ Open a new chat in this folder and paste:
 
 **Watch for:** moving a public holiday to another day takes two changes (see "Public holidays" in `SPEC.md`). Make that easy to do and to undo.
 
+**Going live:** the live database doesn't exist yet, because piece 4 was only run on the PC. Ask Harsh, then do these in order:
+
+1. Create it in eastern North America, which can't be changed later: `npx cf d1 create --name onpace --primary-location-hint enam`
+2. Run the migration on it, using the ID from step 1: `npx cf d1 migrations apply <database ID>`
+3. Deploy. The app should find the database by its name. Check that it didn't create a second one: `npx cf d1 list`
+
 **Done when:** a day confirmed on the phone appears on the PC after a refresh. **Start using it for real from here.**
 
 ### 6. Catching up and settings
