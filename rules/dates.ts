@@ -1,0 +1,64 @@
+/** A calendar day, written YYYY-MM-DD. It has no time and no time zone. */
+export type Day = string;
+
+/** A calendar month, written YYYY-MM. */
+export type Month = string;
+
+/** 0 is Sunday and 6 is Saturday, as in JavaScript's own dates. */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
+ * Today's date in Toronto, whatever time zone the computer uses.
+ *
+ * The only place where a moment in time becomes a day. Everything else works on days.
+ */
+export function todayInToronto(now: Date): Day {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+export function weekdayOf(day: Day): Weekday {
+  return toUtc(day).getUTCDay() as Weekday;
+}
+
+export function isWeekend(day: Day): boolean {
+  const weekday = weekdayOf(day);
+  return weekday === 0 || weekday === 6;
+}
+
+export function addDays(day: Day, count: number): Day {
+  const date = toUtc(day);
+  date.setUTCDate(date.getUTCDate() + count);
+  return fromUtc(date);
+}
+
+export function daysInMonth(month: Month): Day[] {
+  const days: Day[] = [];
+  for (let day = `${month}-01`; day.startsWith(`${month}-`); day = addDays(day, 1)) {
+    days.push(day);
+  }
+  return days;
+}
+
+/**
+ * JavaScript has no built-in type for a day alone, so sums are done at midnight UTC.
+ * UTC never changes its clocks, so every day there is exactly 24 hours long.
+ */
+function toUtc(day: Day): Date {
+  const date = new Date(`${day}T00:00:00Z`);
+  // The second check catches days like February 30, which JavaScript turns into March 2.
+  if (Number.isNaN(date.getTime()) || fromUtc(date) !== day) {
+    throw new Error(`Not a real date: ${day}`);
+  }
+  return date;
+}
+
+function fromUtc(date: Date): Day {
+  return date.toISOString().slice(0, 10);
+}

@@ -62,7 +62,8 @@ Run `npm install` once after a fresh download. Node 22.19 or newer is needed.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Runs the page and API on this PC, and updates as files change |
-| `npm run typecheck` | Creates the types for the Cloudflare settings, then checks the page and the API |
+| `npm test` | Runs the tests for the office-day rules |
+| `npm run typecheck` | Creates the types for the Cloudflare settings, then checks the page, the API and the rules |
 | `npm run build` | Checks the types and builds the live version into `.cloudflare/` |
 | `npm run preview` | Runs the built version on this PC. Run `build` first. The API refuses every request here, because there is no login on this PC |
 | `npm run deploy` | Builds, then puts the app online. **Ask Harsh first** |
@@ -71,4 +72,4 @@ Run `npm install` once after a fresh download. Node 22.19 or newer is needed.
 
 The login needs three settings, stored as secrets on the live Worker: `ACCESS_TEAM_DOMAIN` (starting with `https://`, with no slash at the end), `ACCESS_AUD` and `ALLOWED_EMAIL`. `npm run dev` skips the login check, and the live build doesn't contain that skip.
 
-There are no automatic tests yet. Piece 3 adds the first ones.
+The office-day rules and their tests are in `rules/`. The page and the API have no automatic tests yet.

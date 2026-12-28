@@ -206,13 +206,42 @@ Each entry records what was decided, what else was considered, and what was give
 
 **In one sentence:** the front door keeps people out, and the API doesn't assume the front door is locked.
 
+## 14. Public holidays are worked out from rules in the code
+
+**Date:** 2026-12-28
+
+**Decision:** `rules/holidays.ts` holds a short list of rules, such as "third Monday in February", that works for any year.
+
+**Also considered:**
+- *The `date-holidays` library.* Covers many countries. On 2026-12-28 its data listed Easter Monday for Ontario and didn't move Canadian holidays off weekends, so it disagreed with the table in `SPEC.md`. Its current version also needs Node 26.
+- *A list of dates for each year.* The easiest to read, but forgetting to add a year would quietly give wrong numbers.
+
+**Why:** ten rules are enough, they need no yearly upkeep, and the 2027 table tests them.
+
+**Trade-off:** we own the rules, and a copy outside Ontario has to edit that file. This is an exception to setting up a copy without changing code.
+
+**In one sentence:** ten small rules are easier to trust than a large library that needs correcting.
+
+## 15. The owner's own entry overrides a public holiday
+
+**Date:** 2026-12-28
+
+**Decision:** an entry made by hand always beats the automatic holiday. Adding, confirming or skipping a holiday turns it back into a normal working day.
+
+**Also considered:** holidays always win. Simpler, but a wrong or moved holiday could only be fixed by changing the code.
+
+**Why:** a workplace can give a holiday on a different day, and only the owner knows which. It needs no new kind of entry in the database.
+
+**Trade-off:** moving a holiday takes two changes, one for each day.
+
+**In one sentence:** the calendar makes a guess, and the person has the last word.
+
 ---
 
 ## Still to decide
 
 | Question | Piece |
 |---|---|
-| Public holidays: a library or a short list in the code? | 3 |
 | Which ready-made component set? | 5 |
 | Deployment: GitHub Actions or Cloudflare's build service? | 7 |
 | Is an automatic backup needed beyond the 7 days? | 8 |

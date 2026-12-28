@@ -18,12 +18,14 @@
     "cf": "^1.4.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
+    "test": "vitest run",
     "typecheck": "DO_NOT_TRACK=1 cf workers types && tsc -b",
     "deploy": "npm run build && DO_NOT_TRACK=1 cf deploy --prebuilt"
   },

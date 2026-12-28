@@ -14,7 +14,7 @@ Open a new chat in this folder and paste:
 
 - [x] 1. An empty app, live online
 - [x] 2. Login
-- [ ] 3. The office-day rules
+- [x] 3. The office-day rules
 - [ ] 4. Database and API
 - [ ] 5. The month page (*first usable version*)
 - [ ] 6. Catching up and settings
@@ -73,6 +73,8 @@ Open a new chat in this folder and paste:
 
 **Learn:** migrations, database constraints, checking input before saving it, and separate local and live databases.
 
+**Watch for:** the rules in `rules/` trust what they're given. The API must refuse impossible dates, weekends in the weekly plan, and confirming a day that hasn't happened yet.
+
 **Done when:** tests show that valid changes are saved and invalid ones are rejected with a clear message.
 
 ### 5. The month page
@@ -82,6 +84,8 @@ Open a new chat in this folder and paste:
 **Learn:** the full path of a tap: page, API, database and back. Also what the page should show while saving, and when saving fails.
 
 **Decide:** which ready-made component set to use. The starting suggestion is shadcn/ui.
+
+**Watch for:** moving a public holiday to another day takes two changes (see "Public holidays" in `SPEC.md`). Make that easy to do and to undo.
 
 **Done when:** a day confirmed on the phone appears on the PC after a refresh. **Start using it for real from here.**
 
@@ -168,4 +172,4 @@ Start one of these only when the tracker before it is in regular use. Before bui
 Add ideas here so they don't grow the current piece.
 
 - Confirm office days automatically from an Android automation app
-- Turn the login checks (forged, expired and wrong-email tokens) into automatic tests, once piece 3 has set up testing
+- Turn the login checks (forged, expired and wrong-email tokens) into automatic tests, now that piece 3 has set up testing

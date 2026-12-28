@@ -5,5 +5,5 @@
     "lib": ["ES2023"],
     "types": ["vite/types/importMeta.d.ts"]
   },
-  "include": ["worker", "cloudflare.config.ts", "vite.config.ts", ".cloudflare/types"]
+  "include": ["worker", "cloudflare.config.ts", "vite.config.ts", "vitest.config.ts", ".cloudflare/types"]
 }

@@ -33,6 +33,15 @@ The target is **the number of Tuesdays, Wednesdays and Thursdays in the month, m
 
 The weekly plan is a set of weekdays, such as Monday, Wednesday and Friday. The app fills those days in as planned, except on days off. Public holidays are marked as days off automatically. Single days can be added or skipped, so moving a day means skipping one and adding another.
 
+### Public holidays
+
+The app works out these holidays for any year: New Year's Day, Family Day, Good Friday, Victoria Day, Canada Day, the Civic Holiday, Labour Day, Thanksgiving, Christmas Day and Boxing Day.
+
+- A holiday on a weekend moves to the next weekday that isn't already a holiday.
+- **The owner's own entry always wins.** A holiday that is added, confirmed or skipped by hand becomes a normal working day, so it counts towards the target again.
+- To move a holiday, change both days. If Canada Day is given on Friday, July 2, 2027 instead of Thursday, July 1, mark the Friday as a day off and add or skip the Thursday. July's target is then 13 instead of 12.
+- To add an extra holiday, mark that day as a day off.
+
 ### The state of a day
 
 | State | Meaning | Counts as |
@@ -41,6 +50,7 @@ The weekly plan is a set of weekdays, such as Monday, Wednesday and Friday. The 
 | Needs an answer | A planned day that has passed with no answer | Nothing, until answered |
 | Confirmed | "I was in" | Done |
 | Skipped | "I'm not going" or "I wasn't in", on a normal working day | Nothing |
+| Not planned | Not in the plan, or before the start date, with no entry | Nothing |
 | Day off | Vacation, sick day, business event or public holiday | Nothing, but lowers the target by 1 on a Tuesday, Wednesday or Thursday |
 
 Only confirmed days count as done. Forgetting to answer must never raise the total.
@@ -53,12 +63,12 @@ Only confirmed days count as done. Forgetting to answer must never raise the tot
 | On pace | Done plus planned is at least the target |
 | Short by N | Done plus planned is N below the target |
 
-If any days need an answer, the headline says how many, because they could change the result.
+If any days need an answer, the headline says how many, because they could change the result. For example, "0 done, 10 planned, target 12: short by 2. 1 day needs an answer".
 
 ### Rules for dates
 
 - "Today" is the current date in Toronto, whatever time zone the server uses.
-- Tracking has a start date. Earlier days are never planned or asked about.
+- Tracking has a start date. Earlier days are never planned or asked about. The target still covers the whole month, so starting partway through makes the first month look short.
 - Changing the weekly plan never changes a day that has been confirmed, skipped, added by hand or marked as a day off.
 
 ### Example: February 2027 with a Monday, Wednesday and Friday plan
@@ -109,5 +119,6 @@ These are outlines. Settle the details at the start of each piece.
 
 ## Assumptions to check
 
+- A holiday that falls on a weekend is given on the next free weekday. A workplace may choose another day, which can be corrected by hand.
 - A public holiday on a Tuesday, Wednesday or Thursday lowers the target, like any other day off. The next one is Thursday, July 1, 2027.
 - Hevy exports body measurements as a CSV file on the free plan. This came from third-party guides, not from Hevy.
