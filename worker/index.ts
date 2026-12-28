@@ -1,6 +1,10 @@
 import { Hono } from "hono";
+import { requireLogin } from "./login.ts";
 
-const app = new Hono();
+const app = new Hono<{ Bindings: Env }>();
+
+// Keep this above every route, so that none can be reached without it.
+app.use(requireLogin);
 
 app.get("/api/hello", (c) => c.json({ message: "Hello from the OnPace API" }));
 

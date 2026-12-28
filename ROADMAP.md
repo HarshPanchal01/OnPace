@@ -13,7 +13,7 @@ Open a new chat in this folder and paste:
 **Version 1: office days**
 
 - [x] 1. An empty app, live online
-- [ ] 2. Login
+- [x] 2. Login
 - [ ] 3. The office-day rules
 - [ ] 4. Database and API
 - [ ] 5. The month page (*first usable version*)
@@ -168,3 +168,4 @@ Start one of these only when the tracker before it is in regular use. Before bui
 Add ideas here so they don't grow the current piece.
 
 - Confirm office days automatically from an Android automation app
+- Turn the login checks (forged, expired and wrong-email tokens) into automatic tests, once piece 3 has set up testing

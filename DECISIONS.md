@@ -172,6 +172,40 @@ Each entry records what was decided, what else was considered, and what was give
 
 **In one sentence:** the project is new, so it starts on the tool Cloudflare recommends for new projects.
 
+## 12. Sign in with a Cloudflare account, for a month at a time
+
+**Date:** 2026-12-27
+
+**Decision:** Access signs the owner in with their Cloudflare account. The person must be a member of that account and have the one allowed email address. A sign-in lasts one month on each device.
+
+**Also considered:**
+- *A code sent by email.* Only as secure as the inbox, and slower.
+- *A passkey.* Quick, but it has to work on both the phone and the PC.
+- *Google.* Familiar, but needs a Google Cloud project and a secret key to maintain.
+- *Signing in every day*, which is Cloudflare's default. Safer on a lost device, but it would discourage quick logging.
+
+**Why:** everyone who runs a copy already has a Cloudflare account, and that account already controls the app, so this adds no new way in.
+
+**Trade-off:** someone holding an unlocked phone can open the app for up to a month. The Cloudflare account needs two-factor sign-in, because it now protects the data as well as the hosting.
+
+**In one sentence:** use the account that already controls the app, and don't make signing in a daily chore.
+
+## 13. The API checks the login again
+
+**Date:** 2026-12-27
+
+**Decision:** Access attaches a signed token to each request. The API checks its signature, issuer, app, expiry and email before running any route, using the `jose` library.
+
+**Also considered:**
+- *Trusting Access alone.* Less code, but one wrong setting in the dashboard would open the data to everyone.
+- *Cloudflare's built-in `ctx.access`.* No library needed, but on 2026-12-27 its documentation said it isn't passed to apps that also serve page files, as this one does.
+
+**Why:** two separate checks have to fail before anyone else can read the data. If a login setting is missing, or Cloudflare's keys can't be fetched, the API refuses every request.
+
+**Trade-off:** one more library, and three settings to fill in for each copy. The page files are protected only by Access, which is acceptable because they hold no personal data.
+
+**In one sentence:** the front door keeps people out, and the API doesn't assume the front door is locked.
+
 ---
 
 ## Still to decide

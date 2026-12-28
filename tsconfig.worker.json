@@ -3,7 +3,7 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo",
     "lib": ["ES2023"],
-    "types": []
+    "types": ["vite/types/importMeta.d.ts"]
   },
   "include": ["worker", "cloudflare.config.ts", "vite.config.ts", ".cloudflare/types"]
 }
