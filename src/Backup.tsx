@@ -52,7 +52,7 @@ function saveFile(name: string, text: string) {
 export function YourData({ lastDownload, onDownloaded }: { lastDownload?: Day; onDownloaded: (settings: SettingsView) => void }) {
   return (
     <section aria-labelledby="your-data" className="flex flex-col gap-2">
-      <h2 id="your-data" className="font-medium">
+      <h2 id="your-data" className="font-medium lg:pb-2 lg:text-lg lg:font-semibold">
         Your data
       </h2>
       <p className="text-sm text-muted-foreground">
@@ -183,7 +183,7 @@ export function ReplaceData({ onChanged, onClose }: { onChanged: () => Promise<v
     });
 
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-2 lg:border-t lg:pt-6">
       <FileField
         id="replace-file"
         label="Restore from a file"

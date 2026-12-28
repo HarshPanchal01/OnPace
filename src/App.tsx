@@ -100,7 +100,9 @@ export function App() {
   // Until the new month arrives, the old one must not appear under its name.
   const shown = view?.month === month ? view : undefined;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 p-4 pt-6">
+    // Wide screens get two columns: the calendar on the right, and everything else on the left. The second
+    // row takes the spare height, so a tall calendar doesn't push the parts on the left away from each other.
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 p-4 pt-6 lg:grid lg:max-w-[120rem] lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:p-6 2xl:grid-cols-[26rem_minmax(0,1fr)]">
       <MonthPage
         month={month}
         view={shown}
@@ -116,14 +118,16 @@ export function App() {
         // From the last month loaded, because the questions are the same whichever month is on screen.
         catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
       />
-      <div className="flex gap-2">
-        <DaysOffPanel onSave={saveSeveral} />
-        <Button variant="outline" className="h-11 flex-1" onClick={() => setSettingsOpen(true)}>
-          Settings
-        </Button>
+      <div className="flex flex-col gap-5">
+        <div className="flex gap-2">
+          <DaysOffPanel onSave={saveSeveral} />
+          <Button variant="outline" className="h-11 flex-1 lg:h-10" onClick={() => setSettingsOpen(true)}>
+            Settings
+          </Button>
+        </div>
+        {view?.backupDue && <BackupReminder onDownloaded={() => load(latestMonth.current)} />}
+        {problem && <Problem problem={problem} stale={shown !== undefined} onRetry={() => load(month)} />}
       </div>
-      {view?.backupDue && <BackupReminder onDownloaded={() => load(latestMonth.current)} />}
-      {problem && <Problem problem={problem} stale={shown !== undefined} onRetry={() => load(month)} />}
     </main>
   );
 }

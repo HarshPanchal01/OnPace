@@ -1,22 +1,13 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { clearDaysOff, markDaysOff, whyRangeRefused, type DayChange } from "../rules/changes.ts";
 import { isDay, type Day } from "../rules/dates.ts";
 import type { MonthDay } from "../rules/month.ts";
 import { asApiError, loadDays, type ApiError } from "./api.ts";
+import { Panel, PanelFooter, PanelHeader } from "./Panel.tsx";
+import { DateInput } from "./DateInput.tsx";
 import { FormProblem } from "./Problem.tsx";
 import { countDays, shortDayName } from "./text.ts";
 
@@ -27,12 +18,20 @@ type Action = "mark" | "clear";
 export function DaysOffPanel({ onSave }: Props) {
   const [open, setOpen] = useState(false);
   return (
-    <Drawer open={open} onOpenChange={setOpen} showSwipeHandle>
-      <DrawerTrigger render={<Button variant="outline" className="h-11 flex-1" />}>Several days off</DrawerTrigger>
-      <DrawerContent className="mx-auto max-w-md">
+    <>
+      <Button
+        variant="outline"
+        className="h-11 flex-1 lg:h-10"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        Several days off
+      </Button>
+      <Panel open={open} onClose={() => setOpen(false)}>
         <DaysOffForm onSave={onSave} onSaved={() => setOpen(false)} />
-      </DrawerContent>
-    </Drawer>
+      </Panel>
+    </>
   );
 }
 
@@ -79,10 +78,7 @@ function DaysOffForm({ onSave, onSaved }: Props & { onSaved: () => void }) {
 
   return (
     <>
-      <DrawerHeader className="pb-4">
-        <DrawerTitle className="text-lg">Several days off</DrawerTitle>
-        <DrawerDescription className="text-base">Weekends and public holidays are left as they are.</DrawerDescription>
-      </DrawerHeader>
+      <PanelHeader title="Several days off" description="Weekends and public holidays are left as they are." />
 
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pt-1 pb-4 text-base">
         <ToggleGroup
@@ -140,17 +136,16 @@ function DaysOffForm({ onSave, onSaved }: Props & { onSaved: () => void }) {
         {problem && <FormProblem problem={problem} />}
       </div>
 
-      <DrawerFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <Button className="h-12 text-base" disabled={saving || changes.length === 0} onClick={save}>
+      <PanelFooter>
+        <Button className="h-12 text-base lg:h-10" disabled={saving || changes.length === 0} onClick={save}>
           {saving ? "Saving…" : saveName(action, changes.length)}
         </Button>
-        <DrawerClose render={<Button variant="ghost" className="h-12 text-base" />}>Close</DrawerClose>
-      </DrawerFooter>
+      </PanelFooter>
     </>
   );
 }
 
-const CHOICE = "h-11 flex-1 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background";
+const CHOICE = "h-11 flex-1 lg:h-10 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background lg:aria-pressed:hover:bg-foreground/85";
 
 type DateFieldProps = {
   id: string;
@@ -163,15 +158,10 @@ type DateFieldProps = {
 function DateField({ id, label, value, disabled, onChange }: DateFieldProps) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type="date"
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-12 md:text-base"
-      />
+      <Label htmlFor={id} className="lg:text-base">
+        {label}
+      </Label>
+      <DateInput id={id} value={value} disabled={disabled} onChange={onChange} />
     </div>
   );
 }

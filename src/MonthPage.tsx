@@ -1,10 +1,10 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { addMonths, todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import type { Entry, MonthView, Result } from "../rules/month.ts";
 import type { ApiError } from "./api.ts";
-import { Calendar } from "./Calendar.tsx";
+import { Calendar, Tally } from "./Calendar.tsx";
 import { DayPanel } from "./DayPanel.tsx";
 import { monthName } from "./text.ts";
 
@@ -31,46 +31,72 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
   const saving = change?.status === "saving";
   const thisMonth = (view?.today ?? todayInToronto(new Date())).slice(0, 7);
 
+  // Moving one month either way with the arrow keys.
+  useEffect(() => {
+    if (saving || openDay) return;
+    function onKeyDown(event: KeyboardEvent) {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      // With Alt or Cmd, the arrows go back and forward in the browser.
+      if (!step || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      // In a date field or a row of choices, the arrows already do something.
+      if (event.target instanceof Element && event.target.closest("input, [role=group], [role=dialog]")) return;
+      onMonth(addMonths(month, step));
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [month, saving, openDay, onMonth]);
+
   return (
     <>
-      <header className="flex items-center gap-1">
-        <h1 className="mr-auto text-2xl font-semibold">{monthName(month)}</h1>
-        {month !== thisMonth && (
-          <Button variant="outline" className="h-11 px-3" disabled={saving} onClick={() => onMonth(thisMonth)}>
-            This month
+      <div className="flex flex-col gap-5">
+        <header className="flex items-center gap-1">
+          <h1 className="mr-auto text-2xl font-semibold">{monthName(month)}</h1>
+          {month !== thisMonth && (
+            <Button variant="outline" className="h-11 px-3" disabled={saving} onClick={() => onMonth(thisMonth)}>
+              This month
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            className="size-11"
+            aria-label="Previous month"
+            title="Previous month (left arrow key)"
+            disabled={saving}
+            onClick={() => onMonth(addMonths(month, -1))}
+          >
+            <ChevronLeft className="size-5" />
           </Button>
-        )}
-        <Button
-          variant="ghost"
-          className="size-11"
-          aria-label="Previous month"
-          disabled={saving}
-          onClick={() => onMonth(addMonths(month, -1))}
-        >
-          <ChevronLeft className="size-5" />
-        </Button>
-        <Button
-          variant="ghost"
-          className="size-11"
-          aria-label="Next month"
-          disabled={saving}
-          onClick={() => onMonth(addMonths(month, 1))}
-        >
-          <ChevronRight className="size-5" />
-        </Button>
-      </header>
+          <Button
+            variant="ghost"
+            className="size-11"
+            aria-label="Next month"
+            title="Next month (right arrow key)"
+            disabled={saving}
+            onClick={() => onMonth(addMonths(month, 1))}
+          >
+            <ChevronRight className="size-5" />
+          </Button>
+        </header>
 
-      <section aria-live="polite" className="flex min-h-20 flex-col gap-3">
-        {view && (
-          <>
-            <p className="text-lg font-medium text-balance">{view.headline}</p>
-            <Progress view={view} />
-          </>
-        )}
-      </section>
+        <section aria-live="polite" className="flex min-h-20 flex-col gap-3">
+          {view && (
+            <>
+              <p className="text-lg font-medium text-balance">{view.headline}</p>
+              <Progress view={view} />
+            </>
+          )}
+        </section>
 
-      {catchUp}
-      <Calendar month={month} view={view} savingDay={saving ? change.date : undefined} onOpenDay={onOpenDay} />
+        {catchUp}
+        <Tally days={view?.days} />
+      </div>
+      <Calendar
+        month={month}
+        view={view}
+        openDay={openDay}
+        savingDay={saving ? change.date : undefined}
+        onOpenDay={onOpenDay}
+      />
       <DayPanel view={view} openDay={openDay} change={change} onClose={() => onOpenDay(undefined)} onChoose={onChoose} />
     </>
   );

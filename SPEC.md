@@ -86,6 +86,16 @@ If any days need an answer, the headline says how many, because they could chang
 - Weekends, public holidays and confirmed days are left as they are. A public holiday that was changed to a working day becomes a day off again.
 - The same panel can clear days off, for a trip that is cancelled. Those days go back to what the weekly plan says.
 
+### Phone and PC
+
+- The phone has one column. A window at least 1024 pixels wide has two: the headline, questions and buttons on the left, and a calendar on the right that fills the rest of the window.
+- On a wide screen, each kind of day has a count next to its colour in the left column. From 1280 pixels, each day also says what it is, such as "Planned" or the name of a holiday.
+- A day's choices slide up from the bottom on a phone. On a wide screen, they open in a box next to the day.
+- "Several days off" slides up on a phone, and is a window in the middle of a wide screen.
+- On a wide screen, the settings have named groups. "Save" is inside the border around "Target and plan" and "Tracking", because it covers both. "Your data" is separate. A line next to "Save" says whether anything has changed.
+- The left and right arrow keys change the month, except in a field, a row of choices or an open panel.
+- Everything can be done with only a keyboard. Opening a day's box doesn't select a choice, so pressing Enter twice can't record an answer.
+
 ### Backups
 
 - "Download my data" in the settings saves everything that's stored as one JSON file. Totals aren't in it, because they're worked out again.

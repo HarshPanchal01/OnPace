@@ -8,6 +8,10 @@ You choose which weekdays set your monthly office target and which days you usua
 |---|---|
 | <img src="docs/month.png" width="300" alt="A month calendar with the headline: 12 done, 2 planned, target 14, on pace"> | <img src="docs/day.png" width="300" alt="A panel with the choices for one planned day"> |
 
+On a PC, the calendar sits beside the headline, and a day's choices open next to it:
+
+<img src="docs/pc.png" width="700" alt="The month on a wide screen, with a box of choices next to one planned day">
+
 The data in these screenshots is made up.
 
 Each copy has one user. To use OnPace, you set up your own copy in your own Cloudflare account, and nobody else can see your data. It's designed to fit Cloudflare's free plan.
@@ -42,7 +46,6 @@ You need [Node.js](https://nodejs.org) 22.19 or newer and git, on Linux, macOS, 
 git clone https://github.com/HarshPanchal01/OnPace.git
 cd OnPace
 npm install
-npm run migrate:local
 npm run dev
 ```
 

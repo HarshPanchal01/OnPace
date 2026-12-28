@@ -1,20 +1,12 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
 import { choicesFor } from "../rules/changes.ts";
 import type { Day } from "../rules/dates.ts";
 import type { Entry, MonthDay, MonthView } from "../rules/month.ts";
 import type { Change } from "./MonthPage.tsx";
+import { Panel, PanelFooter, PanelHeader } from "./Panel.tsx";
 import { FormProblem } from "./Problem.tsx";
-import { choiceName, dayName, describeDay } from "./text.ts";
+import { choiceName, dayButtonId, dayName, describeDay } from "./text.ts";
 
 type Props = {
   view: MonthView | undefined;
@@ -24,19 +16,22 @@ type Props = {
   onChoose: (day: Day, entry: Entry | "clear") => void;
 };
 
-/** Slides up from the bottom with the choices for one day. */
+/** The choices for one day. */
 export function DayPanel({ view, openDay, change, onClose, onChoose }: Props) {
-  // Keeps the last day in the panel while it slides away.
+  // Keeps the last day in the panel while it closes.
   const [lastDay, setLastDay] = useState(openDay);
   if (openDay && openDay !== lastDay) setLastDay(openDay);
 
-  const day = view?.days.find(({ date }) => date === (openDay ?? lastDay));
+  const shownDay = openDay ?? lastDay;
+  const day = view?.days.find(({ date }) => date === shownDay);
   return (
-    <Drawer open={openDay !== undefined && day !== undefined} onOpenChange={(open) => !open && onClose()} showSwipeHandle>
-      <DrawerContent className="mx-auto max-w-md">
-        {view && day && <Choices view={view} day={day} change={change} onChoose={onChoose} />}
-      </DrawerContent>
-    </Drawer>
+    <Panel
+      open={openDay !== undefined && day !== undefined}
+      onClose={onClose}
+      beside={shownDay ? document.getElementById(dayButtonId(shownDay)) : null}
+    >
+      {view && day && <Choices view={view} day={day} change={change} onChoose={onChoose} />}
+    </Panel>
   );
 }
 
@@ -53,7 +48,7 @@ function Choices({ view, day, change, onChoose }: ChoicesProps) {
     <Button
       key={entry}
       variant={variant}
-      className="h-12 text-base"
+      className="h-12 text-base lg:h-10 lg:text-sm"
       disabled={saving !== undefined}
       onClick={() => onChoose(day.date, entry)}
     >
@@ -63,12 +58,10 @@ function Choices({ view, day, change, onChoose }: ChoicesProps) {
 
   return (
     <>
-      <DrawerHeader className="pb-4">
-        <DrawerTitle className="text-lg">{dayName(day.date)}</DrawerTitle>
-        <DrawerDescription className="text-base">{describeDay(day, view.today)}</DrawerDescription>
+      <PanelHeader title={dayName(day.date)} description={describeDay(day, view.today)}>
         {day.holiday && <p className="pt-2 text-balance text-muted-foreground">{aboutHoliday(day)}</p>}
-      </DrawerHeader>
-      <DrawerFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
+      </PanelHeader>
+      <PanelFooter>
         {failed && (
           <div className="pb-2">
             <FormProblem problem={failed.problem} />
@@ -78,8 +71,7 @@ function Choices({ view, day, change, onChoose }: ChoicesProps) {
           button(entry, choiceName(entry, day, view.today), entry === "confirmed" ? "default" : "outline"),
         )}
         {day.entry && button("clear", "Clear my answer", "ghost")}
-        <DrawerClose render={<Button variant="ghost" className="h-12 text-base" />}>Close</DrawerClose>
-      </DrawerFooter>
+      </PanelFooter>
     </>
   );
 }

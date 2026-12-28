@@ -22,6 +22,9 @@ export const shortDate = (day: Day) => format(day, { month: "short", day: "numer
 /** For example, "1 day" or "3 days". */
 export const countDays = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
 
+/** Names a day's button, so that its choices can open next to it. */
+export const dayButtonId = (day: Day) => `day-${day}`;
+
 function format(day: Day, options: Intl.DateTimeFormatOptions): string {
   // A day has no time zone. Reading and writing it in UTC keeps it from moving to the day before.
   return new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
@@ -40,6 +43,13 @@ export const STATE_NAMES: Record<DayState, string> = {
 export function describeDay({ date, state, holiday }: MonthDay, today: Day): string {
   const name = state === "skipped" && date < today ? "Wasn't in" : STATE_NAMES[state];
   return holiday ? `${name} · ${holiday}` : name;
+}
+
+/** The few words that fit inside a day on a wide screen. A holiday's name says more than "Day off". */
+export function shortState(day: MonthDay, today: Day): string {
+  if (day.state === "none") return "";
+  if (day.state === "day-off" && day.holiday) return day.holiday;
+  return describeDay({ ...day, holiday: undefined }, today);
 }
 
 export function choiceName(entry: Entry, { date, state }: MonthDay, today: Day): string {

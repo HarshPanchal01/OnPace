@@ -75,7 +75,7 @@ export function CatchUp({ questions, onSave }: Props) {
                 key={entry}
                 value={entry}
                 variant="outline"
-                className="h-11 flex-1 aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:text-white"
+                className="h-11 flex-1 aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:text-white lg:h-9 lg:aria-pressed:hover:bg-emerald-800"
               >
                 {name}
               </ToggleGroupItem>
@@ -85,7 +85,7 @@ export function CatchUp({ questions, onSave }: Props) {
       ))}
       {/* If the answers were stored and only the reply got lost, those questions are gone, so the problem is too. */}
       {problem && changes.length > 0 && <FormProblem problem={problem} />}
-      <Button className="h-12 text-base" disabled={saving || changes.length === 0} onClick={save}>
+      <Button className="h-12 text-base lg:h-10" disabled={saving || changes.length === 0} onClick={save}>
         {saving ? "Saving…" : changes.length === 0 ? "Save" : `Save ${countDays(changes.length)}`}
       </Button>
     </section>

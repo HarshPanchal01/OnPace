@@ -60,13 +60,13 @@ React, TypeScript and Tailwind for the pages. Hono on Cloudflare Workers for the
 
 ## Commands
 
-Run `npm install`, then `npm run migrate:local`, once after a fresh download. Node 22.19 or newer is needed.
+Run `npm install` once after a fresh download. Node 22.19 or newer is needed.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Runs the page and API on this PC, and updates as files change |
+| `npm run dev` | Runs new migrations on this PC's database, then runs the page and API here and updates as files change |
 | `npm test` | Runs the tests for the office-day rules and the API |
-| `npm run migrate:local` | Creates or updates the database on this PC. Run it again after adding a migration |
+| `npm run migrate:local` | Creates or updates the database on this PC. Only needed after adding a migration while `npm run dev` is running |
 | `npm run typecheck` | Creates the types for the Cloudflare settings, then checks the page, the API and the rules |
 | `npm run build` | Checks the types and builds the live version into `.cloudflare/` |
 | `npm run preview` | Runs the built version on this PC. Run `build` first. The API refuses every request here, because there is no login on this PC |
@@ -83,7 +83,7 @@ The office-day rules and their tests are in `rules/`. The API is in `worker/`, a
 
 A backup must hold everything that's stored. When a migration adds a table or column, add it to `rules/backup.ts`, the backup routes and `checkBackup`, and raise `BACKUP_VERSION`. Files from earlier versions must still restore. A test in `worker/api.test.ts` fails if a new column is forgotten.
 
-The page is in `src/`. `src/App.tsx` holds what the page knows, and only `src/api.ts` talks to the API. The files in `src/components/ui/` come from shadcn/ui. Add another with `npx shadcn@latest add <name>`. The icons and the web app manifest are in `public/`. `icon.svg` is the original, so redraw the PNG files if it changes.
+The page is in `src/`. `src/App.tsx` holds what the page knows, and only `src/api.ts` talks to the API. The phone and the PC share this code: `lg:` styles are for wide screens, and `src/Panel.tsx` turns a panel into a drawer, box or window. The files in `src/components/ui/` come from shadcn/ui. Add another with `npx shadcn@latest add <name>`. The icons and the web app manifest are in `public/`. `icon.svg` is the original, so redraw the PNG files if it changes.
 
 GitHub runs `.github/workflows/release.yml` on every push. It tests and builds, and on `main` it then runs new migrations and deploys. It needs two secrets in the GitHub repo: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token is an account API token with **Editor** on the `onpace` Worker only, and **D1: Edit** on the account. If it expires, releases fail until it's replaced, but the live app keeps running.
 

@@ -23,7 +23,7 @@ Open a new chat in this folder and paste:
 
 **Polish**
 
-- [ ] 9. A proper PC layout
+- [x] 9. A proper PC layout
 - [ ] 10. Look and feel
 - [ ] 11. Motivation
 

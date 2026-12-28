@@ -489,3 +489,19 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** the app can now overwrite everything. The comparison, the download and Cloudflare's 7 days of history each give a way out. Anything newer than the file has to be entered again.
 
 **In one sentence:** make the way back first, then replace.
+
+## 33. One page for phone and PC, which changes shape
+
+**Date:** 2026-12-28
+
+**Decision:** the phone and the PC run the same code. From 1024 pixels wide, the page has two columns, and the panels become a box or a window. `src/Panel.tsx` chooses the shape.
+
+**Also considered:**
+- *A separate PC version.* Each could be designed freely, but every change would have to be made and checked twice.
+- *Changing shape at a narrower width.* Half of a large monitor would get two columns, but so would some phones held sideways.
+
+**Why:** what a day's choices are, and what happens when saving fails, is the same everywhere. Only the place they appear differs.
+
+**Trade-off:** a change to a shared part has to be looked at in both shapes. If the window is resized past 1024 pixels while "Several days off" is open, the dates typed there are lost.
+
+**In one sentence:** write each thing once, and let the screen decide where it goes.
