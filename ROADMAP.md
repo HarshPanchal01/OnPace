@@ -34,7 +34,7 @@ Open a new chat in this folder and paste:
 - [x] 13b. A bar to move between screens
 - [x] 14. The gym
 - [x] 15. Is my routine working?
-- [ ] 16. Reminders, if still wanted
+- [ ] 16. Final review
 
 ---
 
@@ -278,7 +278,7 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Learn:** why two things moving together doesn't prove that one caused the other.
 
-**Decided:** built early on a branch (decision 65). The owner chooses which way the weight should go (decision 66), the answer looks only at full weeks and has a "Can't tell" (decision 67), and it's in a box on the Weight page (decision 68). A PC shows every habit as an icon (decision 69), and a full day is a piece of sky (decision 70).
+**Decided:** built early on a branch (decision 65). The owner chooses which way the weight should go (decision 66), the answer looks only at full weeks and has a "Can't tell" (decision 67), and it's in a box on the Weight page (decision 68). A PC shows every habit as an icon (decision 69), and a full day is a piece of sky (decision 70), which opens with a short animation (decision 71).
 
 **Watch for:** the work is on the `routine-check` branch. Merging it into `main` runs migration 9 on the live database, which only adds a column.
 
@@ -288,13 +288,22 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Not tested on a real phone:** the page was checked in Firefox on the PC, at the size of a phone.
 
-### 16. Reminders, if still wanted
+### 16. Final review
 
-**Build:** a phone notification for days that need an answer.
+**Start:** from about January 19, 2027, after three weeks of real use. Before that, a review would miss what real use turns up. If a chat reaches this piece earlier, say so and ask the owner first.
 
-**Learn:** scheduled jobs and how web notifications reach a phone.
+**Build:** no new features. Go through the whole app, not only the latest changes:
 
-**Done when:** a reminder arrives only when there's something to do.
+1. **Code and security:** a full review at the highest effort, with extra care for the login, the backup and the migrations. The owner picks the model and effort when starting the chat.
+2. **Tests for the page:** the rules, the API and the login have tests, but the screens don't. Cover at least logging a habit, answering a day, changing a setting, a save that fails, and when a new full day plays its animation. The tool for it is a new dependency, so the owner chooses it.
+3. **A practice run:** restore a backup into the copy on this PC, and undo a release on the live app. The owner agrees to each step on the live app first.
+4. **Documents:** check `SPEC.md`, `README.md` and `CLAUDE.md` against what the app does, and set up a copy by following the README.
+
+Also ask what was annoying or wrong in the first weeks, on the phone above all.
+
+**Learn:** what tests, reviews and practice runs each catch that the others miss.
+
+**Done when:** everything serious that was found is fixed, or written down with a reason to leave it. `README.md` has a short list for a check once or twice a year: the release token, updates to the libraries, and a backup.
 
 ---
 

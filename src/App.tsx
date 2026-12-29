@@ -200,6 +200,7 @@ export function App() {
               view={shown}
               change={change}
               openDay={openDay}
+              covered={openDay !== undefined || recentOpen || daysOffOpen}
               onMonth={changeMonth}
               onOpenDay={chooseDay}
               onChoose={save}

@@ -7,6 +7,17 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    /* A day that just became full. The short wait lets a closing panel get out of the way. */
+    --animate-sky-open: sky-open 900ms 300ms cubic-bezier(0.45, 0.1, 0.3, 1) both;
+    --animate-sparkle: sparkle 600ms ease-in-out both;
+    @keyframes sky-open {
+      from { clip-path: circle(0); }
+      to { clip-path: circle(75%); }
+    }
+    @keyframes sparkle {
+      0%, 100% { opacity: 0; transform: scale(0) rotate(-45deg); }
+      45% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --color-planned: var(--planned);
@@ -105,6 +116,7 @@
     --gym-edge: oklch(0.33 0.13 308);
     /* The gold edge of a full day. What's inside it is the sky at the end of this file. */
     --full-day-border: oklch(0.76 0.14 82);
+    --sparkle: oklch(0.72 0.15 75);
     /* The result of the month, as text and as the ring. */
     --success: oklch(0.508 0.105 165.6);
     --warning: oklch(0.53 0.14 50);
@@ -136,6 +148,7 @@
     --ask: oklch(0.33 0.065 75);
     --ask-foreground: oklch(0.94 0.08 90);
     --ask-border: oklch(0.75 0.15 72);
+    --sparkle: oklch(0.96 0.05 95);
     /* The lines for the habits. A day off looks the same as on a light page. */
     --stretching: oklch(0.72 0.12 250);
     --reading: oklch(0.7 0.16 25);
@@ -186,21 +199,36 @@
  */
 @layer components {
   .sky {
-    background: var(--sky) 0 0 / 330% auto var(--sky-colour);
+    position: relative;
+    overflow: hidden;
+    background-color: var(--sky-colour);
+    /* The picture is larger than the day, and has its own layer so that it can move without being drawn again. */
+    &::before {
+      content: "";
+      position: absolute;
+      left: var(--sky-x);
+      top: var(--sky-y);
+      width: 330%;
+      aspect-ratio: 1;
+      translate: calc(-1 * var(--sky-x)) calc(-1 * var(--sky-y));
+      background: var(--sky) 0 0 / 100%;
+    }
     @variant dark {
       /* Darker behind the words, so that a star or a bright cloud can't hide them. On a phone and in a narrow window that's most of the day, and on a wide screen the top and bottom. */
-      background-image: linear-gradient(var(--shade-top), var(--shade-middle) var(--shade-from), var(--shade-middle) var(--shade-to), var(--shade-bottom)), var(--sky);
-      background-size: 100% 100%, 330% auto;
-      color: white;
-      text-shadow: 0 1px 3px var(--sky-colour);
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(var(--shade-top), var(--shade-middle) var(--shade-from), var(--shade-middle) var(--shade-to), var(--shade-bottom));
+      }
       --shade-top: color-mix(in srgb, var(--sky-colour) 50%, transparent);
       --shade-middle: color-mix(in srgb, var(--sky-colour) 42%, transparent);
       --shade-bottom: color-mix(in srgb, var(--sky-colour) 20%, transparent);
       --shade-from: 30%;
       --shade-to: 66%;
       @variant lg {
-        --shade-top: color-mix(in srgb, var(--sky-colour) 68%, transparent);
-        --shade-bottom: color-mix(in srgb, var(--sky-colour) 66%, transparent);
+        --shade-top: color-mix(in srgb, var(--sky-colour) 71%, transparent);
+        --shade-bottom: color-mix(in srgb, var(--sky-colour) 71%, transparent);
       }
       /* From here on, the icons are beside each other at the top, so the middle can be clear. */
       @variant xl {
@@ -210,16 +238,42 @@
       }
     }
   }
+  /* With a mouse, the sky drifts slowly while it's pointed at, stops after a while, and goes back. */
+  .sky-drift::before {
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      transition: transform 1.5s ease-in-out;
+      :hover > & {
+        transform: translate(var(--drift-x), var(--drift-y));
+        transition: transform 12s cubic-bezier(0.3, 0.3, 0.5, 1);
+      }
+    }
+  }
+  .sky-hidden {
+    clip-path: circle(0);
+  }
+  /* Above the sky, and behind the words. */
+  .sparkle {
+    position: absolute;
+    z-index: -1;
+    width: clamp(0.8rem, 16%, 1.5rem);
+    aspect-ratio: 1;
+    margin: calc(clamp(0.8rem, 16%, 1.5rem) / -2);
+    background: var(--sparkle);
+    clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+    pointer-events: none;
+    opacity: 0;
+  }
   .sky-office {
     --sky: url("./skies/office-light-small.webp");
     --sky-colour: oklch(0.81 0.13 158);
-    color: oklch(0.26 0.06 165);
+    --sky-words: oklch(0.26 0.06 165);
     @variant lg {
       --sky: url("./skies/office-light.webp");
     }
     @variant dark {
       --sky: url("./skies/office-dark-small.webp");
       --sky-colour: rgb(2 14 12);
+      --sky-words: white;
       @variant lg {
         --sky: url("./skies/office-dark.webp");
       }
@@ -228,16 +282,25 @@
   .sky-other {
     --sky: url("./skies/other-light-small.webp");
     --sky-colour: oklch(0.79 0.11 306);
-    color: oklch(0.27 0.09 300);
+    --sky-words: oklch(0.27 0.09 300);
     @variant lg {
       --sky: url("./skies/other-light.webp");
     }
     @variant dark {
       --sky: url("./skies/other-dark-small.webp");
       --sky-colour: rgb(10 5 24);
+      --sky-words: white;
       @variant lg {
         --sky: url("./skies/other-dark.webp");
       }
     }
+  }
+}
+
+/* Important, to win from the words of the day's old look, which is still there while the sky opens. */
+@utility sky-words {
+  color: var(--sky-words) !important;
+  @variant dark {
+    text-shadow: 0 1px 3px var(--sky-colour);
   }
 }

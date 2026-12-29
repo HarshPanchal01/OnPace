@@ -20,6 +20,8 @@ type Props = {
   view: MonthView | undefined;
   change: Change | undefined;
   openDay: Day | undefined;
+  /** Whether a panel is open over the calendar. */
+  covered: boolean;
   onMonth: (month: Month) => void;
   onOpenDay: (day: Day | undefined) => void;
   onChoose: (day: Day, entry: Entry | "clear") => void;
@@ -33,7 +35,7 @@ type Props = {
   catchUp: ReactNode;
 };
 
-export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, onChoose, rewards, habits, habitsView, catchUp }: Props) {
+export function MonthPage({ month, view, change, openDay, covered, onMonth, onOpenDay, onChoose, rewards, habits, habitsView, catchUp }: Props) {
   // The answer to a change belongs to the month on screen, so stay on it until the answer arrives.
   const saving = change?.status === "saving";
   const thisMonth = (view?.today ?? todayInToronto(new Date())).slice(0, 7);
@@ -103,6 +105,7 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
         habitsMet={habitsMet}
         openDay={openDay}
         savingDay={saving ? change.date : undefined}
+        covered={covered}
         onOpenDay={onOpenDay}
       />
       <DayPanel view={view} habits={habitsView} habitsMet={habitsMet} openDay={openDay} change={change} onClose={() => onOpenDay(undefined)} onChoose={onChoose} />

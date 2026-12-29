@@ -208,6 +208,9 @@ Three habits, logged with one tap each. They don't affect the office target, str
 - On a phone, a thin line at the bottom of a day shows the habits done: blue for stretching, red for reading and purple for the gym. They share the line equally. The day keeps its office colour, and each line has the same colour on every kind of day. A hairline around each, in another shade of its own colour, keeps it clear.
 - On a wide screen, there's an icon in the corner of the day for each habit instead: a person for stretching, a book for reading and a dumbbell for the gym. In a narrow window, they're above each other.
 - A full day did its part for each habit, and for the office if it was planned. It has a gold edge and keeps its icon, or gets a check mark if it had none. Inside is a piece of sky, green if it was in the office and lavender if not: a bright nebula in light mode, and a night sky with stars in dark mode. The piece depends on the date, so days next to each other look different, and a day looks the same every time.
+- When a day becomes full while its month is on screen, the sky opens once from the middle of the day, with a few sparkles. It plays only after the change is stored, and waits until an open panel is closed. Opening the app, another month or another screen never plays it. Undoing a habit and logging it again does.
+- With a mouse, the sky of a full day drifts slowly while it's pointed at, for up to 12 seconds, and then goes back.
+- On a device that asks for less motion, the sky appears without the animation and doesn't drift.
 - A weekend, a day off or a day that wasn't planned can be a full day. A planned day that was skipped can't, and one that's still planned or needs an answer isn't one yet.
 - A day did its part for a habit if it was done that day, or if the days before it that week had already met its goal. Later days never change an earlier one.
 - Without a goal, stretching and reading are needed every day, and the gym isn't needed at all.
@@ -308,12 +311,6 @@ Days that come from the weekly plan are calculated, so they have no row until th
   - a weight on a day that hasn't happened yet, or outside 20 to 400 kg, or a unit other than kg and lb.
   - an aim for the weight other than down, steady and up.
   - an impossible date, an unknown kind of entry, a weekend in the weekly plan or target days, or no target days.
-
-## Later versions
-
-These are outlines. Settle the details at the start of each piece.
-
-- **Reminders:** a phone notification, only if forgetting turns out to be a real problem.
 
 ## Assumptions to check
 

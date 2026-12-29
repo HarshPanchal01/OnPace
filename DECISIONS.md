@@ -576,7 +576,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 **Trade-off:** the browser's bars take some space. An icon that was added earlier has to be removed and added again.
 
-**Reconsider if:** Firefox fixes this, or reminders (piece 16) need an installed app.
+**Reconsider if:** Firefox fixes this.
 
 **In one sentence:** a tab that works is better than an app window that sometimes goes black.
 
@@ -1090,3 +1090,35 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** the pictures have to be downloaded. A phone gets smaller ones, about 35 kB in light mode and 66 kB in dark mode, and only those it shows. A plain colour is there until they arrive. In dark mode, the sky is shaded behind the words. It was measured on all 31 dates in both colours: at least 4.5 to 1 for text, and 3 to 1 for icons. A new picture has to be measured again.
 
 **In one sentence:** make the best day look like something you'd want to see again.
+
+## 71. A new full day is celebrated once
+
+**Date:** 2026-12-29. Adds to decision 70.
+
+**Decision:** when a day becomes full, its sky opens from the middle with a few sparkles, for about a second and a half. It waits for the change to be stored, and for any panel over the calendar to close. On a PC, a sky also drifts slowly while the mouse is on it.
+
+**Also considered:**
+- *Today's sky moving all the time.* It costs some battery, and only shows on a day that's already full.
+- *Every full day moving all the time.* It costs the most battery, and distracts from the numbers.
+
+**Why:** the reward belongs to the tap that earned it. After that, the calendar is for reading, so it's still again.
+
+**Trade-off:** the page has to compare the days before and after each change, and nothing remembers that a day was celebrated. Undoing a habit and logging it again plays it again, and a change made on another device plays it when this one catches up. The page has no automatic tests, so this was only checked in a browser.
+
+**In one sentence:** celebrate the moment, then get out of the way.
+
+## 72. No reminders
+
+**Date:** 2026-12-29. Drops reminders from the roadmap, where they were piece 16.
+
+**Decision:** OnPace doesn't send notifications. The last piece is a final review of the whole app instead.
+
+**Also considered:** a notification on the phone for days that need an answer. It would cost no money, but it needs a scheduled job, a script that runs in the background on the phone, permission for notifications, and a new table.
+
+**Why:** the owner doesn't need it. It would also be the part most likely to stop working without anyone noticing. A repeating alarm on the phone does nearly the same.
+
+**Trade-off:** the app can't say anything while it's closed. Forgotten days wait on the month page until it's opened.
+
+**Reconsider if:** unanswered days keep piling up.
+
+**In one sentence:** the most reliable part is the one that isn't there.

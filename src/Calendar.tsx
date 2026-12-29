@@ -1,10 +1,11 @@
 import { BookOpen, Check, CircleQuestionMark, Circle, Dumbbell, LoaderCircle, Minus, PersonStanding, TreePalm, type LucideIcon } from "lucide-react";
 import { cn } from "cn";
-import { memo, useMemo } from "react";
+import { memo, useMemo, type CSSProperties } from "react";
 import { daysInMonth, weekdayOf, type Day, type Month } from "../rules/dates.ts";
 import { HABITS, isFullDay, type Habit, type HabitsView } from "../rules/habits.ts";
 import type { DayState, MonthDay, MonthView } from "../rules/month.ts";
 import { dayButtonId, dayName, describeDay, describeHabitsDone, HABIT_NAMES, shortState, STATE_NAMES } from "./text.ts";
+import { useNewFullDays } from "./useNewFullDays.ts";
 
 /** Each state has its own icon as well as a colour, so it can be read without telling colours apart. */
 const LOOKS: Record<DayState, { cell: string; icon?: LucideIcon }> = {
@@ -17,15 +18,27 @@ const LOOKS: Record<DayState, { cell: string; icon?: LucideIcon }> = {
 };
 
 /**
- * A full day is a piece of sky, green in the office and lavender on any other day. It keeps its icon, or gets a check mark if it has none.
- * The skies are in index.css. The inner ring makes the gold edge thicker without moving what's inside.
+ * A full day is a piece of sky with a gold edge, green in the office and lavender on any other day. It keeps its icon, or gets
+ * a check mark if it has none. The skies are in index.css: `sky-office` and `sky-other` say which one, and `sky` draws it.
  */
-const FULL_DAY = {
-  office: "sky sky-office border-full-day-border inset-ring-1 inset-ring-full-day-border",
-  other: "sky sky-other border-full-day-border inset-ring-1 inset-ring-full-day-border",
-};
+const FULL_DAY = { office: "sky-office", other: "sky-other" };
+const SKY = "sky border-2 border-full-day-border";
+
 /** Which piece of the sky a date shows. The steps are large, so that days next to each other look different. */
-const skyPosition = (dayOfMonth: number) => ({ backgroundPosition: `${(dayOfMonth * 37) % 100}% ${(dayOfMonth * 61) % 100}%` });
+function skyPosition(dayOfMonth: number) {
+  const [x, y] = [(dayOfMonth * 37) % 100, (dayOfMonth * 61) % 100];
+  // The way to drift: towards the middle of the picture, so that its edge never shows.
+  return { "--sky-x": `${x}%`, "--sky-y": `${y}%`, "--drift-x": x < 50 ? "-15%" : "15%", "--drift-y": y < 50 ? "-15%" : "15%" } as CSSProperties;
+}
+
+/** Where the sparkles of a new full day appear, how large they are, and when. */
+const SPARKLES = [
+  { left: "7%", top: "46%", scale: 1, animationDelay: "600ms" },
+  { left: "90%", top: "36%", scale: 0.75, animationDelay: "720ms" },
+  { left: "76%", top: "92%", scale: 1.1, animationDelay: "840ms" },
+  { left: "20%", top: "80%", scale: 0.65, animationDelay: "960ms" },
+  { left: "62%", top: "4%", scale: 0.85, animationDelay: "1080ms" },
+];
 const FULL_DAY_NAMES = { office: "Full day in the office", other: "Full day elsewhere" };
 const fullDayKind = (state: DayState) => (state === "confirmed" ? "office" : "other");
 
@@ -55,12 +68,16 @@ type Props = {
   habitsMet: (day: Day) => boolean;
   openDay: Day | undefined;
   savingDay: Day | undefined;
+  /** Whether a panel is open over the calendar. */
+  covered: boolean;
   onOpenDay: (day: Day) => void;
 };
 
-export function Calendar({ month, view, habits, habitsMet, openDay, savingDay, onOpenDay }: Props) {
+export function Calendar({ month, view, habits, habitsMet, openDay, savingDay, covered, onOpenDay }: Props) {
   const dates = daysInMonth(month);
   const doneOn = useMemo(() => habitsByDay(habits), [habits]);
+  const fullDays = habits && view?.days.filter(({ date, state }) => isFullDay(state, habitsMet(date))).map(({ date }) => date);
+  const newFullDays = useNewFullDays(month, fullDays, covered);
   // Weeks start on Monday, so Monday moves the first day by 0 columns and Sunday by 6.
   const blanks = (weekdayOf(`${month}-01`) + 6) % 7;
 
@@ -79,6 +96,7 @@ export function Calendar({ month, view, habits, habitsMet, openDay, savingDay, o
                 day={view.days[index]}
                 habits={doneOn.get(date)}
                 habitsMet={habitsMet(date)}
+                arrival={newFullDays.days.has(date) ? (newFullDays.playing ? "playing" : "waiting") : undefined}
                 today={view.today}
                 open={date === openDay}
                 saving={date === savingDay}
@@ -110,10 +128,20 @@ function shared(habits: readonly Habit[]): readonly Habit[] {
   return lists.get(key)!;
 }
 
-type DayButtonProps = { day: MonthDay; habits?: readonly Habit[]; habitsMet: boolean; today: Day; open: boolean; saving: boolean; onOpen: (day: Day) => void };
+type DayButtonProps = {
+  day: MonthDay;
+  habits?: readonly Habit[];
+  habitsMet: boolean;
+  /** Only for a day that just became full. It keeps its old look while it's waiting. */
+  arrival?: "waiting" | "playing";
+  today: Day;
+  open: boolean;
+  saving: boolean;
+  onOpen: (day: Day) => void;
+};
 
 /** `memo` skips the days that haven't changed, so opening one doesn't draw the whole month again. */
-const DayButton = memo(function DayButton({ day, habits, habitsMet, today, open, saving, onOpen }: DayButtonProps) {
+const DayButton = memo(function DayButton({ day, habits, habitsMet, arrival, today, open, saving, onOpen }: DayButtonProps) {
   const { cell, icon } = LOOKS[day.state];
   const full = isFullDay(day.state, habitsMet);
   const Icon = saving ? LoaderCircle : (icon ?? (full ? Check : undefined));
@@ -126,16 +154,26 @@ const DayButton = memo(function DayButton({ day, habits, habitsMet, today, open,
       onClick={() => onOpen(day.date)}
       aria-label={`${dayName(day.date)}${isToday ? ", today" : ""}: ${saving ? "saving" : describeDay(day, today)}${habits ? `. ${full ? "Full day: " : ""}${describeHabitsDone(habits)}` : ""}`}
       aria-current={isToday ? "date" : undefined}
-      style={full ? skyPosition(dayOfMonth) : undefined}
       className={cn(
-        "relative flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-transparent pb-2.5 text-sm leading-4.5 font-medium outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring lg:items-start lg:justify-between lg:p-2.5 lg:text-left lg:text-base lg:leading-6 dark:hover:brightness-115",
+        "group/day relative isolate flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-transparent pb-2.5 text-sm leading-4.5 font-medium outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring lg:items-start lg:justify-between lg:p-2.5 lg:text-left lg:text-base lg:leading-6 dark:hover:brightness-115",
         CELL_HEIGHT,
-        full ? FULL_DAY[fullDayKind(day.state)] : cell,
+        (!full || arrival) && cell,
+        full && [FULL_DAY[fullDayKind(day.state)], arrival !== "waiting" && "sky-words"],
+        // The words change colour when the sky reaches them.
+        arrival === "playing" && "transition-[color,text-shadow] delay-500 duration-300",
         isToday && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
         // The box with the choices is next to the day, so show which day it belongs to.
         open && "lg:ring-3 lg:ring-ring",
       )}
     >
+      {full && (
+        <span
+          aria-hidden="true"
+          style={skyPosition(dayOfMonth)}
+          className={cn(SKY, "sky-drift absolute -inset-px -z-1 rounded-lg", arrival && "sky-hidden", arrival === "playing" && "animate-sky-open")}
+        />
+      )}
+      {arrival === "playing" && SPARKLES.map((style) => <span key={style.left} aria-hidden="true" style={style} className="sparkle animate-sparkle" />)}
       {habits && <HabitLine habits={habits} />}
       {habits && <HabitIcons habits={habits} />}
       {dayOfMonth}
@@ -226,7 +264,7 @@ export function Tally({ month, days, habits, habitsMet }: Pick<Props, "month" | 
       {habits &&
         (["office", "other"] as const).map((kind) => (
           <li key={kind} className="flex items-center gap-3 py-1 text-sm">
-            <span className={cn("size-6 rounded border", FULL_DAY[kind])} style={skyPosition(kind === "office" ? 5 : 9)} />
+            <span className={cn("size-6 rounded", SKY, FULL_DAY[kind])} style={skyPosition(kind === "office" ? 5 : 9)} />
             {FULL_DAY_NAMES[kind]}
             <span className="ml-auto font-medium tabular-nums">
               {days?.filter(({ date, state }) => fullDayKind(state) === kind && isFullDay(state, habitsMet(date))).length}
