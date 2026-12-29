@@ -42,7 +42,9 @@ type Props = {
 
 /** Holds choices or a form. It slides up from the bottom on a phone, where a thumb can reach it. */
 export function Panel({ open, onClose, beside, children }: Props) {
-  const box = useRef<HTMLDivElement>(null);
+  // A panel starts on itself, not on its first choice. A held Enter key then can't open it and change something.
+  const popup = useRef<HTMLDivElement>(null);
+  const start = { ref: popup, initialFocus: popup };
   const shape: Shape = !useWideScreen() ? "drawer" : beside !== undefined ? "box" : "window";
   const root = { open, onOpenChange: (next: boolean) => !next && onClose() };
   const contents = <PanelShape value={shape}>{children}</PanelShape>;
@@ -51,20 +53,18 @@ export function Panel({ open, onClose, beside, children }: Props) {
     case "drawer":
       return (
         <Drawer {...root} showSwipeHandle>
-          <DrawerContent className="mx-auto max-w-md">{contents}</DrawerContent>
+          <DrawerContent {...start} className="mx-auto max-w-md">{contents}</DrawerContent>
         </Drawer>
       );
     case "box":
       return (
         <Popover {...root}>
           <PopoverContent
-            ref={box}
+            {...start}
             anchor={beside}
             side="right"
             align="start"
             sideOffset={8}
-            // Starting on the box, not its first choice, keeps a held Enter key from opening a day and answering it.
-            initialFocus={box}
             finalFocus={() => beside}
             className="max-h-(--available-height) w-80 gap-0 overflow-y-auto p-0 shadow-lg"
           >
@@ -78,7 +78,7 @@ export function Panel({ open, onClose, beside, children }: Props) {
     case "window":
       return (
         <Dialog {...root}>
-          <DialogContent className="flex max-h-[calc(100dvh-4rem)] flex-col gap-0 p-0 sm:max-w-md">{contents}</DialogContent>
+          <DialogContent {...start} className="flex max-h-[calc(100dvh-4rem)] flex-col gap-0 p-0 sm:max-w-md">{contents}</DialogContent>
         </Dialog>
       );
   }

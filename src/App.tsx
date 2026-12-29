@@ -8,10 +8,12 @@ import { useBackToClose } from "./back.ts";
 import { BackupReminder } from "./Backup.tsx";
 import { CatchUp } from "./CatchUp.tsx";
 import { DaysOffPanel } from "./DaysOffPanel.tsx";
+import { HabitsToday } from "./HabitsToday.tsx";
 import { MonthPage, type Change } from "./MonthPage.tsx";
 import { Problem } from "./Problem.tsx";
 import { Rewards } from "./Rewards.tsx";
 import { SettingsPage, SetupPage } from "./SettingsForm.tsx";
+import { useHabits } from "./useHabits.ts";
 
 /**
  * Holds what the page knows. A month only ever comes from the API's answer, so the page
@@ -25,6 +27,7 @@ export function App() {
   const [openDay, setOpenDay] = useState<Day>();
   const [daysOffOpen, setDaysOffOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(false);
 
   const chooseDay = useCallback((day: Day | undefined) => {
     setOpenDay(day);
@@ -32,10 +35,11 @@ export function App() {
     setChange((current) => (current?.status === "failed" ? undefined : current));
   }, []);
 
-  useBackToClose(settingsOpen || daysOffOpen || openDay !== undefined, () => {
+  useBackToClose(settingsOpen || daysOffOpen || recentOpen || openDay !== undefined, () => {
     chooseDay(undefined);
     setDaysOffOpen(false);
     setSettingsOpen(false);
+    openRecent(false);
   });
 
   // The month on screen now, for a change that takes a while to save.
@@ -108,6 +112,16 @@ export function App() {
     };
   }, [month, load, reload]);
 
+  const habits = useHabits(() => void reload(month));
+  const { load: loadHabits, forgetProblem } = habits;
+  const reloadAll = () => Promise.all([reload(latestMonth.current), loadHabits()]).then(() => {});
+
+  /** Opens or closes the recent weeks, and puts an old failure away. */
+  function openRecent(open: boolean) {
+    setRecentOpen(open);
+    forgetProblem();
+  }
+
   function changeMonth(wanted: Month) {
     setMonth(wanted);
     const answer = ready.current.get(wanted);
@@ -145,16 +159,19 @@ export function App() {
     }
   }
 
-  if (problem?.code === "not-set-up") return <SetupPage onSaved={() => reload(month)} />;
+  if (problem?.code === "not-set-up") return <SetupPage onSaved={reloadAll} />;
   if (settingsOpen) {
     return (
       <SettingsPage
         onClose={() => setSettingsOpen(false)}
-        onChanged={() => reload(month)}
+        // Restoring a file also replaces the habits.
+        onChanged={reloadAll}
       />
     );
   }
 
+  // Usually both fail for the same reason, so one message is enough.
+  const loadProblem = problem ?? habits.loadProblem;
   // Until the new month arrives, the old one must not appear under its name.
   const shown = view?.month === month ? view : undefined;
   return (
@@ -171,6 +188,7 @@ export function App() {
         onChoose={save}
         // Both come from the last month loaded, because they're the same whichever month is on screen.
         rewards={view && <Rewards rewards={view.rewards} />}
+        habits={<HabitsToday habits={habits} recentOpen={recentOpen} onRecent={openRecent} />}
         catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
       />
       <div className="flex flex-col gap-5">
@@ -181,7 +199,7 @@ export function App() {
           </Button>
         </div>
         {view?.backupDue && <BackupReminder onDownloaded={() => reload(latestMonth.current)} />}
-        {problem && <Problem problem={problem} stale={shown !== undefined} onRetry={() => reload(month)} />}
+        {loadProblem && <Problem problem={loadProblem} stale={shown !== undefined} onRetry={reloadAll} />}
       </div>
     </main>
   );

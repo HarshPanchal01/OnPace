@@ -24,11 +24,13 @@ type Props = {
   onChoose: (day: Day, entry: Entry | "clear") => void;
   /** The streak and milestones, shown under the headline. */
   rewards: ReactNode;
+  /** The habits to log today, shown under the streak. */
+  habits: ReactNode;
   /** The questions about past days, shown between the headline and the calendar. */
   catchUp: ReactNode;
 };
 
-export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, onChoose, rewards, catchUp }: Props) {
+export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, onChoose, rewards, habits, catchUp }: Props) {
   // The answer to a change belongs to the month on screen, so stay on it until the answer arrives.
   const saving = change?.status === "saving";
   const thisMonth = (view?.today ?? todayInToronto(new Date())).slice(0, 7);
@@ -85,6 +87,7 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
         </section>
 
         {rewards}
+        {habits}
         {catchUp}
         <Tally days={view?.days} />
       </div>

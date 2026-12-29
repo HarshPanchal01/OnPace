@@ -628,3 +628,61 @@ Each entry records what was decided, what else was considered, and what was give
 **Reconsider if:** requests start failing with Cloudflare's error 1102, which means a limit was passed.
 
 **In one sentence:** work it out again while that's cheap, and measure to know that it is.
+
+## 42. Stretching and reading start before office days have proved themselves
+
+**Date:** 2026-12-29. An exception to the rule in `ROADMAP.md` that a tracker waits until the one before it is in regular use.
+
+**Decision:** build the habits now, although office days have only been live since the day before.
+
+**Also considered:** waiting until the end of January, when a month of use would show whether logging sticks.
+
+**Why:** the change only adds things, and a daily tap gives a reason to open the app on days without an office question.
+
+**Trade-off:** there could be two half-used trackers instead of one that works. The rule still applies to the next ones.
+
+**In one sentence:** one small exception, made on purpose.
+
+## 43. A habit is stored only when it's done
+
+**Date:** 2026-12-29
+
+**Decision:** the `habit_days` table has one row for each habit and day it was done. Undoing removes the row.
+
+**Also considered:** storing yes or no. It could tell "didn't" from "forgot", but it means two more questions every day.
+
+**Why:** office days need an answer because an unknown day changes the forecast. Nothing is forecast from a habit, so a missing day does no harm.
+
+**Trade-off:** a week with no taps can mean a bad week or a forgotten app. Adding a third habit takes a migration that builds the table again, because the database checks the names.
+
+**In one sentence:** only ask a question when the answer changes something.
+
+## 44. Habits take one tap, and today's buttons undo themselves
+
+**Date:** 2026-12-29. Decision 20 still applies to office days.
+
+**Decision:** a tap on "Stretched" or "Read" saves at once, and a second tap undoes it. Earlier days are corrected in "Recent weeks". There's no goal or target yet, only a count of the last 7 days.
+
+**Also considered:**
+- *A panel with choices, as for office days.* It's safer, but two taps for each habit every day is enough friction to stop.
+- *A goal for each habit.* It would fit "am I on pace?", but reading has no goal yet, and a goal is one more setting to store.
+
+**Why:** a false office day distorts a target that matters. A wrong tap here is visible on the button and costs one tap to fix.
+
+**Trade-off:** a stray tap can log something that didn't happen. The calendar sits lower on the phone.
+
+**In one sentence:** the easier a mistake is to see and undo, the less it needs guarding against.
+
+## 45. Habits have their own request
+
+**Date:** 2026-12-29
+
+**Decision:** the page loads the habits from `/api/habits`, apart from the month. Changes are sent one after another.
+
+**Also considered:** adding them to every month's answer, like the streak. That saves a request, but each habit tap would make the months loaded in advance out of date.
+
+**Why:** the streak depends on office days, so it belongs in the month's answer (decision 41). Habits and office days never affect each other. Sending changes in order means that when both buttons are tapped quickly, the last answer is always the newest.
+
+**Trade-off:** one more request each time the page opens. When two changes are made together, the second waits for the first.
+
+**In one sentence:** data that changes together travels together, and the rest doesn't.

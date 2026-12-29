@@ -1,6 +1,7 @@
 import type { Backup } from "../rules/backup.ts";
 import type { DayChange } from "../rules/changes.ts";
 import type { Day } from "../rules/dates.ts";
+import type { HabitDay } from "../rules/habits.ts";
 import type { Entry } from "../rules/month.ts";
 import type { PlanPeriod, PlanWeekday } from "../rules/plans.ts";
 
@@ -80,10 +81,10 @@ export async function saveLastDownload(db: D1Database, today: Day) {
  */
 export async function restoreBackup(
   db: D1Database,
-  { startDate, downloadedOn, plans, days }: Backup,
+  { startDate, downloadedOn, plans, days, habitDays }: Backup,
   { replace }: { replace: boolean },
 ) {
-  const tables = ["office_days", "weekly_plans", "settings"];
+  const tables = ["habit_days", "office_days", "weekly_plans", "settings"];
   await db.batch([
     ...(replace ? tables.map((table) => db.prepare(`DELETE FROM ${table}`)) : []),
     db.prepare("INSERT INTO settings (id, start_date, last_download) VALUES (1, ?, ?)").bind(startDate, downloadedOn),
@@ -91,6 +92,9 @@ export async function restoreBackup(
     db
       .prepare("INSERT INTO office_days (date, entry) SELECT value ->> 'date', value ->> 'entry' FROM json_each(?)")
       .bind(JSON.stringify(days)),
+    db
+      .prepare("INSERT INTO habit_days (date, habit) SELECT value ->> 'date', value ->> 'habit' FROM json_each(?)")
+      .bind(JSON.stringify(habitDays)),
   ]);
 }
 
@@ -138,4 +142,28 @@ export async function saveEntry(db: D1Database, date: Day, entry: Entry) {
 /** Removes a day's entry, so that the day goes back to what the weekly plan says. */
 export async function deleteEntry(db: D1Database, date: Day) {
   await db.prepare("DELETE FROM office_days WHERE date = ?").bind(date).run();
+}
+
+/** The days any habit was done, from one day on, in order. */
+export async function readHabitDays(db: D1Database, first: Day): Promise<HabitDay[]> {
+  const { results } = await db
+    .prepare("SELECT date, habit FROM habit_days WHERE date >= ? ORDER BY date, habit")
+    .bind(first)
+    .all<HabitDay>();
+  return results;
+}
+
+/** Every day any habit was done since the beginning. */
+export const readAllHabitDays = (db: D1Database) => readHabitDays(db, "1000-01-01");
+
+/** Notes that a habit was done. Saving it again changes nothing. */
+export async function saveHabitDay(db: D1Database, { date, habit }: HabitDay) {
+  await db
+    .prepare("INSERT INTO habit_days (date, habit) VALUES (?, ?) ON CONFLICT (date, habit) DO NOTHING")
+    .bind(date, habit)
+    .run();
+}
+
+export async function deleteHabitDay(db: D1Database, { date, habit }: HabitDay) {
+  await db.prepare("DELETE FROM habit_days WHERE date = ? AND habit = ?").bind(date, habit).run();
 }

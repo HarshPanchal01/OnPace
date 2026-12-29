@@ -4,9 +4,11 @@ A small private web app that answers one question: **am I on pace this month?**
 
 You choose which weekdays set your monthly office target and which days you usually go in. OnPace fills in the plan, you confirm each day, and it tells you early if you're going to fall short. It also says what to do next, and keeps a streak of the months that met their target.
 
+It also logs two daily habits, stretching and reading, with one tap each.
+
 | The month | One day |
 |---|---|
-| <img src="docs/month.png" width="300" alt="A month calendar with the headline: 12 done, 2 planned, target 14, on pace. Below it are a 5-month streak and 50 office days"> | <img src="docs/day.png" width="300" alt="A panel with the choices for one planned day"> |
+| <img src="docs/month.png" width="300" alt="A month calendar with the headline: 12 done, 2 planned, target 14, on pace. Below it are a 5-month streak, 50 office days, and buttons for stretching and reading"> | <img src="docs/day.png" width="300" alt="A panel with the choices for one planned day"> |
 
 On a PC, the calendar sits beside the headline, and a day's choices open next to it:
 
@@ -32,7 +34,7 @@ flowchart LR
     push["Push to GitHub"] -- "test, update the database, deploy" --> worker
 ```
 
-- **Only facts are stored:** your answers, days off, plans and start date. Targets, totals and streaks are worked out each time.
+- **Only facts are stored:** your answers, days off, habits, plans and start date. Targets, totals and streaks are worked out each time.
 - **The sign-in is checked twice.** Cloudflare Access stops strangers, and the API checks the signed token itself, so one wrong setting doesn't open your data.
 - **"Today" is the date in Toronto**, whatever time zone the server uses.
 

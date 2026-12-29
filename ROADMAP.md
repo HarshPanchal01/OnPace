@@ -29,7 +29,7 @@ Open a new chat in this folder and paste:
 
 **Later**
 
-- [ ] 12. Stretching and reading
+- [x] 12. Stretching and reading
 - [ ] 13. Weight trend
 - [ ] 14. Gym sessions from Hevy
 - [ ] 15. Is my routine working?
@@ -217,7 +217,11 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Learn:** adding a feature to a live database without disturbing what's there.
 
+**Decided:** only days when a habit was done are stored, one tap logs and another undoes, and reading has no goal for now (decisions 42 to 45).
+
 **Done when:** both can be logged from the first screen in one tap each.
+
+**Not tested on a real phone:** the page was checked in Firefox on the PC, at the size of a phone.
 
 ### 13. Weight trend
 

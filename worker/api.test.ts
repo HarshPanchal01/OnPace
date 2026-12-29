@@ -29,6 +29,7 @@ async function send(method: string, path: string, body?: unknown) {
 const setUp = () => send("PUT", "/api/settings", { weeklyPlan: [1, 3, 5], targetDays: [2, 3, 4], startDate: "2027-02-01" });
 const setDay = (date: string, entry: string) => send("PUT", `/api/days/${date}`, { entry });
 const savedDays = async () => (await db.prepare("SELECT date, entry FROM office_days ORDER BY date").all()).results;
+const savedHabits = async () => (await db.prepare("SELECT date, habit FROM habit_days ORDER BY date, habit").all()).results;
 const savedSettings = async () => (await db.prepare("SELECT * FROM settings").all()).results;
 const savedPlans = async () => (await db.prepare("SELECT * FROM weekly_plans ORDER BY from_date").all()).results;
 const stateOn = (body: any, date: string) => body.days.find((day: any) => day.date === date).state;
@@ -51,12 +52,16 @@ describe("before OnPace is set up", () => {
     ["PUT", "/api/days", { changes: [{ date: "2027-02-10", entry: "confirmed" }] }],
     ["PUT", "/api/days/2027-02-10", { entry: "confirmed" }],
     ["DELETE", "/api/days/2027-02-10", undefined],
+    ["GET", "/api/habits", undefined],
+    ["PUT", "/api/habits/reading/2027-02-10", undefined],
+    ["DELETE", "/api/habits/reading/2027-02-10", undefined],
     ["GET", "/api/backup", undefined],
     ["PUT", "/api/backup/downloaded", undefined],
     ["POST", "/api/backup/compare", emptyBackup],
   ])("%s %s asks for the settings", async (method, path, body) => {
     expect(await send(method, path, body)).toMatchObject({ status: 409, body: { code: "not-set-up" } });
     expect(await savedDays()).toEqual([]);
+    expect(await savedHabits()).toEqual([]);
   });
 });
 
@@ -386,10 +391,73 @@ describe("reading a range of days", () => {
   });
 });
 
+describe("habits", () => {
+  beforeEach(setUp);
+  const log = (habit: string, date: string) => send("PUT", `/api/habits/${habit}/${date}`);
+  const undo = (habit: string, date: string) => send("DELETE", `/api/habits/${habit}/${date}`);
+
+  test("are saved, and the answer has the new totals", async () => {
+    await log("reading", "2027-02-09");
+    const { status, body } = await log("stretching", "2027-02-10");
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      today: "2027-02-10",
+      habits: [
+        { habit: "stretching", days: ["2027-02-10"], lastSeven: 1 },
+        { habit: "reading", days: ["2027-02-09"], lastSeven: 1 },
+      ],
+    });
+    expect((await send("GET", "/api/habits")).body).toEqual(body);
+  });
+
+  test("saving and undoing are safe to repeat, and leave the other habit alone", async () => {
+    for (const habit of ["stretching", "reading", "reading"]) expect((await log(habit, "2027-02-10")).status).toBe(200);
+    expect(await savedHabits()).toEqual([
+      { date: "2027-02-10", habit: "reading" },
+      { date: "2027-02-10", habit: "stretching" },
+    ]);
+    for (const _ of ["first", "second"]) expect((await undo("reading", "2027-02-10")).status).toBe(200);
+    expect(await savedHabits()).toEqual([{ date: "2027-02-10", habit: "stretching" }]);
+  });
+
+  test("don't change the month, and the month doesn't change them", async () => {
+    const { body: before } = await send("GET", "/api/months/2027-02");
+    await log("stretching", "2027-02-10");
+    expect((await send("GET", "/api/months/2027-02")).body).toEqual(before);
+    await setDay("2027-02-10", "confirmed");
+    await send("DELETE", "/api/days/2027-02-10");
+    expect(await savedHabits()).toEqual([{ date: "2027-02-10", habit: "stretching" }]);
+  });
+
+  test("late in the evening, today is still today in Toronto", async () => {
+    setNow("2027-02-11T03:30:00Z"); // 10:30 pm on February 10 in Toronto
+    expect((await log("reading", "2027-02-11")).status).toBe(400);
+    expect((await log("reading", "2027-02-10")).body.today).toBe("2027-02-10");
+  });
+
+  test("an old day is kept, even though it's no longer shown", async () => {
+    const { body } = await log("reading", "2026-12-01");
+    expect(body.habits[1]).toEqual({ habit: "reading", days: [], lastSeven: 0 });
+    expect(await savedHabits()).toEqual([{ date: "2026-12-01", habit: "reading" }]);
+  });
+
+  test.each([
+    ["an unknown habit", "juggling/2027-02-10", "one of: stretching, reading"],
+    ["an impossible date", "reading/2027-02-30", "real date"],
+    ["a day that hasn't happened", "reading/2027-02-11", "hasn't happened yet"],
+  ])("refuse %s", async (_, address, message) => {
+    for (const method of ["PUT", "DELETE"]) {
+      const response = await send(method, `/api/habits/${address}`);
+      expect(response).toMatchObject({ status: 400, body: { error: expect.stringContaining(message) } });
+    }
+    expect(await savedHabits()).toEqual([]);
+  });
+});
+
 describe("a backup", () => {
   const backup = {
     app: "onpace",
-    version: 1,
+    version: 2,
     downloadedOn: "2027-02-10",
     startDate: "2027-02-01",
     plans: [
@@ -402,8 +470,12 @@ describe("a backup", () => {
       { date: "2027-02-08", entry: "skipped" },
       { date: "2027-02-12", entry: "day-off" },
     ],
+    habitDays: [
+      { date: "2027-02-08", habit: "reading" },
+      { date: "2027-02-08", habit: "stretching" },
+    ],
   };
-  const everything = async () => [await savedSettings(), await savedPlans(), await savedDays()];
+  const everything = async () => [await savedSettings(), await savedPlans(), await savedDays(), await savedHabits()];
   const restore = (body: unknown) => send("PUT", "/api/backup", body);
   const emptyDatabase = async () => {
     await reset();
@@ -417,6 +489,8 @@ describe("a backup", () => {
     await setDay("2027-02-04", "added");
     await setDay("2027-02-08", "skipped");
     await setDay("2027-02-12", "day-off");
+    await send("PUT", "/api/habits/stretching/2027-02-08");
+    await send("PUT", "/api/habits/reading/2027-02-08");
     const { body: file } = await send("GET", "/api/backup");
     expect(file).toEqual(backup);
     await send("PUT", "/api/backup/downloaded");
@@ -439,6 +513,8 @@ describe("a backup", () => {
       )
       .all<{ name: string }>();
     expect(results.map(({ name }) => name)).toEqual([
+      "habit_days.date",
+      "habit_days.habit",
       "office_days.date",
       "office_days.entry",
       "settings.id",
@@ -450,13 +526,20 @@ describe("a backup", () => {
     ]);
   });
 
+  test("from before there were habits still restores", async () => {
+    const { habitDays: _, ...file } = { ...backup, version: 1 };
+    expect((await restore(file)).status).toBe(200);
+    expect((await send("GET", "/api/backup")).body).toEqual({ ...backup, habitDays: [] });
+  });
+
   test("works for many years of days", async () => {
     const days = Array.from({ length: 5000 }, (_, index) => ({
       date: new Date(Date.UTC(2013, 0, 1 + index)).toISOString().slice(0, 10),
       entry: "confirmed",
     }));
-    expect((await restore({ ...backup, days })).status).toBe(200);
-    expect((await send("GET", "/api/backup")).body.days).toEqual(days);
+    const habitDays = days.flatMap(({ date }) => ["reading", "stretching"].map((habit) => ({ date, habit })));
+    expect((await restore({ ...backup, days, habitDays })).status).toBe(200);
+    expect((await send("GET", "/api/backup")).body).toMatchObject({ days, habitDays });
   });
 
   test("keeps a day that was planned before the start date was moved", async () => {
@@ -469,6 +552,7 @@ describe("a backup", () => {
     beforeEach(async () => {
       await setUp();
       await setDay("2027-02-03", "confirmed");
+      await send("PUT", "/api/habits/reading/2027-02-03");
     });
     const replace = (body: unknown) => send("PUT", "/api/backup?replace=true", body);
 
@@ -477,8 +561,8 @@ describe("a backup", () => {
       expect(await send("POST", "/api/backup/compare", { ...backup, downloadedOn: "2027-02-09", startDate: "2027-01-04" })).toEqual({
         status: 200,
         body: {
-          file: { downloadedOn: "2027-02-09", startDate: "2027-01-04", days: 4 },
-          now: { downloadedOn: "2027-02-10", startDate: "2027-02-01", days: 1 },
+          file: { downloadedOn: "2027-02-09", startDate: "2027-01-04", days: 4, habitDays: 2 },
+          now: { downloadedOn: "2027-02-10", startDate: "2027-02-01", days: 1, habitDays: 1 },
         },
       });
       expect(await send("POST", "/api/backup/compare", { ...backup, plans: [] })).toMatchObject({ status: 400 });
@@ -518,14 +602,14 @@ describe("a backup", () => {
     await db.prepare("INSERT INTO office_days (date, entry) VALUES ('2027-02-12', 'skipped')").run();
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     expect((await restore(backup)).status).toBe(500);
-    expect(await everything()).toEqual([[], [], [{ date: "2027-02-12", entry: "skipped" }]]);
+    expect(await everything()).toEqual([[], [], [{ date: "2027-02-12", entry: "skipped" }], []]);
   });
 
   const plan = { from: "2027-02-01", weeklyPlan: [1], targetDays: [2] };
   test.each([
     ["another app's file", { hello: "there" }, "isn't a file downloaded from OnPace"],
     ["something that isn't JSON", "hello", "isn't a file downloaded from OnPace"],
-    ["a newer version", { ...backup, version: 2 }, "newer version"],
+    ["a newer version", { ...backup, version: 3 }, "newer version"],
     ["no version", { ...backup, version: undefined }, "version is missing"],
     ["an impossible start date", { ...backup, startDate: "2027-02-30" }, "start date"],
     ["a download date in the future", { ...backup, downloadedOn: "2027-02-11" }, "download date"],
@@ -539,9 +623,14 @@ describe("a backup", () => {
     ["a day confirmed too early", { ...backup, days: [{ date: "2027-02-11", entry: "confirmed" }] }, "hasn't happened"],
     ["a weekend day off", { ...backup, days: [{ date: "2027-02-06", entry: "day-off" }] }, "Only weekdays"],
     ["a day twice", { ...backup, days: [backup.days[0], backup.days[0]] }, "same day twice"],
+    ["no list of habits", { ...backup, habitDays: undefined }, "list of habits is missing"],
+    ["a habit on an impossible day", { ...backup, habitDays: [{ date: "2027-02-30", habit: "reading" }] }, "real date"],
+    ["an unknown habit", { ...backup, habitDays: [{ date: "2027-02-01", habit: "juggling" }] }, "unknown habit"],
+    ["a habit logged too early", { ...backup, habitDays: [{ date: "2027-02-11", habit: "reading" }] }, "hasn't happened"],
+    ["a habit twice on one day", { ...backup, habitDays: [backup.habitDays[0], backup.habitDays[0]] }, "same habit twice"],
   ])("refuses %s", async (_, body, message) => {
     expect(await restore(body)).toMatchObject({ status: 400, body: { error: expect.stringContaining(message) } });
-    expect(await everything()).toEqual([[], [], []]);
+    expect(await everything()).toEqual([[], [], [], []]);
   });
 
   test("is asked for a month after the last one, and changing the settings doesn't forget it", async () => {
@@ -574,6 +663,8 @@ test("the migrations keep the plan and target already in use, from the start dat
 describe("the database itself refuses", () => {
   const addDay = (date: string | null, entry: string | null) =>
     db.prepare("INSERT INTO office_days (date, entry) VALUES (?, ?)").bind(date, entry).run();
+  const addHabit = (date: string | null, habit: string | null) =>
+    db.prepare("INSERT INTO habit_days (date, habit) VALUES (?, ?)").bind(date, habit).run();
   const addSettings = (id: number, start: string) =>
     db.prepare("INSERT INTO settings (id, start_date) VALUES (?, ?)").bind(id, start).run();
   const addPlan = (from: string, weekdays: string, target = "234") =>
@@ -589,6 +680,7 @@ describe("the database itself refuses", () => {
 
   test.each(["2027-02-30", "2027-2-1", "tomorrow", "now", "", "2027-02-10T12:00", null])("the date %s", async (date) => {
     await expect(addDay(date, "confirmed")).rejects.toThrow();
+    await expect(addHabit(date, "reading")).rejects.toThrow();
     if (date === null) return;
     await expect(addSettings(1, date)).rejects.toThrow();
     await expect(addPlan(date, "135")).rejects.toThrow();
@@ -596,6 +688,16 @@ describe("the database itself refuses", () => {
 
   test.each(["planned", "", null])("the entry %s", async (entry) => {
     await expect(addDay("2027-02-10", entry)).rejects.toThrow();
+  });
+
+  test.each(["juggling", "", null])("the habit %s", async (habit) => {
+    await expect(addHabit("2027-02-10", habit)).rejects.toThrow();
+  });
+
+  test("one habit twice on one day", async () => {
+    await addHabit("2027-02-10", "reading");
+    await addHabit("2027-02-10", "stretching");
+    await expect(addHabit("2027-02-10", "reading")).rejects.toThrow("UNIQUE");
   });
 
   test.each(["06", "7", "1,3", "Mon"])("the plan %s", async (plan) => {

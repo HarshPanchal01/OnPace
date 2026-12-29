@@ -8,6 +8,7 @@ import {
 } from "../rules/backup.ts";
 import { whyRangeRefused, whyRefused } from "../rules/changes.ts";
 import { daysBetween, isDay, isMonth, todayInToronto, type Day, type Month } from "../rules/dates.ts";
+import { firstRecentDay, HABITS, summarizeHabits, whyHabitRefused, type HabitsView } from "../rules/habits.ts";
 import {
   describeDays,
   headline,
@@ -18,17 +19,21 @@ import {
 } from "../rules/month.ts";
 import { changePlan, planOn, upcomingPlans, type SettingsView } from "../rules/plans.ts";
 import { nextStep, rewardsSoFar } from "../rules/progress.ts";
-import { checkBackup, checkChanges, checkEntry, checkSettings } from "./input.ts";
+import { checkBackup, checkChanges, checkEntry, checkSettings, findHabit } from "./input.ts";
 import { logRequests } from "./log.ts";
 import { requireLogin } from "./login.ts";
 import {
   deleteEntry,
+  deleteHabitDay,
   readAllEntries,
+  readAllHabitDays,
   readEntries,
+  readHabitDays,
   readSettings,
   restoreBackup,
   saveChanges,
   saveEntry,
+  saveHabitDay,
   saveLastDownload,
   saveSettings,
   type Settings,
@@ -107,6 +112,27 @@ app.delete("/api/days/:date", async (c) => {
   if (!settings) return notSetUp(c);
   await deleteEntry(c.env.DB, date);
   return sendMonth(c, date.slice(0, 7), settings);
+});
+
+/** The habits are the same whichever month is on screen, so they have their own address. */
+app.get("/api/habits", async (c) => {
+  if (!(await readSettings(c.env.DB))) return notSetUp(c);
+  return sendHabits(c);
+});
+
+// Both changes are safe to repeat, and both answer with what is stored now.
+app.on(["PUT", "DELETE"], "/api/habits/:habit/:date", async (c) => {
+  const habit = findHabit(c.req.param("habit"));
+  if (!habit) return c.json({ error: `The habit must be one of: ${HABITS.join(", ")}` }, 400);
+  const date = c.req.param("date");
+  if (!isDay(date)) return c.json({ error: NOT_A_DATE }, 400);
+  const refusal = whyHabitRefused(date, todayInToronto(new Date()));
+  if (refusal) return c.json({ error: refusal }, 400);
+  // A backup is only possible once the settings exist, so nothing else is stored before them.
+  if (!(await readSettings(c.env.DB))) return notSetUp(c);
+
+  await (c.req.method === "PUT" ? saveHabitDay : deleteHabitDay)(c.env.DB, { date, habit });
+  return sendHabits(c);
 });
 
 app.get("/api/settings", async (c) => {
@@ -220,8 +246,13 @@ async function sendMonth(c: Context<App>, month: Month, settings: Settings) {
   });
 }
 
+async function sendHabits(c: Context<App>) {
+  const today = todayInToronto(new Date());
+  return c.json<HabitsView>(summarizeHabits(await readHabitDays(c.env.DB, firstRecentDay(today)), today));
+}
+
 async function makeBackup(db: D1Database, { startDate, plans }: Settings): Promise<Backup> {
-  const entries = await readAllEntries(db);
+  const [entries, habitDays] = await Promise.all([readAllEntries(db), readAllHabitDays(db)]);
   return {
     app: "onpace",
     version: BACKUP_VERSION,
@@ -229,6 +260,7 @@ async function makeBackup(db: D1Database, { startDate, plans }: Settings): Promi
     startDate,
     plans,
     days: Array.from(entries, ([date, entry]) => ({ date, entry })),
+    habitDays,
   };
 }
 

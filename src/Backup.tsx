@@ -125,7 +125,7 @@ export function RestoreForm({ onRestored }: { onRestored: () => Promise<void> })
       <FileField
         id="backup-file"
         label="Or restore a backup"
-        help="Choose a file that was downloaded from OnPace. It brings back every day, plan and setting."
+        help="Choose a file that was downloaded from OnPace. It brings back every day, habit, plan and setting."
         onChoose={(chosen) => {
           setFile(chosen);
           setProblem(undefined);
@@ -202,8 +202,8 @@ export function ReplaceData({ onChanged, onClose }: { onChanged: () => Promise<v
           {savedAs ? (
             <>
               <p role="status">
-                Check that {savedAs} is in your downloads. It's your way back, because the next step replaces every day, plan
-                and setting.
+                Check that {savedAs} is in your downloads. It's your way back, because the next step replaces every day,
+                habit, plan and setting.
               </p>
               <Button
                 variant="destructive"
@@ -242,6 +242,8 @@ function Summary({ title, summary, children }: { title: string; summary: BackupS
       <dt className="font-medium">{title}</dt>
       <dd className="text-sm text-muted-foreground">
         {countDays(summary.days)} saved
+        <br />
+        {summary.habitDays} {summary.habitDays === 1 ? "habit tap" : "habit taps"}
         <br />
         Tracking since {shortDate(summary.startDate)}
         {children}

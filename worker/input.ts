@@ -1,6 +1,7 @@
 import { BACKUP_VERSION, type Backup } from "../rules/backup.ts";
 import { MAX_DAYS_AT_ONCE, whyRefused, type DayChange } from "../rules/changes.ts";
 import { isDay, type Day } from "../rules/dates.ts";
+import { HABITS, whyHabitRefused, type Habit, type HabitDay } from "../rules/habits.ts";
 import { ENTRIES, type Entry } from "../rules/month.ts";
 import type { PlanPeriod, PlanWeekday, SettingsChange } from "../rules/plans.ts";
 
@@ -12,6 +13,8 @@ export function checkEntry(body: unknown): Checked<Entry> {
   if (!entry) return { ok: false, error: `Send an entry that is one of: ${ENTRIES.join(", ")}` };
   return { ok: true, value: entry };
 }
+
+export const findHabit = (name: unknown): Habit | undefined => HABITS.find((known) => known === name);
 
 export function checkChanges(body: unknown): Checked<DayChange[]> {
   const list = field(body, "changes");
@@ -66,7 +69,7 @@ export function checkBackup(body: unknown, today: Day): Checked<Backup> {
   if (typeof version === "number" && version > BACKUP_VERSION) {
     return { ok: false, error: "This file comes from a newer version of OnPace. Update this copy first" };
   }
-  if (version !== BACKUP_VERSION) return damaged("its version is missing");
+  if (version !== 1 && version !== BACKUP_VERSION) return damaged("its version is missing");
 
   const startDate = field(body, "startDate");
   if (typeof startDate !== "string" || !isDay(startDate)) return damaged("its start date isn't a real date");
@@ -103,12 +106,30 @@ export function checkBackup(body: unknown, today: Day): Checked<Backup> {
   }
   if (hasRepeats(days.map(({ date }) => date))) return damaged("it has the same day twice");
 
-  return { ok: true, value: { app: "onpace", version, downloadedOn, startDate, plans, days } };
+  // Version 1 is from before there were habits.
+  const habitList = version === 1 ? [] : field(body, "habitDays");
+  if (!Array.isArray(habitList)) return damaged("its list of habits is missing");
+  const habitDays: HabitDay[] = [];
+  for (const item of habitList) {
+    const date = field(item, "date");
+    if (typeof date !== "string" || !isDay(date)) return damaged("a habit's day isn't a real date");
+    const habit = findHabit(field(item, "habit"));
+    if (!habit) return damaged(`${date} has an unknown habit`);
+    const refusal = whyHabitRefused(date, today);
+    if (refusal) return { ok: false, error: `${date}: ${refusal}` };
+    habitDays.push({ date, habit });
+  }
+  if (hasRepeats(habitDays.map(({ date, habit }) => `${date} ${habit}`))) return damaged("it has the same habit twice on one day");
+
+  return {
+    ok: true,
+    value: { app: "onpace", version: BACKUP_VERSION, downloadedOn, startDate, plans, days, habitDays },
+  };
 }
 
 const damaged = (why: string) => ({ ok: false as const, error: `This file can't be restored, because ${why}` });
 
-const hasRepeats = (days: Day[]) => new Set(days).size < days.length;
+const hasRepeats = (values: string[]) => new Set(values).size < values.length;
 
 /** The weekdays in order and without repeats, or undefined if it isn't a list of them. */
 function checkWeekdays(value: unknown): PlanWeekday[] | undefined {

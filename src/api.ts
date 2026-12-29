@@ -1,6 +1,7 @@
 import type { Backup, BackupComparison } from "../rules/backup.ts";
 import type { DayChange } from "../rules/changes.ts";
 import type { Day, Month } from "../rules/dates.ts";
+import type { HabitDay, HabitsView } from "../rules/habits.ts";
 import type { Entry, MonthDay, MonthView } from "../rules/month.ts";
 import type { SettingsChange, SettingsView } from "../rules/plans.ts";
 
@@ -41,6 +42,15 @@ export async function loadDays(from: Day, to: Day, signal?: AbortSignal): Promis
 /** Saves changes to several days together, or none of them. */
 export function changeDays(changes: DayChange[]): Promise<unknown> {
   return send("PUT", "/api/days", { changes });
+}
+
+export function loadHabits(signal?: AbortSignal): Promise<HabitsView> {
+  return send("GET", "/api/habits", undefined, signal);
+}
+
+/** Logs a habit for a day, or undoes it. Answers with what is stored now. */
+export function changeHabit({ habit, date }: HabitDay, done: boolean): Promise<HabitsView> {
+  return send(done ? "PUT" : "DELETE", `/api/habits/${habit}/${date}`);
 }
 
 export function loadSettings(signal?: AbortSignal): Promise<SettingsView> {

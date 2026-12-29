@@ -1,4 +1,5 @@
 import type { Day, Month } from "../rules/dates.ts";
+import type { Habit } from "../rules/habits.ts";
 import type { DayState, Entry, MonthDay } from "../rules/month.ts";
 import type { NextStep } from "../rules/progress.ts";
 
@@ -49,6 +50,12 @@ export const STATE_NAMES: Record<DayState, string> = {
   skipped: "Not going",
   "day-off": "Day off",
   none: "Not planned",
+};
+
+/** What a habit is called, and what its button says. */
+export const HABIT_NAMES: Record<Habit, { name: string; done: string }> = {
+  stretching: { name: "Stretching", done: "Stretched" },
+  reading: { name: "Reading", done: "Read" },
 };
 
 /** The state of a day in words, with the holiday's name if it has one. */
