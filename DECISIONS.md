@@ -909,6 +909,8 @@ Each entry records what was decided, what else was considered, and what was give
 
 **Why:** the address bar only slides when the whole page scrolls. If it never slides, the bar has nothing to follow.
 
+**Corrected the same day:** the first version could still be pushed up on the owner's phone. Hidden text for screen readers sat outside the scrolling part and made the page taller than the window, so the whole page scrolled too. That text now stays inside. The bar and the panels also left space for the phone's own buttons, but the browser already does that, so the space was there twice and is gone.
+
 **Trade-off:** the address bar no longer hides, so long screens such as the settings show a little less at once.
 
 **In one sentence:** if nothing around the bar moves, the bar can't either.

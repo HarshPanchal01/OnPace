@@ -112,7 +112,7 @@ export function PanelFooter({ children }: { children: ReactNode }) {
     return <footer className="flex shrink-0 flex-col gap-2 p-4 pt-0">{children}</footer>;
   }
   return (
-    <DrawerFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <DrawerFooter className="pb-2">
       {children}
       <DrawerClose render={<Button variant="ghost" className="h-12 text-base" />}>Close</DrawerClose>
     </DrawerFooter>

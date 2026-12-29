@@ -189,7 +189,8 @@ export function App() {
     // The mark makes room for the menu button beside the title of each screen.
     <div className="relative flex h-dvh flex-col lg:h-auto lg:min-h-dvh lg:flex-row" data-bar-hidden={barHidden ? "" : undefined}>
       <ScreenBar screen={screen} unsaved={draft !== undefined} hidden={barHidden} onHide={hideBar} onGo={goTo} />
-      <div ref={part} className="flex min-h-0 min-w-0 flex-1 scroll-py-4 flex-col overflow-y-auto lg:overflow-visible">
+      {/* `relative` keeps the text for screen readers inside this part. Without it, that text makes the whole page scroll. */}
+      <div ref={part} className="relative flex min-h-0 min-w-0 flex-1 scroll-py-4 flex-col overflow-y-auto lg:overflow-visible">
         {screen === "month" && (
           // Wide screens get two columns: the calendar on the right, and everything else on the left. The second
           // row takes the spare height, so a tall calendar doesn't push the parts on the left away from each other.

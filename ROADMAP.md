@@ -256,7 +256,7 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Done when:** every screen is one tap from any other on both devices, and the back button works as before.
 
-**Found on a real phone:** the bar moved while scrolling, and a screen could open partway down. Neither happens in Firefox on the PC, because its address bar doesn't slide. Both were fixed on an emulated phone with Firefox's engine (decision 59).
+**Found on a real phone:** the bar moved while scrolling, and a screen could open partway down. Neither happens in Firefox on the PC, because its address bar doesn't slide. The first fix, tried on an emulated phone, still let the bar be pushed up on the Weight screen, and left too much space under the bar and the panels. Both are corrected (decision 59), and the owner's phone still has to confirm it.
 
 ### 14. Gym sessions from Hevy
 

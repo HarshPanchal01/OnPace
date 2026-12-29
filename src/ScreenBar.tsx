@@ -41,12 +41,12 @@ export function ScreenBar({ screen, unsaved, hidden, onHide, onGo }: Props) {
         <MenuIcon open={!hidden} />
         {hidden && unsaved && <UnsavedDot className="top-1 right-1" />}
       </Button>
-      {/* The space at the bottom is for the phone's own bar. */}
+      {/* Needs no space for the phone's own buttons, because the browser already keeps the page above them. */}
       <nav
         id="screen-bar"
         aria-label="Screens"
         className={cn(
-          "order-last shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:sticky lg:top-0 lg:z-10 lg:order-none lg:h-dvh lg:w-18 lg:border-t-0 lg:border-r lg:pb-0",
+          "order-last shrink-0 border-t bg-background lg:sticky lg:top-0 lg:z-10 lg:order-none lg:h-dvh lg:w-18 lg:border-t-0 lg:border-r",
           // It slides off the left edge, and the page widens with it. Once it's out, the Tab key skips it.
           "lg:transition-[margin,visibility] lg:duration-250 lg:ease-in-out",
           hidden && "lg:invisible lg:-ml-18",
