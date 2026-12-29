@@ -1,6 +1,6 @@
 # OnPace
 
-OnPace is a private web app for one person that answers "am I on pace this month?" Version 1 tracks office days against a monthly target. Stretching and reading are logged with a daily tap. Weight and gym sessions come later. Anyone else who wants it runs their own copy, so there are no user accounts inside the app.
+OnPace is a private web app for one person that answers "am I on pace this month?" Version 1 tracks office days against a monthly target. Stretching, reading and the gym are logged with a tap, and weight has its own page. Anyone else who wants it runs their own copy, so there are no user accounts inside the app.
 
 Claude writes most of the code. The owner makes the decisions and should be able to explain how the system works and why it was built this way.
 

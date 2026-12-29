@@ -32,7 +32,7 @@ Open a new chat in this folder and paste:
 - [x] 12. Stretching and reading
 - [x] 13. Weight trend
 - [x] 13b. A bar to move between screens
-- [ ] 14. Gym sessions from Hevy
+- [x] 14. The gym
 - [ ] 15. Is my routine working?
 - [ ] 16. Reminders, if still wanted
 
@@ -258,19 +258,23 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Found on a real phone:** the bar moved while scrolling, and a screen could open partway down. Neither happens in Firefox on the PC, because its address bar doesn't slide. The first fix, tried on an emulated phone, still let the bar be pushed up on the Weight screen, and left too much space under the bar and the panels. Both are corrected (decision 59), and the owner's phone still has to confirm it.
 
-### 14. Gym sessions from Hevy
+### 14. The gym
 
-**Build:** a page to upload Hevy's CSV export, and sessions per week compared with the plan.
+**Build:** a "Gym" button beside stretching and reading, with a weekly goal, a mark in the calendar and a part in the full day.
 
-**Learn:** handling a file you don't control, and making an import safe to repeat.
+**Learn:** changing a rule inside a live database without losing what's stored, and when an import isn't worth it.
 
-**Known about the file:** one row for each set, so a session is many rows with the same `start_time`. Times look like `5 Jan 2027, 18:30`. The columns are `title`, `start_time`, `end_time`, `description`, `exercise_title`, `superset_id`, `exercise_notes`, `set_index`, `set_type`, `weight_lbs`, `reps`, `distance_miles`, `duration_seconds` and `rpe`. The units are in the names, so they probably change with Hevy's settings. `weight_lbs` is the weight lifted, not body weight. Check in the file itself whether commas or tabs separate the columns.
+**Decided:** the gym is a third habit logged with a tap (decision 61). It was first built as an import of Hevy's CSV file with its own screen, and that was dropped after trying it. A full day needs each habit only until its goal for the week is met (decision 62). The gym is a purple line on a phone and a dumbbell on a PC (decision 63).
 
-**Done when:** uploading the same file twice changes nothing the second time.
+**Watch for:** the work is on the `gym-sessions` branch (decision 60). Merging it into `main` runs migration 8 on the live database, which builds the two habit tables again. Download a backup first.
+
+**Done when:** the gym can be logged from the first screen in one tap, and everything logged before the migration is still there after it.
+
+**Not tested on a real phone:** the page was checked in Firefox on the PC, at the size of a phone.
 
 ### 15. Is my routine working?
 
-**Build:** weight trend and gym consistency on one page.
+**Build:** weight trend and gym days on one page.
 
 **Learn:** why two things moving together doesn't prove that one caused the other.
 

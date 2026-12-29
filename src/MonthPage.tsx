@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { addMonths, todayInToronto, type Day, type Month } from "../rules/dates.ts";
-import type { HabitsView } from "../rules/habits.ts";
+import { habitsMetCheck, type HabitsView } from "../rules/habits.ts";
 import { describeOpenDays, describeResult, percentDone, type Entry, type MonthView } from "../rules/month.ts";
 import type { ApiError } from "./api.ts";
 import { Calendar, Tally } from "./Calendar.tsx";
@@ -37,6 +37,8 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
   // The answer to a change belongs to the month on screen, so stay on it until the answer arrives.
   const saving = change?.status === "saving";
   const thisMonth = (view?.today ?? todayInToronto(new Date())).slice(0, 7);
+
+  const habitsMet = useMemo(() => (habitsView ? habitsMetCheck(habitsView) : () => false), [habitsView]);
 
   // Moving one month either way with the arrow keys.
   useEffect(() => {
@@ -92,17 +94,18 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
         {rewards}
         {habits}
         {catchUp}
-        <Tally month={month} days={view?.days} habits={habitsView} />
+        <Tally month={month} days={view?.days} habits={habitsView} habitsMet={habitsMet} />
       </div>
       <Calendar
         month={month}
         view={view}
         habits={habitsView}
+        habitsMet={habitsMet}
         openDay={openDay}
         savingDay={saving ? change.date : undefined}
         onOpenDay={onOpenDay}
       />
-      <DayPanel view={view} habits={habitsView} openDay={openDay} change={change} onClose={() => onOpenDay(undefined)} onChoose={onChoose} />
+      <DayPanel view={view} habits={habitsView} habitsMet={habitsMet} openDay={openDay} change={change} onClose={() => onOpenDay(undefined)} onChoose={onChoose} />
     </>
   );
 }

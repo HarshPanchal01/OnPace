@@ -4,13 +4,13 @@ A small private web app that answers one question: **am I on pace this month?**
 
 You choose which weekdays set your monthly office target and which days you usually go in. OnPace fills in the plan, you confirm each day, and it tells you early if you're going to fall short. It also says what to do next, and keeps a streak of the months that met their target.
 
-It also logs two habits, stretching and reading, with one tap each. Give them a weekly goal and it keeps a streak of the weeks that met it. The calendar marks each with a thin line, and a day with everything done turns to jade.
+It also logs three habits, stretching, reading and the gym, with one tap each. Give them a weekly goal and it keeps a streak of the weeks that met it. The calendar marks what you did, and a day that did everything your goals still needed turns to jade.
 
 Weight has its own page, with a chart that shows the trend behind the daily ups and downs.
 
 | The month | One day | Weight |
 |---|---|---|
-| <img src="docs/month.png" width="300" alt="A month calendar with the headline: 12 done, 2 planned, target 14, on pace. Below it are a 5-month streak, 50 office days, and buttons for stretching and reading"> | <img src="docs/day.png" width="300" alt="A panel with the choices for one planned day"> | <img src="docs/weight.png" width="300" alt="The weight page: the trend in large text, a form for one weight, and a chart with a dot for each weight and a line for the trend"> |
+| <img src="docs/month.png" width="300" alt="A month calendar with the headline: 12 done, 2 planned, target 14, on pace. Below it are a 5-month streak, 50 office days, and buttons for stretching, reading and the gym"> | <img src="docs/day.png" width="300" alt="A panel with the choices for one planned day"> | <img src="docs/weight.png" width="300" alt="The weight page: the trend in large text, a form for one weight, and a chart with a dot for each weight and a line for the trend"> |
 
 On a PC, the calendar sits beside the headline, the bar moves to the left, and a day's choices open next to it:
 

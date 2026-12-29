@@ -2,8 +2,8 @@ import { addDays, daysBetween, mondayOf, type Day } from "./dates.ts";
 import type { DayState } from "./month.ts";
 import { lastReached } from "./progress.ts";
 
-/** The daily habits. Adding one also needs a migration, because the database checks the name. */
-export const HABITS = ["stretching", "reading"] as const;
+/** What is logged with one tap a day. Adding one also needs a migration, because the database checks the name. */
+export const HABITS = ["stretching", "reading", "gym"] as const;
 export type Habit = (typeof HABITS)[number];
 
 /** A day a habit was done. There's nothing stored for a day it wasn't. */
@@ -29,7 +29,12 @@ export type HabitSummary = {
 };
 
 /** What the API sends to the page about the habits. */
-export type HabitsView = { today: Day; habits: HabitSummary[] };
+export type HabitsView = {
+  today: Day;
+  habits: HabitSummary[];
+  /** Every goal there has been, oldest first, because a full day depends on the ones in use that week. */
+  goals: HabitGoal[];
+};
 
 const WEEKS_SHOWN = 5;
 
@@ -43,14 +48,16 @@ export function recentDays(today: Day): Day[] {
 export function summarizeHabits(done: readonly HabitDay[], goals: readonly HabitGoal[], today: Day): HabitsView {
   const weekAgo = addDays(today, -6);
   const monday = mondayOf(today);
+  const oldestFirst = [...goals].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
   return {
     today,
+    goals: oldestFirst,
     habits: HABITS.map((habit) => {
       const days = done
         .filter((day) => day.habit === habit && day.date <= today)
         .map(({ date }) => date)
         .sort();
-      const own = goals.filter((goal) => goal.habit === habit).sort((a, b) => (a.from < b.from ? -1 : 1));
+      const own = oldestFirst.filter((goal) => goal.habit === habit);
       const goal = goalOn(own, monday)?.days;
       const milestone = lastReached(days.length, [10, 25], 50);
       return {
@@ -95,13 +102,34 @@ function weekStreak(days: readonly Day[], goals: readonly HabitGoal[], thisMonda
   return streak;
 }
 
+/** What a full day needs of a habit without a goal. Rest is part of going to the gym, so that one is never asked for daily. */
+const DAILY_WITHOUT_GOAL: Record<Habit, boolean> = { stretching: true, reading: true, gym: false };
+
 /**
- * Whether a day is worth celebrating: every habit was done, and the owner was in if they were due in.
- * A weekend or day off can be a full day too, so nothing here is a reason to go in more than planned.
+ * Prepares a check of whether a day did its part for every habit: it was done that day, or the days before it that week
+ * already met its goal. Only earlier days count, so what happens later never changes a day, and every Monday starts over.
+ * A day with nothing done never passes, even when every goal is met.
  */
-export function isFullDay(state: DayState, done: readonly Habit[]): boolean {
-  const officeIsFine = state === "confirmed" || state === "none" || state === "day-off";
-  return officeIsFine && HABITS.every((habit) => done.includes(habit));
+export function habitsMetCheck({ habits, goals }: Pick<HabitsView, "habits" | "goals">): (day: Day) => boolean {
+  const each = habits.map(({ habit, days }) => ({ habit, days: new Set(days), goals: goals.filter((goal) => goal.habit === habit) }));
+  return (day) => {
+    if (!each.some(({ days }) => days.has(day))) return false;
+    const monday = mondayOf(day);
+    const earlier = day === monday ? [] : daysBetween(monday, addDays(day, -1));
+    return each.every(({ habit, days, goals: own }) => {
+      if (days.has(day)) return true;
+      const goal = goalOn(own, monday)?.days;
+      return goal ? earlier.filter((date) => days.has(date)).length >= goal : !DAILY_WITHOUT_GOAL[habit];
+    });
+  };
+}
+
+/**
+ * Whether a day is worth celebrating: it did its part for the habits (see `habitsMetCheck`), and the owner was in if
+ * they were due in. A weekend or day off can be a full day too, so nothing here is a reason to go in more than planned.
+ */
+export function isFullDay(state: DayState, habitsMet: boolean): boolean {
+  return habitsMet && (state === "confirmed" || state === "none" || state === "day-off");
 }
 
 /** Why a habit can't be saved for a day, in words for the owner. Undefined if it can. */

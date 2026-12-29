@@ -1,4 +1,4 @@
-import { Check, CircleQuestionMark, Circle, LoaderCircle, Minus, TreePalm, type LucideIcon } from "lucide-react";
+import { Check, CircleQuestionMark, Circle, Dumbbell, LoaderCircle, Minus, TreePalm, type LucideIcon } from "lucide-react";
 import { cn } from "cn";
 import { memo, useMemo } from "react";
 import { daysInMonth, weekdayOf, type Day, type Month } from "../rules/dates.ts";
@@ -8,11 +8,11 @@ import { dayButtonId, dayName, describeDay, describeHabitsDone, HABIT_NAMES, sho
 
 /** Each state has its own icon as well as a colour, so it can be read without telling colours apart. */
 const LOOKS: Record<DayState, { cell: string; icon?: LucideIcon }> = {
-  confirmed: { cell: "habits-on-green bg-primary text-primary-foreground", icon: Check },
+  confirmed: { cell: "bg-primary text-primary-foreground", icon: Check },
   planned: { cell: "border-planned-border bg-planned text-planned-foreground", icon: Circle },
   "needs-answer": { cell: "border-ask-border bg-ask text-ask-foreground", icon: CircleQuestionMark },
   skipped: { cell: "bg-muted text-muted-foreground", icon: Minus },
-  "day-off": { cell: "habits-on-sunrise bg-(image:--day-off) bg-origin-border text-day-off-foreground", icon: TreePalm },
+  "day-off": { cell: "bg-(image:--day-off) bg-origin-border text-day-off-foreground", icon: TreePalm },
   none: { cell: "text-muted-foreground hover:bg-muted lg:border-border" },
 };
 
@@ -27,24 +27,33 @@ const FULL_DAY = {
 const FULL_DAY_NAMES = { office: "Full day in the office", other: "Full day elsewhere" };
 const fullDayKind = (state: DayState) => (state === "confirmed" ? "office" : "other");
 
-const HABIT_COLOURS: Record<Habit, string> = { stretching: "bg-stretching", reading: "bg-reading" };
+const HABIT_COLOURS: Record<Habit, string> = { stretching: "bg-stretching", reading: "bg-reading", gym: "bg-gym" };
 
 /** On a wide screen, the weeks share the height of the calendar, which is as tall as the window. */
 const CELL_HEIGHT = "h-12 lg:h-full";
 
+/**
+ * The colours are the same on every kind of day. On a phone, a hairline in the colour of the page keeps them clear on
+ * green. An ordinary PC screen can't draw half a pixel evenly, so a wide screen has none.
+ */
+const lineClass = (habit: Habit) => cn("h-1 rounded-full ring-[0.5px] ring-background lg:ring-0", HABIT_COLOURS[habit]);
+
 const IN_LEGEND: DayState[] = ["confirmed", "planned", "needs-answer", "skipped", "day-off"];
+const LEGEND_BY_COLUMN: DayState[] = ["confirmed", "needs-answer", "planned", "skipped", "day-off"];
 
 type Props = {
   month: Month;
   view: MonthView | undefined;
   /** Missing until they have been loaded. */
   habits: HabitsView | undefined;
+  /** Whether a day did its part for the habits. */
+  habitsMet: (day: Day) => boolean;
   openDay: Day | undefined;
   savingDay: Day | undefined;
   onOpenDay: (day: Day) => void;
 };
 
-export function Calendar({ month, view, habits, openDay, savingDay, onOpenDay }: Props) {
+export function Calendar({ month, view, habits, habitsMet, openDay, savingDay, onOpenDay }: Props) {
   const dates = daysInMonth(month);
   const doneOn = useMemo(() => habitsByDay(habits), [habits]);
   // Weeks start on Monday, so Monday moves the first day by 0 columns and Sunday by 6.
@@ -64,6 +73,7 @@ export function Calendar({ month, view, habits, openDay, savingDay, onOpenDay }:
               <DayButton
                 day={view.days[index]}
                 habits={doneOn.get(date)}
+                habitsMet={habitsMet(date)}
                 today={view.today}
                 open={date === openDay}
                 saving={date === savingDay}
@@ -84,18 +94,23 @@ export function Calendar({ month, view, habits, openDay, savingDay, onOpenDay }:
 function habitsByDay(view: HabitsView | undefined): Map<Day, readonly Habit[]> {
   const byDay = new Map<Day, readonly Habit[]>();
   for (const { habit, days } of view?.habits ?? []) {
-    for (const date of days) byDay.set(date, byDay.has(date) ? HABITS : ONLY[habit]);
+    for (const date of days) byDay.set(date, shared([...(byDay.get(date) ?? []), habit]));
   }
   return byDay;
 }
-const ONLY: Record<Habit, readonly Habit[]> = { stretching: ["stretching"], reading: ["reading"] };
+const lists = new Map<string, readonly Habit[]>();
+function shared(habits: readonly Habit[]): readonly Habit[] {
+  const key = habits.join();
+  if (!lists.has(key)) lists.set(key, habits);
+  return lists.get(key)!;
+}
 
-type DayButtonProps = { day: MonthDay; habits?: readonly Habit[]; today: Day; open: boolean; saving: boolean; onOpen: (day: Day) => void };
+type DayButtonProps = { day: MonthDay; habits?: readonly Habit[]; habitsMet: boolean; today: Day; open: boolean; saving: boolean; onOpen: (day: Day) => void };
 
 /** `memo` skips the days that haven't changed, so opening one doesn't draw the whole month again. */
-const DayButton = memo(function DayButton({ day, habits, today, open, saving, onOpen }: DayButtonProps) {
+const DayButton = memo(function DayButton({ day, habits, habitsMet, today, open, saving, onOpen }: DayButtonProps) {
   const { cell, icon } = LOOKS[day.state];
-  const full = habits !== undefined && isFullDay(day.state, habits);
+  const full = isFullDay(day.state, habitsMet);
   const Icon = saving ? LoaderCircle : (icon ?? (full ? Check : undefined));
   const isToday = day.date === today;
   return (
@@ -114,7 +129,8 @@ const DayButton = memo(function DayButton({ day, habits, today, open, saving, on
         open && "lg:ring-3 lg:ring-ring",
       )}
     >
-      {habits && !full && <HabitLine habits={habits} />}
+      {habits && <HabitLine habits={habits} />}
+      {habits?.includes("gym") && <Dumbbell aria-hidden="true" className="absolute top-3 right-2.5 hidden size-4.5 lg:block" />}
       {Number(day.date.slice(8))}
       <span className="h-4 lg:flex lg:h-auto lg:items-start lg:gap-1.5">
         {Icon && <Icon className={cn("size-4 shrink-0", saving && "animate-spin")} />}
@@ -126,25 +142,25 @@ const DayButton = memo(function DayButton({ day, habits, today, open, saving, on
   );
 });
 
-/** A thin line in the colour of the habit that was done, or half in each if both were. */
+/** A thin line, shared equally by the habits that were done. On a wide screen, the gym has a dumbbell instead. */
 function HabitLine({ habits }: { habits: readonly Habit[] }) {
   return (
     <span aria-hidden="true" className="absolute inset-x-2 bottom-1 flex gap-1 lg:inset-x-2.5 lg:bottom-1.5">
       {habits.map((habit) => (
-        <span key={habit} className={cn("h-1 flex-1 rounded-full", HABIT_COLOURS[habit])} />
+        <span key={habit} className={cn(lineClass(habit), "flex-1", habit === "gym" && "lg:hidden")} />
       ))}
     </span>
   );
 }
 
-/** In columns, so that the two rows line up. The longest name takes two of them. */
+/** In columns, so that the two rows line up. They're filled from top to bottom, which puts names of a similar length together. */
 function Legend() {
   return (
-    <ul className="grid grid-cols-[repeat(2,max-content)] gap-x-3 gap-y-2 text-xs text-muted-foreground min-[360px]:grid-cols-[repeat(4,max-content)] lg:hidden">
-      {IN_LEGEND.map((state) => {
+    <ul className="grid grid-flow-col grid-rows-4 justify-start gap-x-6 gap-y-2 text-xs text-muted-foreground min-[355px]:grid-rows-2 min-[355px]:justify-between min-[355px]:gap-x-1 lg:hidden">
+      {LEGEND_BY_COLUMN.map((state) => {
         const { cell, icon: Icon } = LOOKS[state];
         return (
-          <li key={state} className={cn("flex items-center gap-1.5", state === "needs-answer" && "min-[360px]:col-span-2")}>
+          <li key={state} className="flex items-center gap-1 min-[385px]:gap-1.5">
             <span className={cn("rounded border border-transparent p-0.5", cell)}>
               {Icon && <Icon className="size-3" />}
             </span>
@@ -153,8 +169,8 @@ function Legend() {
         );
       })}
       {HABITS.map((habit) => (
-        <li key={habit} className="flex items-center gap-1.5">
-          <span className={cn("h-1 w-4.5 rounded-full", HABIT_COLOURS[habit])} />
+        <li key={habit} className="flex items-center gap-1 min-[385px]:gap-1.5">
+          <span className={cn(lineClass(habit), "w-3 min-[385px]:w-4.5")} />
           {HABIT_NAMES[habit].done}
         </li>
       ))}
@@ -163,14 +179,13 @@ function Legend() {
 }
 
 /** On a wide screen, the legend also counts the days, and sits in the left column. */
-export function Tally({ month, days, habits }: { month: Month; days: MonthDay[] | undefined; habits: HabitsView | undefined }) {
-  const doneOn = useMemo(() => habitsByDay(habits), [habits]);
+export function Tally({ month, days, habits, habitsMet }: Pick<Props, "month" | "habits" | "habitsMet"> & { days: MonthDay[] | undefined }) {
   return (
     <ul aria-label="Days of each kind" className="hidden flex-col rounded-xl border px-4 py-2 lg:flex">
       {IN_LEGEND.map((state) => {
         const { cell, icon: Icon } = LOOKS[state];
         return (
-          <li key={state} className="flex items-center gap-3 py-1.5 text-sm">
+          <li key={state} className="flex items-center gap-3 py-1 text-sm">
             <span className={cn("rounded border border-transparent p-1", cell)}>{Icon && <Icon className="size-3.5" />}</span>
             {STATE_NAMES[state]}
             <span className="ml-auto font-medium tabular-nums">{days?.filter((day) => day.state === state).length}</span>
@@ -178,8 +193,8 @@ export function Tally({ month, days, habits }: { month: Month; days: MonthDay[] 
         );
       })}
       {habits?.habits.map(({ habit, days: done }) => (
-        <li key={habit} className="flex items-center gap-3 py-1.5 text-sm">
-          <span className={cn("my-2.5 h-1 w-6 rounded-full", HABIT_COLOURS[habit])} />
+        <li key={habit} className="flex items-center gap-3 py-1 text-sm">
+          {habit === "gym" ? <Dumbbell className="mx-1 size-4" /> : <span className={cn(lineClass(habit), "my-2.5 w-6")} />}
           {HABIT_NAMES[habit].done}
           <span className="ml-auto font-medium tabular-nums">
             {done.filter((date) => date.startsWith(`${month}-`)).length}
@@ -188,11 +203,11 @@ export function Tally({ month, days, habits }: { month: Month; days: MonthDay[] 
       ))}
       {habits &&
         (["office", "other"] as const).map((kind) => (
-          <li key={kind} className="flex items-center gap-3 py-1.5 text-sm">
+          <li key={kind} className="flex items-center gap-3 py-1 text-sm">
             <span className={cn("size-6 rounded border", FULL_DAY[kind])} />
             {FULL_DAY_NAMES[kind]}
             <span className="ml-auto font-medium tabular-nums">
-              {days?.filter(({ date, state }) => fullDayKind(state) === kind && isFullDay(state, doneOn.get(date) ?? [])).length}
+              {days?.filter(({ date, state }) => fullDayKind(state) === kind && isFullDay(state, habitsMet(date))).length}
             </span>
           </li>
         ))}

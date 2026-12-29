@@ -1,5 +1,5 @@
 import type { Day, Month } from "../rules/dates.ts";
-import type { Habit, HabitSummary } from "../rules/habits.ts";
+import type { Habit } from "../rules/habits.ts";
 import type { DayState, Entry, MonthDay } from "../rules/month.ts";
 import type { NextStep } from "../rules/progress.ts";
 
@@ -52,21 +52,18 @@ export const STATE_NAMES: Record<DayState, string> = {
   none: "Not planned",
 };
 
-/** What was done on a day, for example "Stretched and read". */
+/** What was done on a day, for example "Stretched, read and went to the gym". */
 export function describeHabitsDone(done: readonly Habit[]): string {
-  const words = done.map((habit) => HABIT_NAMES[habit].done.toLowerCase()).join(" and ");
+  const each = done.map((habit) => HABIT_NAMES[habit].did);
+  const words = [...(each.length > 1 ? [each.slice(0, -1).join(", ")] : []), ...each.slice(-1)].join(" and ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** How a habit is going, for example "3 of 5" days this week. Without a goal, it's "3 of 7 days". */
-export function describeHabit({ goal, thisWeek, lastSeven }: HabitSummary): string {
-  return goal ? `${thisWeek} of ${goal}` : `${lastSeven} of 7 days`;
-}
-
-/** What a habit is called, and what its button says. */
-export const HABIT_NAMES: Record<Habit, { name: string; done: string }> = {
-  stretching: { name: "Stretching", done: "Stretched" },
-  reading: { name: "Reading", done: "Read" },
+/** What a habit is called, what its button says, and what a sentence says once it's done. */
+export const HABIT_NAMES: Record<Habit, { name: string; done: string; did: string }> = {
+  stretching: { name: "Stretching", done: "Stretched", did: "stretched" },
+  reading: { name: "Reading", done: "Read", did: "read" },
+  gym: { name: "Gym", done: "Gym", did: "went to the gym" },
 };
 
 /** The state of a day in words, with the holiday's name if it has one. */

@@ -6,9 +6,10 @@ import type { Unit, Weight } from "./weight.ts";
 
 /**
  * Goes up when an older copy of OnPace could no longer restore the file without losing something.
- * Version 2 added the habits, version 3 their goals, and version 4 the weights. Older files still restore, without what they lack.
+ * Version 2 added the habits, version 3 their goals, version 4 the weights, and version 5 the gym as a habit.
+ * Older files still restore, without what they lack.
  */
-export const BACKUP_VERSION = 4;
+export const BACKUP_VERSION = 5;
 
 /** Everything OnPace stores, as one file. Totals aren't in it, because they're worked out again. */
 export type Backup = {

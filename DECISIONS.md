@@ -708,7 +708,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 47. The calendar shows habits as a thin line, and a full day in jade
 
-**Date:** 2026-12-29
+**Date:** 2026-12-29. The gym was added later, and the lines no longer change shade (see decision 63).
 
 **Decision:** a day keeps its office colour. A thin line at the bottom is blue for stretching and red for reading, or half each. A full day has a gold edge instead: jade if it was in the office, lavender jade if not. A day off is a sunrise orange. The habit buttons and "Recent weeks" fill with the same blue and red.
 
@@ -725,7 +725,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 48. A full day needs the office only if it was planned
 
-**Date:** 2026-12-29
+**Date:** 2026-12-29. The gym and the weekly goals now count too (see decision 62).
 
 **Decision:** both habits make a full day, as long as the owner was in if they were due in.
 
@@ -833,7 +833,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 55. No import of weights from Hevy
 
-**Date:** 2026-12-29
+**Date:** 2026-12-29. Gym sessions aren't imported either (see decision 61).
 
 **Decision:** leave out the import that was planned for the weight page. Weights are typed into OnPace.
 
@@ -847,7 +847,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 56. A bar moves between the screens
 
-**Date:** 2026-12-29. Changes how the page in decision 51 is opened.
+**Date:** 2026-12-29. Changes how the page in decision 51 is opened. The gym didn't become a fourth screen (see decision 61).
 
 **Decision:** a bar with Month, Weight and Settings is always in view, at the bottom on a phone and down the left side on a PC. It replaces the "Weight" and "Settings" buttons, and the back arrows on those pages.
 
@@ -914,3 +914,72 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** the address bar no longer hides, so long screens such as the settings show a little less at once.
 
 **In one sentence:** if nothing around the bar moves, the bar can't either.
+
+## 60. The gym is built early too, on a branch
+
+**Date:** 2026-12-29. A third exception to the rule in `ROADMAP.md` that a tracker waits until the one before it is in regular use.
+
+**Decision:** build it now on a branch called `gym-sessions`, as with weight (decision 50).
+
+**Also considered:** waiting until weight has been used for some weeks. It would show whether the app sticks before more is added.
+
+**Why:** the live app stays as it is until the branch is merged, so building early risks nothing there.
+
+**Trade-off:** four trackers are now young at the same time, so it's harder to tell which ones are worth keeping.
+
+**In one sentence:** building early is cheap when releasing is a separate step.
+
+## 61. The gym is a third habit, logged with a tap
+
+**Date:** 2026-12-29. Replaces the plan to import sessions from Hevy.
+
+**Decision:** "Gym" is a button beside "Stretched" and "Read", with the same weekly goal, streak, milestones and "Recent weeks". Migration 8 builds the two habit tables again, because the database checks the names (decision 43).
+
+**Also considered:**
+- *Importing Hevy's CSV file.* It was built first, with its own screen and table. It brought start times and past sessions, but nothing in OnPace used the times, and it needed an export and an upload every week.
+- *Both.* A tap for today and an import to fill in the rest, but then two sources can disagree about the same day.
+
+**Why:** the question is "did I go?", and a tap answers it on the day itself. Piece 15 only needs the days too. Hevy still has the details of every workout.
+
+**Trade-off:** a forgotten tap has to be corrected by hand. Sessions from before this aren't brought over, and "Recent weeks" only goes back five weeks.
+
+**Reconsider if:** a later piece needs what was lifted, or for how long.
+
+**In one sentence:** don't fetch details that no screen will use.
+
+## 62. A full day needs each habit only until its week's goal is met
+
+**Date:** 2026-12-29. Changes decision 48.
+
+**Decision:** a full day needs each habit done that day, unless the days before it that week had already met its goal. It still needs the office if it was planned, and at least one habit done. Without a goal, stretching and reading are needed every day, and the gym isn't needed.
+
+**Also considered:**
+- *Every habit every day.* Simple, but it makes a full day impossible on a day of rest.
+- *Goals for the gym only.* It was built first, but reading five days out of five would still have left the weekend short.
+- *Letting later days count too,* so that every day in a good week is full. It's fairer to a rest day early in the week, but Tuesday could turn gold because of Friday, and undoing one tap could take the gold off several days. The weekly streak already rewards a good week.
+
+**Why:** a goal belongs to the week, so once it's met, the rest of the week has nothing left to ask. Looking only at earlier days keeps a full day about that day.
+
+**Trade-off:** a rest day before the goal is met can't be a full day, even if the week turns out well. Correcting an earlier day can change later days in the same week. With low goals, one habit can be enough for a full day late in the week.
+
+**In one sentence:** ask for a habit until the week has had enough of it.
+
+## 63. One colour for each habit, on every kind of day
+
+**Date:** 2026-12-29. Changes decision 47.
+
+**Decision:** the gym's line is purple. All three lines have the same, slightly soft colour on every kind of day. On a phone, each has a hairline edge, half a pixel wide, in the colour of the page. On a PC, the gym is a dumbbell in the corner of the day instead. A full day shows its lines too, because it no longer means that every habit was done.
+
+**Also considered:**
+- *A dumbbell on the phone too.* The owner found it too cluttered there.
+- *Other colours.* Pink looked like the red of reading, and amber turned brown on a light page.
+- *Lighter lines on green days and darker ones on orange days,* as before. They stood out well, but the same habit had several colours.
+- *Stronger colours with no edge.* Blue and purple were hard to see on a green day.
+- *An edge twice as thick.* It was built first, but the owner didn't like the white outline.
+- *The hairline on a PC too.* An ordinary screen can't draw half a pixel, so it came out uneven.
+
+**Why:** a colour is only a label if it always looks the same. The hairline gives the contrast that the changing shades used to give.
+
+**Trade-off:** on a PC in light mode, blue is harder to see on a green day. A day's choices also name its habits. Three lines on a small day are short. Light and dark mode still each have their own shades.
+
+**In one sentence:** one habit, one colour.

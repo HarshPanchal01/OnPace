@@ -12,6 +12,8 @@ import { choiceName, dayButtonId, dayName, describeDay, describeHabitsDone } fro
 type Props = {
   view: MonthView | undefined;
   habits: HabitsView | undefined;
+  /** Whether a day did its part for the gym. */
+  habitsMet: (day: Day) => boolean;
   openDay: Day | undefined;
   change: Change | undefined;
   onClose: () => void;
@@ -19,7 +21,7 @@ type Props = {
 };
 
 /** The choices for one day. */
-export function DayPanel({ view, habits, openDay, change, onClose, onChoose }: Props) {
+export function DayPanel({ view, habits, habitsMet, openDay, change, onClose, onChoose }: Props) {
   // Keeps the last day in the panel while it closes.
   const [lastDay, setLastDay] = useState(openDay);
   if (openDay && openDay !== lastDay) setLastDay(openDay);
@@ -32,17 +34,17 @@ export function DayPanel({ view, habits, openDay, change, onClose, onChoose }: P
       onClose={onClose}
       beside={shownDay ? document.getElementById(dayButtonId(shownDay)) : null}
     >
-      {view && day && <Choices view={view} day={day} done={habitsOn(habits, day.date)} change={change} onChoose={onChoose} />}
+      {view && day && <Choices view={view} day={day} done={habitsOn(habits, day.date)} habitsMet={habitsMet(day.date)} change={change} onChoose={onChoose} />}
     </Panel>
   );
 }
 
-type ChoicesProps = Pick<Props, "change" | "onChoose"> & { view: MonthView; day: MonthDay; done: Habit[] };
+type ChoicesProps = Pick<Props, "change" | "onChoose"> & { view: MonthView; day: MonthDay; done: Habit[]; habitsMet: boolean };
 
 const habitsOn = (view: HabitsView | undefined, date: Day) =>
   (view?.habits ?? []).filter(({ days }) => days.includes(date)).map(({ habit }) => habit);
 
-function Choices({ view, day, done, change, onChoose }: ChoicesProps) {
+function Choices({ view, day, done, habitsMet, change, onChoose }: ChoicesProps) {
   const saving = change?.status === "saving" ? change : undefined;
   // If the day already says what was asked for, it was saved and only the answer got lost.
   const stored = day.entry ?? "clear";
@@ -66,7 +68,7 @@ function Choices({ view, day, done, change, onChoose }: ChoicesProps) {
       <PanelHeader title={dayName(day.date)} description={describeDay(day, view.today)}>
         {done.length > 0 && (
           <p className="text-muted-foreground">
-            {isFullDay(day.state, done) && "Full day: "}
+            {isFullDay(day.state, habitsMet) && "Full day: "}
             {describeHabitsDone(done)}
           </p>
         )}

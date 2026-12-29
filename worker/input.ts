@@ -89,7 +89,7 @@ export function checkBackup(body: unknown, today: Day): Checked<Backup> {
   if (typeof version === "number" && version > BACKUP_VERSION) {
     return { ok: false, error: "This file comes from a newer version of OnPace. Update this copy first" };
   }
-  if (version !== 1 && version !== 2 && version !== 3 && version !== BACKUP_VERSION) return damaged("its version is missing");
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== BACKUP_VERSION) return damaged("its version is missing");
 
   const startDate = field(body, "startDate");
   if (typeof startDate !== "string" || !isDay(startDate)) return damaged("its start date isn't a real date");

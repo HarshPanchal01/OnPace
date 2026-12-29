@@ -2,17 +2,18 @@ import { CalendarDays, Check, Circle, Flame, LoaderCircle, Medal } from "lucide-
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import type { Day } from "../rules/dates.ts";
-import { HABITS, recentDays, type Habit } from "../rules/habits.ts";
+import { HABITS, recentDays, type Habit, type HabitSummary } from "../rules/habits.ts";
 import { Panel, PanelFooter, PanelHeader } from "./Panel.tsx";
 import { FormProblem } from "./Problem.tsx";
 import { Badge } from "./Rewards.tsx";
-import { countDays, dayName, describeHabit, HABIT_NAMES } from "./text.ts";
+import { countDays, dayName, HABIT_NAMES } from "./text.ts";
 import { isSame, type Habits } from "./useHabits.ts";
 
 /** A habit that's done is filled with the colour of its line in the calendar. */
 const LOOKS: Record<Habit, { filled: string; flame: string }> = {
   stretching: { filled: "bg-stretching-solid text-white hover:bg-stretching-solid", flame: "text-stretching" },
   reading: { filled: "bg-reading-solid text-white hover:bg-reading-solid", flame: "text-reading" },
+  gym: { filled: "bg-gym-solid text-white hover:bg-gym-solid", flame: "text-gym" },
 };
 
 type Props = { habits: Habits; recentOpen: boolean; onRecent: (open: boolean) => void };
@@ -35,7 +36,7 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
               key={habit}
               variant={done ? "default" : "outline"}
               className={cn(
-                "h-12 min-w-0 flex-1 justify-start gap-1.5 px-2 text-left min-[380px]:px-3",
+                "h-12 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 px-1.5 leading-tight max-[349px]:text-xs min-[380px]:px-2",
                 done && [LOOKS[habit].filled, "hover:brightness-95 dark:hover:brightness-115"],
               )}
               aria-pressed={done}
@@ -46,23 +47,17 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
               disabled={!today}
               onClick={() => today && toggle(today)}
             >
-              {summary !== undefined && summary.streak > 0 && (
-                // Only says that there's a streak. How long it is, is in the recent weeks. The narrowest phones have no room.
-                <Flame aria-hidden="true" className={cn("hidden size-5 min-[350px]:block", !done && LOOKS[habit].flame)} />
-              )}
-              <span className="flex min-w-0 flex-col leading-tight">
-                <span className="flex items-center gap-1 min-[380px]:gap-1.5">
-                  {busy ? "Saving…" : HABIT_NAMES[habit].done}
-                  <Icon className={cn("size-4", busy && "animate-spin")} />
-                </span>
-                <span
-                  id={`${habit}-count`}
-                  className={cn("min-h-4 text-xs font-normal", !done && "text-muted-foreground")}
-                >
-                  {summary && describeHabit(summary)}
-                  {summary?.goal !== undefined && <span className="max-[379px]:sr-only"> this week</span>}
-                  {summary !== undefined && summary.streak > 0 && <span className="sr-only">, {summary.streak}-week streak</span>}
-                </span>
+              {busy ? "Saving…" : HABIT_NAMES[habit].done}
+              <span id={`${habit}-count`} className={cn("flex min-h-4 items-center gap-1 text-xs font-normal", !done && "text-muted-foreground")}>
+                <Icon className={cn("size-3.5", busy && "animate-spin")} />
+                {summary && <Count summary={summary} />}
+                {summary !== undefined && summary.streak > 0 && (
+                  <>
+                    {/* Only says that there's a streak. How long it is, is in the recent weeks. The narrowest phones have no room. */}
+                    <Flame aria-hidden="true" className={cn("hidden size-3.5 min-[350px]:block", !done && LOOKS[habit].flame)} />
+                    <span className="sr-only">, {summary.streak}-week streak</span>
+                  </>
+                )}
               </span>
             </Button>
           );
@@ -92,6 +87,23 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
         <PanelFooter>{saveProblem && <FormProblem problem={saveProblem} />}</PanelFooter>
       </Panel>
     </section>
+  );
+}
+
+/** How a habit is going: "3 of 5" days this week, or "3 of 7 days" without a goal. Three buttons in a row leave no room for more. */
+function Count({ summary: { goal, thisWeek, lastSeven } }: { summary: HabitSummary }) {
+  if (goal !== undefined) {
+    return (
+      <span>
+        {thisWeek} of {goal}
+        <span className="sr-only"> this week</span>
+      </span>
+    );
+  }
+  return (
+    <span className="whitespace-nowrap">
+      {lastSeven} of 7<span className="max-[389px]:sr-only"> days</span>
+    </span>
   );
 }
 
