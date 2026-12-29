@@ -6,9 +6,11 @@ You choose which weekdays set your monthly office target and which days you usua
 
 It also logs two habits, stretching and reading, with one tap each. Give them a weekly goal and it keeps a streak of the weeks that met it. The calendar marks each with a thin line, and a day with everything done turns to jade.
 
-| The month | One day |
-|---|---|
-| <img src="docs/month.png" width="300" alt="A month calendar with the headline: 12 done, 2 planned, target 14, on pace. Below it are a 5-month streak, 50 office days, and buttons for stretching and reading"> | <img src="docs/day.png" width="300" alt="A panel with the choices for one planned day"> |
+Weight has its own page, with a chart that shows the trend behind the daily ups and downs.
+
+| The month | One day | Weight |
+|---|---|---|
+| <img src="docs/month.png" width="300" alt="A month calendar with the headline: 12 done, 2 planned, target 14, on pace. Below it are a 5-month streak, 50 office days, and buttons for stretching and reading"> | <img src="docs/day.png" width="300" alt="A panel with the choices for one planned day"> | <img src="docs/weight.png" width="300" alt="The weight page: the trend in large text, a form for one weight, and a chart with a dot for each weight and a line for the trend"> |
 
 On a PC, the calendar sits beside the headline, and a day's choices open next to it:
 
@@ -34,7 +36,7 @@ flowchart LR
     push["Push to GitHub"] -- "test, update the database, deploy" --> worker
 ```
 
-- **Only facts are stored:** your answers, days off, habits, goals, plans and start date. Targets, totals and streaks are worked out each time.
+- **Only facts are stored:** your answers, days off, habits, goals, weights, plans and start date. Targets, totals, streaks and trends are worked out each time.
 - **The sign-in is checked twice.** Cloudflare Access stops strangers, and the API checks the signed token itself, so one wrong setting doesn't open your data.
 - **"Today" is the date in Toronto**, whatever time zone the server uses.
 

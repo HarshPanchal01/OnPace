@@ -65,6 +65,11 @@ export function daysBetween(first: Day, last: Day): Day[] {
   return days;
 }
 
+/** How many days the second day is after the first. */
+export function daysApart(first: Day, last: Day): number {
+  return (toUtc(last).getTime() - toUtc(first).getTime()) / 86_400_000;
+}
+
 /** Whether text from outside the app is a real date, written YYYY-MM-DD. */
 export function isDay(text: string): boolean {
   return parse(text) !== undefined;

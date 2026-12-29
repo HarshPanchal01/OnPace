@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addDays, addMonths, daysInMonth, isDay, isMonth, todayInToronto, weekdayOf } from "./dates.ts";
+import { addDays, addMonths, daysApart, daysInMonth, isDay, isMonth, todayInToronto, weekdayOf } from "./dates.ts";
 
 describe("today in Toronto", () => {
   test("a late winter evening is still today, though it's tomorrow in UTC", () => {
@@ -21,6 +21,13 @@ describe("calendar days", () => {
   test("months are counted across the end of a year", () => {
     expect(addMonths("2026-12", 1)).toBe("2027-01");
     expect(addMonths("2027-01", -1)).toBe("2026-12");
+  });
+
+  test("days apart are counted across a clock change and a leap day", () => {
+    expect(daysApart("2027-03-13", "2027-03-15")).toBe(2);
+    expect(daysApart("2028-02-28", "2028-03-01")).toBe(2);
+    expect(daysApart("2027-03-01", "2027-03-01")).toBe(0);
+    expect(daysApart("2027-03-02", "2027-03-01")).toBe(-1);
   });
 
   test("weekdays count from Sunday", () => {

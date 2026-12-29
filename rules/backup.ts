@@ -2,12 +2,13 @@ import { addDays, type Day } from "./dates.ts";
 import type { HabitDay, HabitGoal } from "./habits.ts";
 import type { Entry } from "./month.ts";
 import type { PlanPeriod } from "./plans.ts";
+import type { Unit, Weight } from "./weight.ts";
 
 /**
  * Goes up when an older copy of OnPace could no longer restore the file without losing something.
- * Version 2 added the habits, and version 3 their goals. Older files still restore, without what they lack.
+ * Version 2 added the habits, version 3 their goals, and version 4 the weights. Older files still restore, without what they lack.
  */
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
 
 /** Everything OnPace stores, as one file. Totals aren't in it, because they're worked out again. */
 export type Backup = {
@@ -19,16 +20,23 @@ export type Backup = {
   days: { date: Day; entry: Entry }[];
   habitDays: HabitDay[];
   habitGoals: HabitGoal[];
+  weights: Weight[];
+  /** Missing if it was never chosen. */
+  weightUnit?: Unit;
 };
 
 /** Enough about a file, or about what is stored now, for the owner to tell them apart. */
-export type BackupSummary = Pick<Backup, "downloadedOn" | "startDate"> & { days: number; habitDays: number };
+export type BackupSummary = Pick<Backup, "downloadedOn" | "startDate"> & {
+  days: number;
+  habitDays: number;
+  weights: number;
+};
 
 /** What replacing the stored data with a file would do. */
 export type BackupComparison = { file: BackupSummary; now: BackupSummary };
 
-export function summarizeBackup({ downloadedOn, startDate, days, habitDays }: Backup): BackupSummary {
-  return { downloadedOn, startDate, days: days.length, habitDays: habitDays.length };
+export function summarizeBackup({ downloadedOn, startDate, days, habitDays, weights }: Backup): BackupSummary {
+  return { downloadedOn, startDate, days: days.length, habitDays: habitDays.length, weights: weights.length };
 }
 
 /** How long a download stays recent enough. */

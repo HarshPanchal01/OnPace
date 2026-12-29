@@ -4,6 +4,7 @@ import type { Day } from "../rules/dates.ts";
 import type { Habit, HabitDay, HabitGoal } from "../rules/habits.ts";
 import type { Entry } from "../rules/month.ts";
 import type { PlanPeriod, PlanWeekday } from "../rules/plans.ts";
+import type { Unit, Weight } from "../rules/weight.ts";
 
 /** The only file that talks to the database. Values always go in through `bind`, never into the SQL text. */
 
@@ -13,9 +14,11 @@ export type Settings = {
   startDate: Day;
   /** The day all the data was last downloaded. Missing if it never was. */
   lastDownload?: Day;
+  /** The unit for weights. Missing until the owner chooses one. */
+  weightUnit?: Unit;
 };
 
-type SettingsRow = { start_date: Day; last_download: Day | null };
+type SettingsRow = { start_date: Day; last_download: Day | null; weight_unit: Unit | null };
 type PlanRow = { from_date: Day; weekdays: string; target_weekdays: string };
 type DayRow = { date: Day; entry: Entry };
 type GoalRow = { habit: Habit; from_date: Day; days: number };
@@ -23,7 +26,7 @@ type GoalRow = { habit: Habit; from_date: Day; days: number };
 /** The settings, or undefined if OnPace hasn't been set up yet. */
 export async function readSettings(db: D1Database): Promise<Settings | undefined> {
   const [settings, plans] = await Promise.all([
-    db.prepare("SELECT start_date, last_download FROM settings").first<SettingsRow>(),
+    db.prepare("SELECT start_date, last_download, weight_unit FROM settings").first<SettingsRow>(),
     db.prepare("SELECT from_date, weekdays, target_weekdays FROM weekly_plans ORDER BY from_date").all<PlanRow>(),
   ]);
   if (!settings) return undefined;
@@ -35,6 +38,7 @@ export async function readSettings(db: D1Database): Promise<Settings | undefined
     })),
     startDate: settings.start_date,
     lastDownload: settings.last_download ?? undefined,
+    weightUnit: settings.weight_unit ?? undefined,
   };
 }
 
@@ -42,7 +46,7 @@ export async function readSettings(db: D1Database): Promise<Settings | undefined
 const fromDigits = (digits: string) => Array.from(digits, (digit) => Number(digit) as PlanWeekday);
 
 /** Replaces the plans and the start date. A batch saves everything or nothing. */
-export async function saveSettings(db: D1Database, { plans, startDate }: Omit<Settings, "lastDownload">) {
+export async function saveSettings(db: D1Database, { plans, startDate }: Pick<Settings, "plans" | "startDate">) {
   await db.batch([
     db.prepare("DELETE FROM weekly_plans"),
     addPlans(db, plans),
@@ -82,13 +86,15 @@ export async function saveLastDownload(db: D1Database, today: Day) {
  */
 export async function restoreBackup(
   db: D1Database,
-  { startDate, downloadedOn, plans, days, habitDays, habitGoals }: Backup,
+  { startDate, downloadedOn, plans, days, habitDays, habitGoals, weights, weightUnit }: Backup,
   { replace }: { replace: boolean },
 ) {
-  const tables = ["habit_goals", "habit_days", "office_days", "weekly_plans", "settings"];
+  const tables = ["weights", "habit_goals", "habit_days", "office_days", "weekly_plans", "settings"];
   await db.batch([
     ...(replace ? tables.map((table) => db.prepare(`DELETE FROM ${table}`)) : []),
-    db.prepare("INSERT INTO settings (id, start_date, last_download) VALUES (1, ?, ?)").bind(startDate, downloadedOn),
+    db
+      .prepare("INSERT INTO settings (id, start_date, last_download, weight_unit) VALUES (1, ?, ?, ?)")
+      .bind(startDate, downloadedOn, weightUnit ?? null),
     addPlans(db, plans),
     db
       .prepare("INSERT INTO office_days (date, entry) SELECT value ->> 'date', value ->> 'entry' FROM json_each(?)")
@@ -102,6 +108,9 @@ export async function restoreBackup(
          SELECT value ->> 'habit', value ->> 'from', value ->> 'days' FROM json_each(?)`,
       )
       .bind(JSON.stringify(habitGoals)),
+    db
+      .prepare("INSERT INTO weights (date, grams) SELECT value ->> 'date', value ->> 'grams' FROM json_each(?)")
+      .bind(JSON.stringify(weights)),
   ]);
 }
 
@@ -184,4 +193,26 @@ export async function saveHabitDay(db: D1Database, { date, habit }: HabitDay) {
 
 export async function deleteHabitDay(db: D1Database, { date, habit }: HabitDay) {
   await db.prepare("DELETE FROM habit_days WHERE date = ? AND habit = ?").bind(date, habit).run();
+}
+
+/** Every weight since the beginning, oldest first. That's one row a day at most. */
+export async function readWeights(db: D1Database): Promise<Weight[]> {
+  const { results } = await db.prepare("SELECT date, grams FROM weights ORDER BY date").all<Weight>();
+  return results;
+}
+
+/** Saves a weight, replacing any the day already has. */
+export async function saveWeight(db: D1Database, { date, grams }: Weight) {
+  await db
+    .prepare("INSERT INTO weights (date, grams) VALUES (?, ?) ON CONFLICT (date) DO UPDATE SET grams = excluded.grams")
+    .bind(date, grams)
+    .run();
+}
+
+export async function deleteWeight(db: D1Database, date: Day) {
+  await db.prepare("DELETE FROM weights WHERE date = ?").bind(date).run();
+}
+
+export async function saveWeightUnit(db: D1Database, unit: Unit) {
+  await db.prepare("UPDATE settings SET weight_unit = ?").bind(unit).run();
 }

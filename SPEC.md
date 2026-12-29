@@ -149,7 +149,7 @@ The streak is the number of months in a row that met their target:
 - When the last download is more than 30 days old, the month page shows a reminder with the same button. Before the first download, the 30 days count from the start date.
 - The day of the last download is noted only after the page has received the whole file. The app can't tell whether the browser then kept it.
 - A new copy can restore a file on the setup page.
-- Files from before there were habits or goals still restore, without them. If it replaces data, the habits stored there are removed too, and the comparison shows how many there are.
+- Files from before there were habits, goals or weights still restore, without them. If it replaces data, the habits and weights stored there are removed too, and the comparison shows how many there are.
 - A copy with data can restore one in the settings. The file replaces everything, and the two are never merged. The page first compares the file with what's stored, then downloads the current data, and only then offers to replace it.
 - The API refuses to replace existing data unless the request asks for that.
 - The whole file is checked first, and all of it is restored or none of it. If a replacement fails, the old data stays. A file from a newer version of OnPace is refused.
@@ -223,6 +223,30 @@ Two daily habits, logged with one tap each. They don't affect the office target,
 - Milestones are 10, 25 and 50 days, then every 50, counting every day the habit was ever done. "Recent weeks" shows the highest one reached.
 - Correcting an old day also corrects the streak and milestone.
 
+## Weight
+
+Weight has its own page, opened with "Weight" on the month page. It doesn't affect the office target or the habits.
+
+- One weight a day at most, typed with up to one decimal. Saving a second one replaces the first. Any day up to today is allowed, including days before the start date.
+- The first visit asks for kg or lb, and nothing is guessed. The unit can be changed at any time, because weights are stored in whole grams.
+- A weight must be from 20 to 400 kg, which only catches typing mistakes.
+- An entry's pencil puts it in the form, to correct or remove it. After removing one, its number stays in the form, so that "Save" puts it back.
+- The page says "Up" or "Down" without a colour, because the app doesn't know which one is wanted.
+
+### The trend
+
+- The first weight starts the trend. Each later one pulls it 10% of the way towards itself for one day, and further after a gap: about 52% after a week, and 89% after three weeks.
+- For example, 80 kg and then 81 kg the next day gives a trend of 80.1. If the 81 comes three weeks later, it's 80.9.
+- The trend in large text is the one on the day of the last entry, and that day is named if it isn't today. A line under it says what a trend is.
+- It's compared with the trend at the last entry from at least 28 days earlier, and the date of that entry is shown. Before there is one, the page says that the change shows after four weeks.
+
+### The chart
+
+- Each weight is a dot, and the trend is a line. The line is dashed where more than 14 days passed between two entries, because nothing is known about that time.
+- It shows 1 month, 3 months, 1 year or everything, and starts with 3 months. The list of entries below covers the same time, and has the same numbers as text.
+- The scale covers at least 4 kg or 8 lb, so that ordinary daily changes don't look dramatic. It doesn't start at zero.
+- Pointing at the chart or touching it shows the nearest day's weight and trend.
+
 ## Stored data
 
 | Table | One row per | Holds |
@@ -231,7 +255,8 @@ Two daily habits, logged with one tap each. They don't affect the office target,
 | `weekly_plans` | change to the plan or target | The planned weekdays, the target days, and the day they start |
 | `habit_days` | date and habit | A day when stretching or reading was done |
 | `habit_goals` | habit and the week it starts | How many days a week, or 0 when the goal was removed |
-| `settings` | copy of OnPace, so one row at most | Tracking start date, and the day of the last download |
+| `weights` | date | A weight in whole grams |
+| `settings` | copy of OnPace, so one row at most | Tracking start date, the day of the last download, and the unit for weights |
 
 Days that come from the weekly plan are calculated, so they have no row until they're answered or changed. The database itself should reject invalid data, such as two rows for one date or an unknown state.
 
@@ -251,13 +276,13 @@ Days that come from the weekly plan are calculated, so they have no row until th
   - restoring a file that is damaged, comes from another app or has an entry the app wouldn't allow.
   - logging a habit on a day that hasn't happened yet, or an unknown habit.
   - a goal that isn't a whole number of days from 0 to 7.
+  - a weight on a day that hasn't happened yet, or outside 20 to 400 kg, or a unit other than kg and lb.
   - an impossible date, an unknown kind of entry, a weekend in the weekly plan or target days, or no target days.
 
 ## Later versions
 
 These are outlines. Settle the details at the start of each piece.
 
-- **Weight:** a date and a number, shown as a trend line so normal daily changes don't distract. Past entries can be imported from Hevy.
 - **Gym:** sessions imported from Hevy's CSV export and compared with a weekly gym plan. Importing the same file twice must not create duplicates.
 - **Is my routine working?** Weight trend and gym consistency shown together over time. It can show a pattern, but not prove a cause.
 - **Reminders:** a phone notification, only if forgetting turns out to be a real problem.
@@ -266,4 +291,3 @@ These are outlines. Settle the details at the start of each piece.
 
 - A holiday that falls on a weekend is given on the next free weekday. A workplace may choose another day, which can be corrected by hand.
 - A public holiday on a target day lowers the target, like any other day off. With Tuesday, Wednesday and Thursday, the next one is Thursday, July 1, 2027.
-- Hevy exports body measurements as a CSV file on the free plan. This came from third-party guides, not from Hevy.

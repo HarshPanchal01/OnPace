@@ -19,16 +19,28 @@ import {
 } from "../rules/month.ts";
 import { changePlan, planOn, upcomingPlans, type SettingsView } from "../rules/plans.ts";
 import { nextStep, rewardsSoFar } from "../rules/progress.ts";
-import { checkBackup, checkChanges, checkEntry, checkGoalDays, checkSettings, findHabit } from "./input.ts";
+import { summarizeWeights, whyWeightRefused, type WeightsView } from "../rules/weight.ts";
+import {
+  checkBackup,
+  checkChanges,
+  checkEntry,
+  checkGoalDays,
+  checkGrams,
+  checkSettings,
+  checkUnit,
+  findHabit,
+} from "./input.ts";
 import { logRequests } from "./log.ts";
 import { requireLogin } from "./login.ts";
 import {
   deleteEntry,
   deleteHabitDay,
+  deleteWeight,
   readAllEntries,
   readEntries,
   readHabits,
   readSettings,
+  readWeights,
   restoreBackup,
   saveChanges,
   saveEntry,
@@ -36,6 +48,8 @@ import {
   saveHabitGoal,
   saveLastDownload,
   saveSettings,
+  saveWeight,
+  saveWeightUnit,
   type Settings,
 } from "./store.ts";
 
@@ -145,6 +159,50 @@ app.put("/api/habit-goals/:habit", async (c) => {
 
   await saveHabitGoal(c.env.DB, { habit, from: mondayOf(todayInToronto(new Date())), days: days.value });
   return sendHabits(c);
+});
+
+/** The weights have their own address too, because only their own page shows them. */
+app.get("/api/weights", async (c) => {
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+  return sendWeights(c, settings);
+});
+
+// These changes are safe to repeat, and each answers with what is stored now.
+app.put("/api/weights/:date", async (c) => {
+  const date = c.req.param("date");
+  if (!isDay(date)) return c.json({ error: NOT_A_DATE }, 400);
+  const grams = checkGrams(await readBody(c));
+  if (!grams.ok) return c.json({ error: grams.error }, 400);
+  const weight = { date, grams: grams.value };
+  const refusal = whyWeightRefused(weight, todayInToronto(new Date()));
+  if (refusal) return c.json({ error: refusal }, 400);
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+
+  await saveWeight(c.env.DB, weight);
+  return sendWeights(c, settings);
+});
+
+app.delete("/api/weights/:date", async (c) => {
+  const date = c.req.param("date");
+  if (!isDay(date)) return c.json({ error: NOT_A_DATE }, 400);
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+
+  await deleteWeight(c.env.DB, date);
+  return sendWeights(c, settings);
+});
+
+/** Changes the unit weights are typed and shown in. The weights themselves stay as they are. */
+app.put("/api/weight-unit", async (c) => {
+  const unit = checkUnit(await readBody(c));
+  if (!unit.ok) return c.json({ error: unit.error }, 400);
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+
+  await saveWeightUnit(c.env.DB, unit.value);
+  return sendWeights(c, { ...settings, weightUnit: unit.value });
 });
 
 app.get("/api/settings", async (c) => {
@@ -264,8 +322,13 @@ async function sendHabits(c: Context<App>) {
   return c.json<HabitsView>(summarizeHabits(habitDays, habitGoals, todayInToronto(new Date())));
 }
 
-async function makeBackup(db: D1Database, { startDate, plans }: Settings): Promise<Backup> {
-  const [entries, habits] = await Promise.all([readAllEntries(db), readHabits(db)]);
+async function sendWeights(c: Context<App>, { weightUnit }: Settings) {
+  const weights = await readWeights(c.env.DB);
+  return c.json<WeightsView>(summarizeWeights(weights, weightUnit, todayInToronto(new Date())));
+}
+
+async function makeBackup(db: D1Database, { startDate, plans, weightUnit }: Settings): Promise<Backup> {
+  const [entries, habits, weights] = await Promise.all([readAllEntries(db), readHabits(db), readWeights(db)]);
   return {
     app: "onpace",
     version: BACKUP_VERSION,
@@ -274,6 +337,8 @@ async function makeBackup(db: D1Database, { startDate, plans }: Settings): Promi
     plans,
     days: Array.from(entries, ([date, entry]) => ({ date, entry })),
     ...habits,
+    weights,
+    weightUnit,
   };
 }
 

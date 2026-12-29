@@ -30,7 +30,8 @@ Open a new chat in this folder and paste:
 **Later**
 
 - [x] 12. Stretching and reading
-- [ ] 13. Weight trend
+- [x] 13. Weight trend (*finished on the `weight-trend` branch, not live yet*)
+- [ ] 13b. A bar to move between screens
 - [ ] 14. Gym sessions from Hevy
 - [ ] 15. Is my routine working?
 - [ ] 16. Reminders, if still wanted
@@ -225,17 +226,43 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 ### 13. Weight trend
 
-**Build:** weight entry, a trend chart, and an import of weights already logged in Hevy.
+**Build:** weight entry and a trend chart.
 
 **Learn:** separating a trend from daily noise, and how the choice of average changes the story.
 
+**Decided:** weight has its own page, the trend is a running average that allows for gaps, weights are stored in grams, and the chart is our own (decisions 50 to 54). The planned import from Hevy was dropped (decision 55).
+
+**Watch for:** the work is on the `weight-trend` branch, because a push to `main` puts it online. Pushing the branch only runs the tests.
+
 **Done when:** the chart shows both the entries and the trend, and gaps between entries don't break it.
+
+**Not tested on a real phone:** the page was checked in Firefox on the PC, at the size of a phone.
+
+### 13b. A bar to move between screens
+
+**Build:** a bar with Month, Weight and Settings, at the bottom on a phone and at the top on a PC. It replaces the "Weight" and "Settings" buttons on the month page. Build it on the `weight-trend` branch, so that both go live together.
+
+**Learn:** the difference between a place and an action, and how the browser's history decides what "back" does.
+
+**Decided:** a bar, not more buttons or a menu. Gym will be a fourth screen, which the row of buttons has no room for on a phone, and a menu hides the screens behind an extra tap. "Several days off" stays on the month page, because it's an action and not a place. No routing library is needed (decision 37).
+
+**Watch for:**
+
+- The bar takes about 56 pixels on a phone, where the month page only just fits.
+- The phone's back button must still return to the month, and leave OnPace from there.
+- Leaving the settings loses changes that aren't saved, which is easier to do by accident with a bar.
+- The bar must not cover the panels, or sit under the phone's own bar at the bottom.
+- The README's screenshots show the old buttons.
+
+**Done when:** every screen is one tap from any other on both devices, and the back button works as before.
 
 ### 14. Gym sessions from Hevy
 
 **Build:** a page to upload Hevy's CSV export, and sessions per week compared with the plan.
 
 **Learn:** handling a file you don't control, and making an import safe to repeat.
+
+**Known about the file:** one row for each set, so a session is many rows with the same `start_time`. Times look like `5 Jan 2027, 18:30`. The columns are `title`, `start_time`, `end_time`, `description`, `exercise_title`, `superset_id`, `exercise_notes`, `set_index`, `set_type`, `weight_lbs`, `reps`, `distance_miles`, `duration_seconds` and `rpe`. The units are in the names, so they probably change with Hevy's settings. `weight_lbs` is the weight lifted, not body weight. Check in the file itself whether commas or tabs separate the columns.
 
 **Done when:** uploading the same file twice changes nothing the second time.
 

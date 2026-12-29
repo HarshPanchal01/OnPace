@@ -14,6 +14,7 @@ import { Problem } from "./Problem.tsx";
 import { Rewards } from "./Rewards.tsx";
 import { SettingsPage, SetupPage } from "./SettingsForm.tsx";
 import { useHabits } from "./useHabits.ts";
+import { WeightPage } from "./WeightPage.tsx";
 
 /**
  * Holds what the page knows. A month only ever comes from the API's answer, so the page
@@ -27,6 +28,7 @@ export function App() {
   const [openDay, setOpenDay] = useState<Day>();
   const [daysOffOpen, setDaysOffOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [weightOpen, setWeightOpen] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
 
   const chooseDay = useCallback((day: Day | undefined) => {
@@ -35,10 +37,11 @@ export function App() {
     setChange((current) => (current?.status === "failed" ? undefined : current));
   }, []);
 
-  useBackToClose(settingsOpen || daysOffOpen || recentOpen || openDay !== undefined, () => {
+  useBackToClose(settingsOpen || weightOpen || daysOffOpen || recentOpen || openDay !== undefined, () => {
     chooseDay(undefined);
     setDaysOffOpen(false);
     setSettingsOpen(false);
+    setWeightOpen(false);
     openRecent(false);
   });
 
@@ -127,6 +130,11 @@ export function App() {
     forgetProblem();
   }
 
+  function openWeight() {
+    setWeightOpen(true);
+    forgetProblem();
+  }
+
   function changeMonth(wanted: Month) {
     setMonth(wanted);
     const answer = ready.current.get(wanted);
@@ -179,6 +187,8 @@ export function App() {
     );
   }
 
+  if (weightOpen) return <WeightPage onClose={() => setWeightOpen(false)} />;
+
   // Usually both fail for the same reason, so one message is enough.
   const loadProblem = problem ?? habits.loadProblem;
   // Until the new month arrives, the old one must not appear under its name.
@@ -204,6 +214,9 @@ export function App() {
       <div className="flex flex-col gap-4 lg:gap-5">
         <div className="flex gap-2">
           <DaysOffPanel open={daysOffOpen} onOpen={setDaysOffOpen} onSave={saveSeveral} />
+          <Button variant="outline" className="h-11 flex-1 lg:h-10" onClick={openWeight}>
+            Weight
+          </Button>
           <Button variant="outline" className="h-11 flex-1 lg:h-10" onClick={openSettings}>
             Settings
           </Button>

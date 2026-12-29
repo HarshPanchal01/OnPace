@@ -31,6 +31,7 @@ const setDay = (date: string, entry: string) => send("PUT", `/api/days/${date}`,
 const savedDays = async () => (await db.prepare("SELECT date, entry FROM office_days ORDER BY date").all()).results;
 const savedHabits = async () => (await db.prepare("SELECT date, habit FROM habit_days ORDER BY date, habit").all()).results;
 const savedGoals = async () => (await db.prepare("SELECT habit, from_date, days FROM habit_goals ORDER BY from_date, habit").all()).results;
+const savedWeights = async () => (await db.prepare("SELECT date, grams FROM weights ORDER BY date").all()).results;
 const savedSettings = async () => (await db.prepare("SELECT * FROM settings").all()).results;
 const savedPlans = async () => (await db.prepare("SELECT * FROM weekly_plans ORDER BY from_date").all()).results;
 const stateOn = (body: any, date: string) => body.days.find((day: any) => day.date === date).state;
@@ -57,6 +58,10 @@ describe("before OnPace is set up", () => {
     ["PUT", "/api/habits/reading/2027-02-10", undefined],
     ["DELETE", "/api/habits/reading/2027-02-10", undefined],
     ["PUT", "/api/habit-goals/reading", { days: 3 }],
+    ["GET", "/api/weights", undefined],
+    ["PUT", "/api/weights/2027-02-10", { grams: 80000 }],
+    ["DELETE", "/api/weights/2027-02-10", undefined],
+    ["PUT", "/api/weight-unit", { unit: "kg" }],
     ["GET", "/api/backup", undefined],
     ["PUT", "/api/backup/downloaded", undefined],
     ["POST", "/api/backup/compare", emptyBackup],
@@ -65,6 +70,7 @@ describe("before OnPace is set up", () => {
     expect(await savedDays()).toEqual([]);
     expect(await savedHabits()).toEqual([]);
     expect(await savedGoals()).toEqual([]);
+    expect(await savedWeights()).toEqual([]);
   });
 });
 
@@ -81,7 +87,7 @@ describe("settings", () => {
         upcoming: [],
       },
     });
-    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-01", last_download: null }]);
+    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-01", last_download: null, weight_unit: null }]);
     expect(await savedPlans()).toEqual([{ from_date: "2027-02-01", weekdays: "135", target_weekdays: "234" }]);
     expect((await send("GET", "/api/settings")).body).toMatchObject({ weeklyPlan: [1, 3, 5], targetDays: [2, 3, 4], startDate: "2027-02-01" });
   });
@@ -91,7 +97,7 @@ describe("settings", () => {
     await setDay("2027-02-10", "confirmed");
     await send("PUT", "/api/settings", { weeklyPlan: [2], targetDays: [2, 3, 4], startDate: "2027-02-08" });
 
-    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-08", last_download: null }]);
+    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-08", last_download: null, weight_unit: null }]);
     const { body } = await send("GET", "/api/months/2027-02");
     expect(stateOn(body, "2027-02-10")).toBe("confirmed");
     expect(stateOn(body, "2027-02-16")).toBe("planned"); // A Tuesday, now in the plan
@@ -506,10 +512,78 @@ describe("habit goals", () => {
   });
 });
 
+describe("weights", () => {
+  beforeEach(setUp);
+  const weigh = (date: string, grams: unknown) => send("PUT", `/api/weights/${date}`, { grams });
+
+  test("are saved, and the answer has the trend", async () => {
+    await weigh("2027-02-10", 81_000);
+    expect(await weigh("2027-02-09", 80_000)).toEqual({
+      status: 200,
+      body: {
+        today: "2027-02-10",
+        points: [
+          { date: "2027-02-09", grams: 80_000, trend: 80_000 },
+          { date: "2027-02-10", grams: 81_000, trend: 80_100 },
+        ],
+      },
+    });
+    expect((await send("GET", "/api/weights")).body.points).toHaveLength(2);
+  });
+
+  test("a second one replaces the first, and removing it is safe to repeat", async () => {
+    await weigh("2027-02-10", 81_000);
+    await weigh("2027-02-10", 80_500);
+    expect(await savedWeights()).toEqual([{ date: "2027-02-10", grams: 80_500 }]);
+    for (let time = 0; time < 2; time++) {
+      expect(await send("DELETE", "/api/weights/2027-02-10")).toMatchObject({ status: 200, body: { points: [] } });
+    }
+    expect(await savedWeights()).toEqual([]);
+  });
+
+  test("can be from before tracking started, because that's a fact", async () => {
+    expect((await weigh("2024-05-01", 80_000)).status).toBe(200);
+  });
+
+  test("late in the evening, tomorrow is refused even though UTC is already there", async () => {
+    setNow("2027-02-11T03:30:00Z");
+    expect(await weigh("2027-02-11", 80_000)).toMatchObject({ status: 400, body: { error: expect.stringContaining("hasn't happened") } });
+    expect((await weigh("2027-02-10", 80_000)).status).toBe(200);
+  });
+
+  test.each([
+    ["an impossible date", "2027-02-30", 80_000, "real date"],
+    ["one that's too light", "2027-02-10", 7_240, "from 20 to 400 kg"],
+    ["one that's too heavy", "2027-02-10", 724_000, "from 20 to 400 kg"],
+    ["part of a gram", "2027-02-10", 80_000.5, "whole number"],
+    ["text", "2027-02-10", "80000", "whole number"],
+    ["nothing", "2027-02-10", undefined, "whole number"],
+  ])("refuse %s", async (_, date, grams, message) => {
+    expect(await weigh(date, grams)).toMatchObject({ status: 400, body: { error: expect.stringContaining(message) } });
+    expect(await savedWeights()).toEqual([]);
+  });
+
+  test("the unit is remembered, and changing it leaves the weights and settings alone", async () => {
+    await weigh("2027-02-10", 80_000);
+    const settings = (await send("GET", "/api/settings")).body;
+    for (const unit of ["kg", "lb"]) {
+      expect(await send("PUT", "/api/weight-unit", { unit })).toMatchObject({ status: 200, body: { unit, points: [{ grams: 80_000 }] } });
+    }
+    expect((await send("GET", "/api/settings")).body).toEqual(settings);
+    await setUp(); // Saving the settings doesn't forget it
+    expect((await send("GET", "/api/weights")).body).toMatchObject({ unit: "lb", points: [{ grams: 80_000 }] });
+  });
+
+  test.each(["stone", "", null, undefined])("refuse the unit %j", async (unit) => {
+    expect((await send("PUT", "/api/weight-unit", { unit })).status).toBe(400);
+    expect((await send("GET", "/api/weights")).body).not.toHaveProperty("unit");
+  });
+});
+
 describe("a backup", () => {
   const backup = {
     app: "onpace",
-    version: 3,
+    version: 4,
     downloadedOn: "2027-02-10",
     startDate: "2027-02-01",
     plans: [
@@ -530,8 +604,13 @@ describe("a backup", () => {
       { habit: "stretching", from: "2027-02-01", days: 5 },
       { habit: "reading", from: "2027-02-08", days: 0 },
     ],
+    weights: [
+      { date: "2024-05-01", grams: 82_000 },
+      { date: "2027-02-08", grams: 80_500 },
+    ],
+    weightUnit: "lb",
   };
-  const everything = async () => [await savedSettings(), await savedPlans(), await savedDays(), await savedHabits(), await savedGoals()];
+  const everything = async () => [await savedSettings(), await savedPlans(), await savedDays(), await savedHabits(), await savedGoals(), await savedWeights()];
   const restore = (body: unknown) => send("PUT", "/api/backup", body);
   const emptyDatabase = async () => {
     await reset();
@@ -551,7 +630,10 @@ describe("a backup", () => {
     await send("PUT", "/api/habit-goals/stretching", { days: 5 });
     setNow("2027-02-10T17:00:00Z");
     await send("PUT", "/api/habit-goals/reading", { days: 0 });
+    for (const { date, grams } of backup.weights) await send("PUT", `/api/weights/${date}`, { grams });
+    await send("PUT", "/api/weight-unit", { unit: "lb" });
     const { body: habits } = await send("GET", "/api/habits");
+    const { body: weights } = await send("GET", "/api/weights");
     const { body: file } = await send("GET", "/api/backup");
     expect(file).toEqual(backup);
     await send("PUT", "/api/backup/downloaded");
@@ -563,6 +645,7 @@ describe("a backup", () => {
     expect(await everything()).toEqual(before);
     expect((await send("GET", "/api/months/2027-02")).body).toEqual(month);
     expect((await send("GET", "/api/habits")).body).toEqual(habits);
+    expect((await send("GET", "/api/weights")).body).toEqual(weights);
   });
 
   // If a new table or column is ever left out of the backup, this list is the reminder.
@@ -585,22 +668,37 @@ describe("a backup", () => {
       "settings.id",
       "settings.last_download",
       "settings.start_date",
+      "settings.weight_unit",
       "weekly_plans.from_date",
       "weekly_plans.target_weekdays",
       "weekly_plans.weekdays",
+      "weights.date",
+      "weights.grams",
     ]);
   });
 
   test("from before there were habits still restores", async () => {
-    const { habitDays: _days, habitGoals: _goals, ...file } = { ...backup, version: 1 };
+    const { habitDays: _days, habitGoals: _goals, weights: _weights, weightUnit: _unit, ...file } = { ...backup, version: 1 };
     expect((await restore(file)).status).toBe(200);
-    expect((await send("GET", "/api/backup")).body).toEqual({ ...backup, habitDays: [], habitGoals: [] });
+    expect((await send("GET", "/api/backup")).body).toEqual({ ...file, version: 4, habitDays: [], habitGoals: [], weights: [] });
   });
 
   test("from before habits had goals still restores", async () => {
-    const { habitGoals: _, ...file } = { ...backup, version: 2 };
+    const { habitGoals: _goals, weights: _weights, weightUnit: _unit, ...file } = { ...backup, version: 2 };
     expect((await restore(file)).status).toBe(200);
-    expect((await send("GET", "/api/backup")).body).toEqual({ ...backup, habitGoals: [] });
+    expect((await send("GET", "/api/backup")).body).toEqual({ ...file, version: 4, habitGoals: [], weights: [] });
+  });
+
+  test("from before there were weights still restores", async () => {
+    const { weights: _weights, weightUnit: _unit, ...file } = { ...backup, version: 3 };
+    expect((await restore(file)).status).toBe(200);
+    expect((await send("GET", "/api/backup")).body).toEqual({ ...file, version: 4, weights: [] });
+  });
+
+  test("without a unit for weights still restores", async () => {
+    const { weightUnit: _, ...file } = backup;
+    expect((await restore(file)).status).toBe(200);
+    expect((await send("GET", "/api/backup")).body).toEqual(file);
   });
 
   test("works for many years of days", async () => {
@@ -609,8 +707,9 @@ describe("a backup", () => {
       entry: "confirmed",
     }));
     const habitDays = days.flatMap(({ date }) => ["reading", "stretching"].map((habit) => ({ date, habit })));
-    expect((await restore({ ...backup, days, habitDays })).status).toBe(200);
-    expect((await send("GET", "/api/backup")).body).toMatchObject({ days, habitDays });
+    const weights = days.map(({ date }, index) => ({ date, grams: 80_000 + (index % 900) }));
+    expect((await restore({ ...backup, days, habitDays, weights })).status).toBe(200);
+    expect((await send("GET", "/api/backup")).body).toMatchObject({ days, habitDays, weights });
   });
 
   test("keeps a day that was planned before the start date was moved", async () => {
@@ -625,6 +724,7 @@ describe("a backup", () => {
       await setDay("2027-02-03", "confirmed");
       await send("PUT", "/api/habits/reading/2027-02-03");
       await send("PUT", "/api/habit-goals/reading", { days: 3 });
+      await send("PUT", "/api/weights/2027-02-03", { grams: 79_000 });
     });
     const replace = (body: unknown) => send("PUT", "/api/backup?replace=true", body);
 
@@ -633,8 +733,8 @@ describe("a backup", () => {
       expect(await send("POST", "/api/backup/compare", { ...backup, downloadedOn: "2027-02-09", startDate: "2027-01-04" })).toEqual({
         status: 200,
         body: {
-          file: { downloadedOn: "2027-02-09", startDate: "2027-01-04", days: 4, habitDays: 2 },
-          now: { downloadedOn: "2027-02-10", startDate: "2027-02-01", days: 1, habitDays: 1 },
+          file: { downloadedOn: "2027-02-09", startDate: "2027-01-04", days: 4, habitDays: 2, weights: 2 },
+          now: { downloadedOn: "2027-02-10", startDate: "2027-02-01", days: 1, habitDays: 1, weights: 1 },
         },
       });
       expect(await send("POST", "/api/backup/compare", { ...backup, plans: [] })).toMatchObject({ status: 400 });
@@ -674,14 +774,14 @@ describe("a backup", () => {
     await db.prepare("INSERT INTO office_days (date, entry) VALUES ('2027-02-12', 'skipped')").run();
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     expect((await restore(backup)).status).toBe(500);
-    expect(await everything()).toEqual([[], [], [{ date: "2027-02-12", entry: "skipped" }], [], []]);
+    expect(await everything()).toEqual([[], [], [{ date: "2027-02-12", entry: "skipped" }], [], [], []]);
   });
 
   const plan = { from: "2027-02-01", weeklyPlan: [1], targetDays: [2] };
   test.each([
     ["another app's file", { hello: "there" }, "isn't a file downloaded from OnPace"],
     ["something that isn't JSON", "hello", "isn't a file downloaded from OnPace"],
-    ["a newer version", { ...backup, version: 4 }, "newer version"],
+    ["a newer version", { ...backup, version: 5 }, "newer version"],
     ["no version", { ...backup, version: undefined }, "version is missing"],
     ["an impossible start date", { ...backup, startDate: "2027-02-30" }, "start date"],
     ["a download date in the future", { ...backup, downloadedOn: "2027-02-11" }, "download date"],
@@ -705,9 +805,16 @@ describe("a backup", () => {
     ["a goal from a Tuesday", { ...backup, habitGoals: [{ habit: "reading", from: "2027-02-02", days: 3 }] }, "on a Monday"],
     ["a goal from next week", { ...backup, habitGoals: [{ habit: "reading", from: "2027-02-15", days: 3 }] }, "on a Monday"],
     ["two goals in one week", { ...backup, habitGoals: [backup.habitGoals[0], backup.habitGoals[0]] }, "same week"],
+    ["no list of weights", { ...backup, weights: undefined }, "list of weights is missing"],
+    ["a weight on an impossible day", { ...backup, weights: [{ date: "2027-02-30", grams: 80_000 }] }, "real date"],
+    ["a weight that isn't a number", { ...backup, weights: [{ date: "2027-02-01", grams: "80000" }] }, "whole number of grams"],
+    ["a weight nobody has", { ...backup, weights: [{ date: "2027-02-01", grams: 80 }] }, "from 20 to 400 kg"],
+    ["a weight from tomorrow", { ...backup, weights: [{ date: "2027-02-11", grams: 80_000 }] }, "hasn't happened"],
+    ["two weights on one day", { ...backup, weights: [backup.weights[0], backup.weights[0]] }, "two weights on one day"],
+    ["an unknown unit", { ...backup, weightUnit: "stone" }, "unit for weights"],
   ])("refuses %s", async (_, body, message) => {
     expect(await restore(body)).toMatchObject({ status: 400, body: { error: expect.stringContaining(message) } });
-    expect(await everything()).toEqual([[], [], [], [], []]);
+    expect(await everything()).toEqual([[], [], [], [], [], []]);
   });
 
   test("is asked for a month after the last one, and changing the settings doesn't forget it", async () => {
@@ -742,6 +849,8 @@ describe("the database itself refuses", () => {
     db.prepare("INSERT INTO office_days (date, entry) VALUES (?, ?)").bind(date, entry).run();
   const addHabit = (date: string | null, habit: string | null) =>
     db.prepare("INSERT INTO habit_days (date, habit) VALUES (?, ?)").bind(date, habit).run();
+  const addWeight = (date: string | null, grams: number | string | null) =>
+    db.prepare("INSERT INTO weights (date, grams) VALUES (?, ?)").bind(date, grams).run();
   const addSettings = (id: number, start: string) =>
     db.prepare("INSERT INTO settings (id, start_date) VALUES (?, ?)").bind(id, start).run();
   const addPlan = (from: string, weekdays: string, target = "234") =>
@@ -758,6 +867,7 @@ describe("the database itself refuses", () => {
   test.each(["2027-02-30", "2027-2-1", "tomorrow", "now", "", "2027-02-10T12:00", null])("the date %s", async (date) => {
     await expect(addDay(date, "confirmed")).rejects.toThrow();
     await expect(addHabit(date, "reading")).rejects.toThrow();
+    await expect(addWeight(date, 80_000)).rejects.toThrow();
     if (date === null) return;
     await expect(addSettings(1, date)).rejects.toThrow();
     await expect(addPlan(date, "135")).rejects.toThrow();
@@ -780,6 +890,20 @@ describe("the database itself refuses", () => {
   ])("a goal %s", async (_, habit, from, days) => {
     const add = db.prepare("INSERT INTO habit_goals (habit, from_date, days) VALUES (?, ?, ?)").bind(habit, from, days);
     await expect(add.run()).rejects.toThrow("CHECK");
+  });
+
+  test.each([19_999, 400_001, 80_000.5, "heavy", null])("the weight %s", async (grams) => {
+    await expect(addWeight("2027-02-10", grams)).rejects.toThrow();
+  });
+
+  test("two weights on one day", async () => {
+    await addWeight("2027-02-10", 80_000);
+    await expect(addWeight("2027-02-10", 80_000)).rejects.toThrow("UNIQUE");
+  });
+
+  test("an unknown unit", async () => {
+    await addSettings(1, "2027-02-01");
+    await expect(db.prepare("UPDATE settings SET weight_unit = 'stone'").run()).rejects.toThrow("CHECK");
   });
 
   test("one habit twice on one day", async () => {

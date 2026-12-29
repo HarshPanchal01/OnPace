@@ -4,6 +4,7 @@ import { isDay, mondayOf, type Day } from "../rules/dates.ts";
 import { HABITS, whyHabitRefused, type Habit, type HabitDay, type HabitGoal } from "../rules/habits.ts";
 import { ENTRIES, type Entry } from "../rules/month.ts";
 import type { PlanPeriod, PlanWeekday, SettingsChange } from "../rules/plans.ts";
+import { UNITS, whyWeightRefused, type Unit, type Weight } from "../rules/weight.ts";
 
 /** Turns what a request sent into values the rules can trust, or says what's wrong with it. */
 type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -20,6 +21,19 @@ export function checkGoalDays(body: unknown): Checked<number> {
   const days = field(body, "days");
   if (typeof days === "number" && Number.isInteger(days) && days >= 0 && days <= 7) return { ok: true, value: days };
   return { ok: false, error: "A goal must be a whole number of days, from 1 to 7, or 0 for no goal" };
+}
+
+export function checkGrams(body: unknown): Checked<number> {
+  const grams = field(body, "grams");
+  if (typeof grams === "number" && Number.isInteger(grams)) return { ok: true, value: grams };
+  return { ok: false, error: "A weight must be a whole number of grams" };
+}
+
+export const findUnit = (name: unknown): Unit | undefined => UNITS.find((known) => known === name);
+
+export function checkUnit(body: unknown): Checked<Unit> {
+  const unit = findUnit(field(body, "unit"));
+  return unit ? { ok: true, value: unit } : { ok: false, error: `The unit must be one of: ${UNITS.join(", ")}` };
 }
 
 export function checkChanges(body: unknown): Checked<DayChange[]> {
@@ -75,7 +89,7 @@ export function checkBackup(body: unknown, today: Day): Checked<Backup> {
   if (typeof version === "number" && version > BACKUP_VERSION) {
     return { ok: false, error: "This file comes from a newer version of OnPace. Update this copy first" };
   }
-  if (version !== 1 && version !== 2 && version !== BACKUP_VERSION) return damaged("its version is missing");
+  if (version !== 1 && version !== 2 && version !== 3 && version !== BACKUP_VERSION) return damaged("its version is missing");
 
   const startDate = field(body, "startDate");
   if (typeof startDate !== "string" || !isDay(startDate)) return damaged("its start date isn't a real date");
@@ -143,9 +157,39 @@ export function checkBackup(body: unknown, today: Day): Checked<Backup> {
   }
   if (hasRepeats(habitGoals.map(({ habit, from }) => `${habit} ${from}`))) return damaged("two goals start in the same week");
 
+  // Versions 1 to 3 are from before there were weights.
+  const weightList = version < 4 ? [] : field(body, "weights");
+  if (!Array.isArray(weightList)) return damaged("its list of weights is missing");
+  const weights: Weight[] = [];
+  for (const item of weightList) {
+    const date = field(item, "date");
+    if (typeof date !== "string" || !isDay(date)) return damaged("a weight's day isn't a real date");
+    const grams = checkGrams(item);
+    if (!grams.ok) return damaged(`the weight on ${date} isn't a whole number of grams`);
+    const weight = { date, grams: grams.value };
+    const refusal = whyWeightRefused(weight, today);
+    if (refusal) return { ok: false, error: `${date}: ${refusal}` };
+    weights.push(weight);
+  }
+  if (hasRepeats(weights.map(({ date }) => date))) return damaged("it has two weights on one day");
+  const unit = version < 4 ? undefined : field(body, "weightUnit");
+  const weightUnit = findUnit(unit);
+  if (unit !== undefined && !weightUnit) return damaged("its unit for weights is unknown");
+
   return {
     ok: true,
-    value: { app: "onpace", version: BACKUP_VERSION, downloadedOn, startDate, plans, days, habitDays, habitGoals },
+    value: {
+      app: "onpace",
+      version: BACKUP_VERSION,
+      downloadedOn,
+      startDate,
+      plans,
+      days,
+      habitDays,
+      habitGoals,
+      weights,
+      weightUnit,
+    },
   };
 }
 

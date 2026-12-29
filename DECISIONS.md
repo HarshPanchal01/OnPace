@@ -752,3 +752,95 @@ Each entry records what was decided, what else was considered, and what was give
 **Reconsider if:** a tap becomes slow after some years.
 
 **In one sentence:** send a small thing whole, instead of keeping its pieces in step.
+
+## 50. Weight is built early too, on a branch
+
+**Date:** 2026-12-29. A second exception to the rule in `ROADMAP.md` that a tracker waits until the one before it is in regular use.
+
+**Decision:** build the weight tracker now, on a branch called `weight-trend`. The live app stays as it is until the branch is merged into `main`.
+
+**Also considered:**
+- *Waiting until the end of January.* It would show whether office days and habits stick first, and weights logged in Hevy meanwhile could still be imported.
+- *Releasing in small steps, as before.* Each step would be used sooner, but the owner wants to keep using the live app unchanged while this is built.
+
+**Why:** a push to any other branch runs the tests but can't reach Cloudflare, so nothing new had to be set up.
+
+**Trade-off:** there could be three half-used trackers. A fix to the live app has to be made on `main`, and then merged into the branch.
+
+**In one sentence:** build it beside the live app, not in it.
+
+## 51. Weight has its own page
+
+**Date:** 2026-12-29
+
+**Decision:** a "Weight" button on the month page opens a page with the trend, the form, the chart and the entries. Its data is only loaded there.
+
+**Also considered:** putting it on the month page. That's one tap less, but the page is already full on a phone, and it would show something that has nothing to do with the month's target.
+
+**Why:** the month page answers "am I on pace?", and weight has no pace.
+
+**Trade-off:** two taps to log a weight, and nothing on the first screen reminds the owner to.
+
+**In one sentence:** one page, one question.
+
+## 52. The trend is a running average that allows for gaps
+
+**Date:** 2026-12-29
+
+**Decision:** each new weight pulls the trend 10% of the way towards itself for every day since the last one, compounding, so it's 89% after three weeks.
+
+**Also considered:**
+- *The average of the last 7 days.* Easier to explain, but with one weight a week it's only that weight again, and it jumps when an odd day drops out.
+- *Always 10% for each entry.* The usual version of this method, but after a long break it would hold on to an old weight for weeks.
+
+**Why:** water and food move weight by a kilogram or more in a day, so one entry says little. The trend works the same whether the owner weighs in daily or now and then.
+
+**Trade-off:** it follows a real change late, with about half of it showing after a week. The first few entries count for a lot, because there's nothing older to compare them with.
+
+**In one sentence:** the older a number is, the less it should say about today.
+
+## 53. Weights are stored in whole grams
+
+**Date:** 2026-12-29
+
+**Decision:** the database holds grams, and the chosen unit is a setting that only changes how they're typed and shown.
+
+**Also considered:**
+- *The number as typed, with one unit for the whole copy.* Simple, but changing the unit would mean rewriting every row, and rounding each time.
+- *The unit kept in the browser, like the theme (decision 36).* No column needed, but a new device could read a number typed in lb as kg.
+
+**Why:** a gram is small enough that any weight typed to one decimal comes back exactly as typed, in kg or lb. A test checks all of them.
+
+**Trade-off:** the numbers in the backup file have to be divided to be read by a person.
+
+**In one sentence:** store one unit, and show any.
+
+## 54. The chart is drawn by our own code
+
+**Date:** 2026-12-29
+
+**Decision:** `src/WeightChart.tsx` draws the dots and the line as SVG, in about 170 lines.
+
+**Also considered:** a chart library, such as Recharts. It brings zooming and many kinds of chart, but it's a major dependency, the phone has to download it, and it would need its own styling for dark mode.
+
+**Why:** there's one chart, with one line and some dots. The colours and dark mode come from the app's own names.
+
+**Trade-off:** the scale and the touch handling are ours to maintain.
+
+**Reconsider if:** piece 15 needs several kinds of chart.
+
+**In one sentence:** a line and some dots don't need a library.
+
+## 55. No import of weights from Hevy
+
+**Date:** 2026-12-29
+
+**Decision:** leave out the import that was planned for the weight page. Weights are typed into OnPace.
+
+**Also considered:** building it anyway, for other people's copies. Hevy doesn't document the format of that file, and nobody has asked for it.
+
+**Why:** no body weight was ever logged in Hevy, so there's nothing to bring over. Gym sessions still come from there (piece 14).
+
+**Trade-off:** someone with weights in another app has to type them in, or put them in a backup file.
+
+**In one sentence:** don't build a bridge that nobody will cross.
