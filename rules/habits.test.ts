@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { addDays, todayInToronto, weekdayOf } from "./dates.ts";
-import { recentDays, summarizeHabits, whyHabitRefused, type Habit, type HabitGoal } from "./habits.ts";
+import { isFullDay, recentDays, summarizeHabits, whyHabitRefused, type Habit, type HabitGoal } from "./habits.ts";
 
 const today = "2027-03-03"; // A Wednesday
 const done = (habit: Habit, ...dates: string[]) => dates.map((date) => ({ date, habit }));
@@ -40,8 +40,22 @@ test("each habit has only its own days, oldest first", () => {
   });
 });
 
-test("days outside the recent weeks are left out", () => {
-  expect(summaryOf("reading", done("reading", "2027-01-31", "2027-02-01", "2027-03-04"))?.days).toEqual(["2027-02-01"]);
+test("old days are kept for the calendar, and later ones are left out", () => {
+  const days = done("reading", "2025-01-31", "2027-02-01", "2027-03-04");
+  expect(summaryOf("reading", days)).toMatchObject({ days: ["2025-01-31", "2027-02-01"], lastSeven: 0, thisWeek: 0 });
+});
+
+test.each([
+  ["confirmed", true],
+  ["none", true],
+  ["day-off", true],
+  ["skipped", false],
+  ["planned", false],
+  ["needs-answer", false],
+] as const)("with both habits, a day that is %s is full: %s", (state, full) => {
+  expect(isFullDay(state, ["reading", "stretching"])).toBe(full);
+  expect(isFullDay(state, ["reading"])).toBe(false);
+  expect(isFullDay(state, [])).toBe(false);
 });
 
 test("both habits are there before anything is logged", () => {

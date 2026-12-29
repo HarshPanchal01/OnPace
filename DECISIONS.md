@@ -705,3 +705,50 @@ Each entry records what was decided, what else was considered, and what was give
 **Reconsider if:** vacations keep ending streaks. A week made up of days off could then be passed over.
 
 **In one sentence:** leave room for a bad day, not for a bad week.
+
+## 47. The calendar shows habits as a thin line, and a full day in jade
+
+**Date:** 2026-12-29
+
+**Decision:** a day keeps its office colour. A thin line at the bottom is blue for stretching and red for reading, or half each. A full day has a gold edge instead: jade if it was in the office, lavender jade if not. A day off is a sunrise orange. The habit buttons and "Recent weeks" fill with the same blue and red.
+
+**Also considered:**
+- *Filling part of the day with the habit's colour.* It was built first, but made the calendar too busy, and the owner didn't like it.
+- *Dots, small icons, or nothing except the full days.* Dots and icons were crowded next to the check mark on a phone. Marking only full days would hide which habit was done.
+- *Other looks for a full day:* a three-colour ring, a gold frame, a gold medal, confetti, solid gold, platinum, and other metals, gems and night skies. The owner chose from pictures of each.
+
+**Why:** the calendar still answers "am I on pace?" first, and a full day stands out as the only one with a gold edge. Jade builds on the green of an office day. Lavender is what the blue and red of the habits make together, so it needs no office.
+
+**Trade-off:** there are now three greens: planned, in the office and jade. The gold edge and the icons tell them apart. The phone's colour key leaves out full days to save height, but a day's choices name them. The two lines differ only in colour, so a day's choices also name the habits. The lines need lighter shades on the green days and darker ones on the orange days, to be seen there. Red and green are hard to tell apart for some people, so the red line on a green day is much lighter than the green. Red also usually means that something is wrong, so a finished habit has a check mark too.
+
+**In one sentence:** let the everyday marks whisper, so that a full day can shout.
+
+## 48. A full day needs the office only if it was planned
+
+**Date:** 2026-12-29
+
+**Decision:** both habits make a full day, as long as the owner was in if they were due in.
+
+**Also considered:** always needing all three. It's rarer, but weekends and days off could almost never count, and it would reward going in on days the target doesn't need (decision 39).
+
+**Why:** a full day should mean "did everything today asked for".
+
+**Trade-off:** the rule takes a sentence to explain.
+
+**In one sentence:** celebrate a day for what it asked, not for the most it could hold.
+
+## 49. The page gets every habit day at once
+
+**Date:** 2026-12-29. Adds to decision 45.
+
+**Decision:** the habits' answer holds every day each habit was done, not only the recent weeks. The page picks out the month on screen.
+
+**Also considered:** sending each month's habits with that month. It's less data, but a habit tap would make the months loaded in advance out of date.
+
+**Why:** a tap colours the calendar straight away, and changing month needs nothing more.
+
+**Trade-off:** the answer grows by about 10 kB a year before compression.
+
+**Reconsider if:** a tap becomes slow after some years.
+
+**In one sentence:** send a small thing whole, instead of keeping its pieces in step.

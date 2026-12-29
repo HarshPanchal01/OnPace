@@ -52,6 +52,12 @@ export const STATE_NAMES: Record<DayState, string> = {
   none: "Not planned",
 };
 
+/** What was done on a day, for example "Stretched and read". */
+export function describeHabitsDone(done: readonly Habit[]): string {
+  const words = done.map((habit) => HABIT_NAMES[habit].done.toLowerCase()).join(" and ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** How a habit is going, for example "3 of 5" days this week. Without a goal, it's "3 of 7 days". */
 export function describeHabit({ goal, thisWeek, lastSeven }: HabitSummary): string {
   return goal ? `${thisWeek} of ${goal}` : `${lastSeven} of 7 days`;

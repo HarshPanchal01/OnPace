@@ -1,4 +1,5 @@
 import { addDays, daysBetween, mondayOf, type Day } from "./dates.ts";
+import type { DayState } from "./month.ts";
 import { lastReached } from "./progress.ts";
 
 /** The daily habits. Adding one also needs a migration, because the database checks the name. */
@@ -13,7 +14,7 @@ export type HabitGoal = { habit: Habit; from: Day; days: number };
 
 export type HabitSummary = {
   habit: Habit;
-  /** The days it was done in the recent weeks, oldest first. */
+  /** Every day it was done, oldest first. */
   days: Day[];
   /** How many of the last 7 days it was done, counting today. */
   lastSeven: number;
@@ -32,38 +33,33 @@ export type HabitsView = { today: Day; habits: HabitSummary[] };
 
 const WEEKS_SHOWN = 5;
 
-/** The first day of the recent weeks: a Monday, so that today's week is the last one. */
-export const firstRecentDay = (today: Day): Day => addDays(mondayOf(today), -7 * (WEEKS_SHOWN - 1));
-
-/** Every day in the recent weeks, oldest first, up to the Sunday after today. */
+/** Every day in the recent weeks, oldest first. They start on a Monday and end on the Sunday after today. */
 export function recentDays(today: Day): Day[] {
-  const first = firstRecentDay(today);
+  const first = addDays(mondayOf(today), -7 * (WEEKS_SHOWN - 1));
   return daysBetween(first, addDays(first, 7 * WEEKS_SHOWN - 1));
 }
 
 /** Works out what to show. The days must go back to the beginning, for the streaks and milestones. */
 export function summarizeHabits(done: readonly HabitDay[], goals: readonly HabitGoal[], today: Day): HabitsView {
-  const first = firstRecentDay(today);
   const weekAgo = addDays(today, -6);
   const monday = mondayOf(today);
   return {
     today,
     habits: HABITS.map((habit) => {
-      const all = done
+      const days = done
         .filter((day) => day.habit === habit && day.date <= today)
         .map(({ date }) => date)
         .sort();
       const own = goals.filter((goal) => goal.habit === habit).sort((a, b) => (a.from < b.from ? -1 : 1));
-      const days = all.filter((date) => date >= first);
       const goal = goalOn(own, monday)?.days;
-      const milestone = lastReached(all.length, [10, 25], 50);
+      const milestone = lastReached(days.length, [10, 25], 50);
       return {
         habit,
         days,
         lastSeven: days.filter((date) => date >= weekAgo).length,
         thisWeek: days.filter((date) => date >= monday).length,
         ...(goal && { goal }),
-        streak: weekStreak(all, own, monday),
+        streak: weekStreak(days, own, monday),
         ...(milestone && { milestone }),
       };
     }),
@@ -97,6 +93,15 @@ function weekStreak(days: readonly Day[], goals: readonly HabitGoal[], thisMonda
     monday = nextMonday;
   }
   return streak;
+}
+
+/**
+ * Whether a day is worth celebrating: every habit was done, and the owner was in if they were due in.
+ * A weekend or day off can be a full day too, so nothing here is a reason to go in more than planned.
+ */
+export function isFullDay(state: DayState, done: readonly Habit[]): boolean {
+  const officeIsFine = state === "confirmed" || state === "none" || state === "day-off";
+  return officeIsFine && HABITS.every((habit) => done.includes(habit));
 }
 
 /** Why a habit can't be saved for a day, in words for the owner. Undefined if it can. */

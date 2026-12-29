@@ -217,7 +217,7 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Learn:** adding a feature to a live database without disturbing what's there.
 
-**Decided:** only days when a habit was done are stored, and one tap logs while another undoes (decisions 42 to 45). Each habit can have a weekly goal, with a streak and milestones (decision 46).
+**Decided:** only days when a habit was done are stored, and one tap logs while another undoes (decisions 42 to 45). Each habit can have a weekly goal, with a streak and milestones (decision 46). The calendar shows the habits, and a full day is jade or lavender jade (decisions 47 to 49).
 
 **Done when:** both can be logged from the first screen in one tap each.
 

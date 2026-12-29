@@ -438,9 +438,9 @@ describe("habits", () => {
     expect((await log("reading", "2027-02-10")).body.today).toBe("2027-02-10");
   });
 
-  test("an old day is kept, even though it's no longer shown", async () => {
+  test("an old day is sent too, for its month in the calendar", async () => {
     const { body } = await log("reading", "2026-12-01");
-    expect(body.habits[1]).toEqual({ habit: "reading", days: [], lastSeven: 0, thisWeek: 0, streak: 0 });
+    expect(body.habits[1]).toEqual({ habit: "reading", days: ["2026-12-01"], lastSeven: 0, thisWeek: 0, streak: 0 });
     expect(await savedHabits()).toEqual([{ date: "2026-12-01", habit: "reading" }]);
   });
 

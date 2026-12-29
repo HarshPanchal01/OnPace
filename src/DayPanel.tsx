@@ -2,14 +2,16 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { choicesFor } from "../rules/changes.ts";
 import type { Day } from "../rules/dates.ts";
+import { isFullDay, type Habit, type HabitsView } from "../rules/habits.ts";
 import type { Entry, MonthDay, MonthView } from "../rules/month.ts";
 import type { Change } from "./MonthPage.tsx";
 import { Panel, PanelFooter, PanelHeader } from "./Panel.tsx";
 import { FormProblem } from "./Problem.tsx";
-import { choiceName, dayButtonId, dayName, describeDay } from "./text.ts";
+import { choiceName, dayButtonId, dayName, describeDay, describeHabitsDone } from "./text.ts";
 
 type Props = {
   view: MonthView | undefined;
+  habits: HabitsView | undefined;
   openDay: Day | undefined;
   change: Change | undefined;
   onClose: () => void;
@@ -17,7 +19,7 @@ type Props = {
 };
 
 /** The choices for one day. */
-export function DayPanel({ view, openDay, change, onClose, onChoose }: Props) {
+export function DayPanel({ view, habits, openDay, change, onClose, onChoose }: Props) {
   // Keeps the last day in the panel while it closes.
   const [lastDay, setLastDay] = useState(openDay);
   if (openDay && openDay !== lastDay) setLastDay(openDay);
@@ -30,14 +32,17 @@ export function DayPanel({ view, openDay, change, onClose, onChoose }: Props) {
       onClose={onClose}
       beside={shownDay ? document.getElementById(dayButtonId(shownDay)) : null}
     >
-      {view && day && <Choices view={view} day={day} change={change} onChoose={onChoose} />}
+      {view && day && <Choices view={view} day={day} done={habitsOn(habits, day.date)} change={change} onChoose={onChoose} />}
     </Panel>
   );
 }
 
-type ChoicesProps = Pick<Props, "change" | "onChoose"> & { view: MonthView; day: MonthDay };
+type ChoicesProps = Pick<Props, "change" | "onChoose"> & { view: MonthView; day: MonthDay; done: Habit[] };
 
-function Choices({ view, day, change, onChoose }: ChoicesProps) {
+const habitsOn = (view: HabitsView | undefined, date: Day) =>
+  (view?.habits ?? []).filter(({ days }) => days.includes(date)).map(({ habit }) => habit);
+
+function Choices({ view, day, done, change, onChoose }: ChoicesProps) {
   const saving = change?.status === "saving" ? change : undefined;
   // If the day already says what was asked for, it was saved and only the answer got lost.
   const stored = day.entry ?? "clear";
@@ -59,6 +64,12 @@ function Choices({ view, day, change, onChoose }: ChoicesProps) {
   return (
     <>
       <PanelHeader title={dayName(day.date)} description={describeDay(day, view.today)}>
+        {done.length > 0 && (
+          <p className="text-muted-foreground">
+            {isFullDay(day.state, done) && "Full day: "}
+            {describeHabitsDone(done)}
+          </p>
+        )}
         {day.holiday && <p className="pt-2 text-balance text-muted-foreground">{aboutHoliday(day)}</p>}
       </PanelHeader>
       <PanelFooter>

@@ -197,6 +197,7 @@ export function App() {
         onChoose={save}
         // Both come from the last month loaded, because they're the same whichever month is on screen.
         rewards={view && <Rewards rewards={view.rewards} />}
+        habitsView={habits.view}
         habits={<HabitsToday habits={habits} recentOpen={recentOpen} onRecent={openRecent} />}
         catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
       />

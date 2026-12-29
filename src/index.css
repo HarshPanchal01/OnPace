@@ -15,8 +15,14 @@
     --color-ask: var(--ask);
     --color-ask-foreground: var(--ask-foreground);
     --color-ask-border: var(--ask-border);
-    --color-day-off: var(--day-off);
     --color-day-off-foreground: var(--day-off-foreground);
+    --color-stretching: var(--stretching);
+    --color-reading: var(--reading);
+    --color-stretching-solid: var(--stretching-solid);
+    --color-reading-solid: var(--reading-solid);
+    --color-full-day-border: var(--full-day-border);
+    --color-jade-foreground: var(--jade-foreground);
+    --color-lavender-jade-foreground: var(--lavender-jade-foreground);
     --color-success: var(--success);
     --color-warning: var(--warning);
     --color-ring: var(--ring);
@@ -73,8 +79,21 @@
     --ask: oklch(0.962 0.059 95.6);
     --ask-foreground: oklch(0.279 0.077 45.6);
     --ask-border: oklch(0.65 0.145 65);
-    --day-off: oklch(0.94 0.03 236);
-    --day-off-foreground: oklch(0.391 0.085 240.9);
+    /* A day off: a sunrise, from yellow at the top to coral. */
+    --day-off: linear-gradient(170deg, oklch(0.88 0.12 82), oklch(0.79 0.15 58) 55%, oklch(0.73 0.165 38));
+    --day-off-foreground: oklch(0.3 0.085 35);
+    /* The lines for the habits. They have to stand out on every kind of day. */
+    --stretching: oklch(0.55 0.2 260);
+    --reading: oklch(0.58 0.23 27);
+    /* The same colours, to fill a button with white text. */
+    --stretching-solid: oklch(0.55 0.2 260);
+    --reading-solid: oklch(0.57 0.22 27);
+    /* A full day, with a gold edge: jade in the office, and lavender jade on any other day. Shaded like the sunrise. */
+    --full-day-border: oklch(0.76 0.14 82);
+    --jade: linear-gradient(170deg, oklch(0.9 0.115 142), oklch(0.81 0.13 158) 55%, oklch(0.72 0.115 174));
+    --jade-foreground: oklch(0.26 0.06 165);
+    --lavender-jade: linear-gradient(170deg, oklch(0.89 0.07 330), oklch(0.79 0.11 306) 55%, oklch(0.71 0.135 288));
+    --lavender-jade-foreground: oklch(0.27 0.09 300);
     /* The result of the month, as text and as the ring. */
     --success: oklch(0.508 0.105 165.6);
     --warning: oklch(0.53 0.14 50);
@@ -106,11 +125,22 @@
     --ask: oklch(0.33 0.065 75);
     --ask-foreground: oklch(0.94 0.08 90);
     --ask-border: oklch(0.75 0.15 72);
-    --day-off: oklch(0.33 0.055 240);
-    --day-off-foreground: oklch(0.9 0.05 235);
+    /* The lines for the habits. A day off and a full day look the same as on a light page. */
+    --stretching: oklch(0.72 0.15 250);
+    --reading: oklch(0.7 0.2 25);
     /* The result of the month, as text and as the ring. Brighter than the main colour, which is made to go behind text. */
     --success: oklch(0.74 0.14 163);
     --warning: oklch(0.8 0.14 75);
+}
+
+/* In light and dark, the lines for the habits have to be lighter on the green of an office day, and darker on a day off. */
+.habits-on-green {
+    --stretching: oklch(0.83 0.1 240);
+    --reading: oklch(0.835 0.105 22);
+}
+.habits-on-sunrise {
+    --stretching: oklch(0.42 0.18 262);
+    --reading: oklch(0.45 0.19 27);
 }
 
 @layer base {

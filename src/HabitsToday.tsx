@@ -9,6 +9,12 @@ import { Badge } from "./Rewards.tsx";
 import { countDays, dayName, describeHabit, HABIT_NAMES } from "./text.ts";
 import { isSame, type Habits } from "./useHabits.ts";
 
+/** A habit that's done is filled with the colour of its line in the calendar. */
+const LOOKS: Record<Habit, { filled: string; flame: string }> = {
+  stretching: { filled: "bg-stretching-solid text-white hover:bg-stretching-solid", flame: "text-stretching" },
+  reading: { filled: "bg-reading-solid text-white hover:bg-reading-solid", flame: "text-reading" },
+};
+
 type Props = { habits: Habits; recentOpen: boolean; onRecent: (open: boolean) => void };
 
 /** One tap logs a habit for today, and another undoes it. A wrong tap is easy to see here, and changes no target. */
@@ -28,7 +34,10 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
             <Button
               key={habit}
               variant={done ? "default" : "outline"}
-              className="h-12 min-w-0 flex-1 justify-start gap-1.5 px-2 text-left min-[380px]:gap-2 min-[380px]:px-3"
+              className={cn(
+                "h-12 min-w-0 flex-1 justify-start gap-1.5 px-2 text-left min-[380px]:px-3",
+                done && [LOOKS[habit].filled, "hover:brightness-95 dark:hover:brightness-115"],
+              )}
               aria-pressed={done}
               aria-label={`${HABIT_NAMES[habit].done} today`}
               aria-describedby={`${habit}-count`}
@@ -37,21 +46,18 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
               disabled={!today}
               onClick={() => today && toggle(today)}
             >
-              <Icon className={cn("size-4 min-[380px]:size-5", busy && "animate-spin")} />
+              {summary !== undefined && summary.streak > 0 && (
+                // Only says that there's a streak. How long it is, is in the recent weeks. The narrowest phones have no room.
+                <Flame aria-hidden="true" className={cn("hidden size-5 min-[350px]:block", !done && LOOKS[habit].flame)} />
+              )}
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1 min-[380px]:gap-1.5">
                   {busy ? "Saving…" : HABIT_NAMES[habit].done}
-                  {summary !== undefined && summary.streak > 0 && (
-                    // The narrowest phones have no room for it. It's in the recent weeks too.
-                    <span aria-hidden="true" className="hidden items-center text-xs tabular-nums min-[350px]:flex">
-                      <Flame className={cn("size-3.5", !done && "text-success")} />
-                      {summary.streak}
-                    </span>
-                  )}
+                  <Icon className={cn("size-4", busy && "animate-spin")} />
                 </span>
                 <span
                   id={`${habit}-count`}
-                  className={cn("min-h-4 text-xs font-normal", done ? "text-primary-foreground" : "text-muted-foreground")}
+                  className={cn("min-h-4 text-xs font-normal", !done && "text-muted-foreground")}
                 >
                   {summary && describeHabit(summary)}
                   {summary?.goal !== undefined && <span className="max-[379px]:sr-only"> this week</span>}
@@ -112,6 +118,7 @@ function RecentWeeks({ habit, habits: { view, saving, toggle } }: { habit: Habit
         {recentDays(view.today).map((date) => (
           <RecentDay
             key={date}
+            habit={habit}
             date={date}
             today={view.today}
             done={done.includes(date)}
@@ -124,9 +131,9 @@ function RecentWeeks({ habit, habits: { view, saving, toggle } }: { habit: Habit
   );
 }
 
-type RecentDayProps = { date: Day; today: Day; done: boolean; busy: boolean; onToggle: () => void };
+type RecentDayProps = { habit: Habit; date: Day; today: Day; done: boolean; busy: boolean; onToggle: () => void };
 
-function RecentDay({ date, today, done, busy, onToggle }: RecentDayProps) {
+function RecentDay({ habit, date, today, done, busy, onToggle }: RecentDayProps) {
   const size = "flex h-10 items-center justify-center rounded-md text-sm tabular-nums lg:h-8";
   const number = Number(date.slice(8));
   if (date > today) {
@@ -146,7 +153,7 @@ function RecentDay({ date, today, done, busy, onToggle }: RecentDayProps) {
       className={cn(
         size,
         "cursor-pointer border border-border font-medium outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring dark:hover:brightness-115",
-        done ? "border-transparent bg-primary text-primary-foreground" : "bg-background hover:bg-muted",
+        done ? ["border-transparent", LOOKS[habit].filled] : "bg-background hover:bg-muted",
         date === today && "ring-2 ring-foreground ring-offset-1 ring-offset-popover",
       )}
     >

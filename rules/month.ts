@@ -88,6 +88,11 @@ export function summarizeMonth(input: MonthInput): MonthSummary {
   };
 }
 
+/** How much of the target is done. It goes past 100 with extra days, and a month that asks for nothing is complete. */
+export function percentDone(done: number, target: number): number {
+  return target === 0 ? 100 : Math.round((done / target) * 100);
+}
+
 /** The state of each day, with the owner's entry and the public holiday if it has them. */
 export function describeDays(dates: readonly Day[], facts: Facts): MonthDay[] {
   const years = new Set(dates.map((date) => Number(date.slice(0, 4))));

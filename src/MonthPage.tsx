@@ -2,7 +2,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { addMonths, todayInToronto, type Day, type Month } from "../rules/dates.ts";
-import { describeOpenDays, describeResult, type Entry, type MonthView } from "../rules/month.ts";
+import type { HabitsView } from "../rules/habits.ts";
+import { describeOpenDays, describeResult, percentDone, type Entry, type MonthView } from "../rules/month.ts";
 import type { ApiError } from "./api.ts";
 import { Calendar, Tally } from "./Calendar.tsx";
 import { DayPanel } from "./DayPanel.tsx";
@@ -26,11 +27,13 @@ type Props = {
   rewards: ReactNode;
   /** The habits to log today, shown under the streak. */
   habits: ReactNode;
+  /** What is stored about the habits, for the lines in the calendar. */
+  habitsView: HabitsView | undefined;
   /** The questions about past days, shown between the headline and the calendar. */
   catchUp: ReactNode;
 };
 
-export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, onChoose, rewards, habits, catchUp }: Props) {
+export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, onChoose, rewards, habits, habitsView, catchUp }: Props) {
   // The answer to a change belongs to the month on screen, so stay on it until the answer arrives.
   const saving = change?.status === "saving";
   const thisMonth = (view?.today ?? todayInToronto(new Date())).slice(0, 7);
@@ -89,16 +92,17 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
         {rewards}
         {habits}
         {catchUp}
-        <Tally days={view?.days} />
+        <Tally month={month} days={view?.days} habits={habitsView} />
       </div>
       <Calendar
         month={month}
         view={view}
+        habits={habitsView}
         openDay={openDay}
         savingDay={saving ? change.date : undefined}
         onOpenDay={onOpenDay}
       />
-      <DayPanel view={view} openDay={openDay} change={change} onClose={() => onOpenDay(undefined)} onChoose={onChoose} />
+      <DayPanel view={view} habits={habitsView} openDay={openDay} change={change} onClose={() => onOpenDay(undefined)} onChoose={onChoose} />
     </>
   );
 }
@@ -128,9 +132,8 @@ function Headline({ view }: { view: MonthView }) {
   );
 }
 
-/** The ring from the icon, filled by the month. Done is solid and planned is pale. */
+/** The ring from the icon, which is full when the target is met. Done is solid and planned is pale. */
 function Ring({ view: { done, planned, target }, colour }: { view: MonthView; colour: string }) {
-  const whole = Math.max(target, done + planned, 1);
   const arc = (count: number, className: string) => (
     <circle
       cx="48"
@@ -139,7 +142,7 @@ function Ring({ view: { done, planned, target }, colour }: { view: MonthView; co
       // The length of the whole circle counts as 1, so a part of it is a fraction.
       pathLength={1}
       strokeDasharray="1 1"
-      strokeDashoffset={1 - count / whole}
+      strokeDashoffset={1 - Math.min(percentDone(count, target), 100) / 100}
       className={`transition-[stroke-dashoffset] duration-300 ${className}`}
     />
   );
@@ -150,8 +153,9 @@ function Ring({ view: { done, planned, target }, colour }: { view: MonthView; co
         {arc(done + planned, "opacity-35")}
         {arc(done, "")}
       </g>
-      <text x="48" y="49" textAnchor="middle" dominantBaseline="central" className="fill-foreground text-3xl font-semibold tabular-nums">
-        {done}
+      <text x="48" y="49" textAnchor="middle" dominantBaseline="central" className="fill-foreground text-2xl font-semibold tabular-nums">
+        {percentDone(done, target)}
+        <tspan className="text-sm">%</tspan>
       </text>
     </svg>
   );

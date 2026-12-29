@@ -4,7 +4,7 @@ A small private web app that answers one question: **am I on pace this month?**
 
 You choose which weekdays set your monthly office target and which days you usually go in. OnPace fills in the plan, you confirm each day, and it tells you early if you're going to fall short. It also says what to do next, and keeps a streak of the months that met their target.
 
-It also logs two habits, stretching and reading, with one tap each. Give them a weekly goal and it keeps a streak of the weeks that met it.
+It also logs two habits, stretching and reading, with one tap each. Give them a weekly goal and it keeps a streak of the weeks that met it. The calendar marks each with a thin line, and a day with everything done turns to jade.
 
 | The month | One day |
 |---|---|

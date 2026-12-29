@@ -3,6 +3,7 @@ import type { Day } from "./dates.ts";
 import {
   describeDays,
   headline,
+  percentDone,
   summarizeMonth,
   unansweredDays,
   type Entry,
@@ -250,6 +251,22 @@ describe("overriding a public holiday", () => {
       entry: "confirmed",
       holiday: "Canada Day",
     });
+  });
+});
+
+describe("how much of the target is done", () => {
+  test.each([
+    [0, 14, 0],
+    [12, 14, 86],
+    [14, 14, 100],
+    [15, 14, 107],
+  ])("%i of %i days is %i%%", (done, target, percent) => {
+    expect(percentDone(done, target)).toBe(percent);
+  });
+
+  test("a month that asks for no days is complete", () => {
+    expect(percentDone(0, 0)).toBe(100);
+    expect(percentDone(2, 0)).toBe(100);
   });
 });
 

@@ -72,7 +72,7 @@ Only confirmed days count as done. Forgetting to answer must never raise the tot
 | On pace | Done plus planned is at least the target |
 | Short by N | Done plus planned is N below the target |
 
-The result is in large text, such as "Short by 2", with the counts below it. It's amber when the month is short, and green otherwise. A ring beside it fills up with the month: solid for done, pale for planned. A screen reader gets the headline as one sentence.
+The result is in large text, such as "Short by 2", with the counts below it. It's amber when the month is short, and green otherwise. A ring beside it is full when the target is met: solid for done, pale for planned. Inside is the percentage of the target that's done, which goes past 100% with extra days. A screen reader gets the headline as one sentence.
 
 If any days need an answer, the headline says how many, because they could change the result. For example, "0 done, 10 planned, target 12: short by 2. 1 day needs an answer".
 
@@ -137,7 +137,7 @@ The streak is the number of months in a row that met their target:
 ### Look and speed
 
 - Light or dark follows the device, unless "Appearance" in the settings says otherwise. That choice is kept in the browser, so each device has its own, and it isn't part of a backup.
-- Each kind of day has its own icon as well as a colour, in both light and dark.
+- Each kind of day has its own icon as well as a colour, in both light and dark. Habits add their own colours (see "Habits in the calendar").
 - The months before and after the one on screen are loaded in advance, so they appear at once. They're loaded again when shown, in case another device changed something.
 - When the device asks for less motion, the animations are turned off.
 - The phone's back button closes the settings or an open panel, and returns to the month. From the month, it leaves OnPace.
@@ -191,19 +191,26 @@ It has been used on both a phone and a PC to track one full month.
 
 Two daily habits, logged with one tap each. They don't affect the office target, streak or milestones.
 
-- Two buttons under the headline, "Stretched" and "Read", are always about today, whichever month is on screen. One tap logs the habit and another undoes it.
+- Two buttons under the headline, "Stretched" and "Read", are always about today, whichever month is on screen. One tap logs the habit and another undoes it. A habit that's done has a check mark, and fills its button with its colour: blue for stretching, red for reading. "Recent weeks" uses the same colours.
 - A button shows "Saving…" until the change is stored. If saving fails, it says why and goes back to what is stored.
-- Each button also shows how the habit is going: "3 of 5 this week" with a goal, or how many of the last 7 days without one. The narrowest phones leave out "this week" and the streak.
+- Each button also shows how the habit is going: "3 of 5 this week" with a goal, or how many of the last 7 days without one. A flame on the left means that there's a streak, and "Recent weeks" says how long it is. The narrowest phones leave out "this week" and the flame.
 - The calendar icon beside them opens "Recent weeks", which shows five weeks for each habit, Monday to Sunday, ending with the current week. Tapping a day logs or undoes it, for something forgotten or finished after midnight.
 - Only days when it was done are stored. The app never asks about the others, and can't tell "didn't" from "forgot".
 - Any day up to today can be logged, including days before the start date. Later days are refused.
 - If the page was left open past midnight, the next tap loads the new day instead of saving.
 
+### Habits in the calendar
+
+- A thin line at the bottom of a day shows the habits done: blue for stretching, red for reading, or half each. The day keeps its office colour.
+- A full day is a day with both habits, and the office too if it was planned. It has a gold edge and keeps its icon, or gets a check mark if it had none. It's jade if it was in the office, and lavender jade if not.
+- A weekend, a day off or a day that wasn't planned can be a full day. A planned day that was skipped can't, and one that's still planned or needs an answer isn't one yet.
+- A day's choices also name its habits. On a wide screen, the left column counts the days with each habit, and both kinds of full day.
+
 ### Weekly goals
 
 - Each habit can have a goal of 1 to 7 days a week, chosen in the settings and saved at once. Tapping it again removes it. Nothing is chosen until the owner does.
 - Weeks start on Monday. A new goal starts with the current week, and earlier weeks keep the goal they had.
-- The streak is the number of weeks in a row that met their goal. It's beside the habit's name, and in "Recent weeks".
+- The streak is the number of weeks in a row that met their goal. It's shown in "Recent weeks".
 
 | Week | Effect on the streak |
 |---|---|
