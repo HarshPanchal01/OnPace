@@ -122,6 +122,11 @@ export function App() {
     forgetProblem();
   }
 
+  function openSettings() {
+    setSettingsOpen(true);
+    forgetProblem();
+  }
+
   function changeMonth(wanted: Month) {
     setMonth(wanted);
     const answer = ready.current.get(wanted);
@@ -163,7 +168,11 @@ export function App() {
   if (settingsOpen) {
     return (
       <SettingsPage
-        onClose={() => setSettingsOpen(false)}
+        habits={habits}
+        onClose={() => {
+          setSettingsOpen(false);
+          forgetProblem();
+        }}
         // Restoring a file also replaces the habits.
         onChanged={reloadAll}
       />
@@ -177,7 +186,7 @@ export function App() {
   return (
     // Wide screens get two columns: the calendar on the right, and everything else on the left. The second
     // row takes the spare height, so a tall calendar doesn't push the parts on the left away from each other.
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 p-4 pt-6 lg:grid lg:max-w-[120rem] lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:p-6 2xl:grid-cols-[26rem_minmax(0,1fr)]">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4 lg:grid lg:max-w-[120rem] lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-5 lg:p-6 2xl:grid-cols-[26rem_minmax(0,1fr)]">
       <MonthPage
         month={month}
         view={shown}
@@ -191,10 +200,10 @@ export function App() {
         habits={<HabitsToday habits={habits} recentOpen={recentOpen} onRecent={openRecent} />}
         catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
       />
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 lg:gap-5">
         <div className="flex gap-2">
           <DaysOffPanel open={daysOffOpen} onOpen={setDaysOffOpen} onSave={saveSeveral} />
-          <Button variant="outline" className="h-11 flex-1 lg:h-10" onClick={() => setSettingsOpen(true)}>
+          <Button variant="outline" className="h-11 flex-1 lg:h-10" onClick={openSettings}>
             Settings
           </Button>
         </div>

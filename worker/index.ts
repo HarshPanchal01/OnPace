@@ -7,8 +7,8 @@ import {
   type BackupComparison,
 } from "../rules/backup.ts";
 import { whyRangeRefused, whyRefused } from "../rules/changes.ts";
-import { daysBetween, isDay, isMonth, todayInToronto, type Day, type Month } from "../rules/dates.ts";
-import { firstRecentDay, HABITS, summarizeHabits, whyHabitRefused, type HabitsView } from "../rules/habits.ts";
+import { daysBetween, isDay, isMonth, mondayOf, todayInToronto, type Day, type Month } from "../rules/dates.ts";
+import { HABITS, summarizeHabits, whyHabitRefused, type HabitsView } from "../rules/habits.ts";
 import {
   describeDays,
   headline,
@@ -19,21 +19,21 @@ import {
 } from "../rules/month.ts";
 import { changePlan, planOn, upcomingPlans, type SettingsView } from "../rules/plans.ts";
 import { nextStep, rewardsSoFar } from "../rules/progress.ts";
-import { checkBackup, checkChanges, checkEntry, checkSettings, findHabit } from "./input.ts";
+import { checkBackup, checkChanges, checkEntry, checkGoalDays, checkSettings, findHabit } from "./input.ts";
 import { logRequests } from "./log.ts";
 import { requireLogin } from "./login.ts";
 import {
   deleteEntry,
   deleteHabitDay,
   readAllEntries,
-  readAllHabitDays,
   readEntries,
-  readHabitDays,
+  readHabits,
   readSettings,
   restoreBackup,
   saveChanges,
   saveEntry,
   saveHabitDay,
+  saveHabitGoal,
   saveLastDownload,
   saveSettings,
   type Settings,
@@ -123,7 +123,7 @@ app.get("/api/habits", async (c) => {
 // Both changes are safe to repeat, and both answer with what is stored now.
 app.on(["PUT", "DELETE"], "/api/habits/:habit/:date", async (c) => {
   const habit = findHabit(c.req.param("habit"));
-  if (!habit) return c.json({ error: `The habit must be one of: ${HABITS.join(", ")}` }, 400);
+  if (!habit) return c.json({ error: UNKNOWN_HABIT }, 400);
   const date = c.req.param("date");
   if (!isDay(date)) return c.json({ error: NOT_A_DATE }, 400);
   const refusal = whyHabitRefused(date, todayInToronto(new Date()));
@@ -132,6 +132,18 @@ app.on(["PUT", "DELETE"], "/api/habits/:habit/:date", async (c) => {
   if (!(await readSettings(c.env.DB))) return notSetUp(c);
 
   await (c.req.method === "PUT" ? saveHabitDay : deleteHabitDay)(c.env.DB, { date, habit });
+  return sendHabits(c);
+});
+
+/** Changes how many days a week a habit should be done, from this week on. Earlier weeks keep the goal they had. */
+app.put("/api/habit-goals/:habit", async (c) => {
+  const habit = findHabit(c.req.param("habit"));
+  if (!habit) return c.json({ error: UNKNOWN_HABIT }, 400);
+  const days = checkGoalDays(await readBody(c));
+  if (!days.ok) return c.json({ error: days.error }, 400);
+  if (!(await readSettings(c.env.DB))) return notSetUp(c);
+
+  await saveHabitGoal(c.env.DB, { habit, from: mondayOf(todayInToronto(new Date())), days: days.value });
   return sendHabits(c);
 });
 
@@ -221,6 +233,7 @@ app.onError((error, c) => {
   return c.json({ error: "Something went wrong" }, 500);
 });
 
+const UNKNOWN_HABIT = `The habit must be one of: ${HABITS.join(", ")}`;
 const NOT_A_DATE = "The day must be a real date, written YYYY-MM-DD";
 
 /**
@@ -247,12 +260,12 @@ async function sendMonth(c: Context<App>, month: Month, settings: Settings) {
 }
 
 async function sendHabits(c: Context<App>) {
-  const today = todayInToronto(new Date());
-  return c.json<HabitsView>(summarizeHabits(await readHabitDays(c.env.DB, firstRecentDay(today)), today));
+  const { habitDays, habitGoals } = await readHabits(c.env.DB);
+  return c.json<HabitsView>(summarizeHabits(habitDays, habitGoals, todayInToronto(new Date())));
 }
 
 async function makeBackup(db: D1Database, { startDate, plans }: Settings): Promise<Backup> {
-  const [entries, habitDays] = await Promise.all([readAllEntries(db), readAllHabitDays(db)]);
+  const [entries, habits] = await Promise.all([readAllEntries(db), readHabits(db)]);
   return {
     app: "onpace",
     version: BACKUP_VERSION,
@@ -260,7 +273,7 @@ async function makeBackup(db: D1Database, { startDate, plans }: Settings): Promi
     startDate,
     plans,
     days: Array.from(entries, ([date, entry]) => ({ date, entry })),
-    habitDays,
+    ...habits,
   };
 }
 

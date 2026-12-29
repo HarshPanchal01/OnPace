@@ -9,9 +9,11 @@ import type { PlanPeriod, PlanWeekday, SettingsView } from "../rules/plans.ts";
 import { asApiError, cancelUpcoming, loadSettings, saveSettings, type ApiError } from "./api.ts";
 import { ReplaceData, RestoreForm, YourData } from "./Backup.tsx";
 import { DateInput } from "./DateInput.tsx";
+import { HabitGoals } from "./HabitGoals.tsx";
 import { FormProblem } from "./Problem.tsx";
 import { fullDayName } from "./text.ts";
 import { ThemeChoice } from "./Theme.tsx";
+import type { Habits } from "./useHabits.ts";
 
 const WEEKDAYS: [PlanWeekday, short: string, name: string][] = [
   [1, "Mon", "Monday"],
@@ -64,7 +66,7 @@ function SettingsForm({ current, onSaved }: FormProps) {
       onSubmit={submit}
       className={cn(
         "flex flex-col gap-6",
-        current && "lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:gap-0 lg:rounded-xl lg:border",
+        current && "lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:gap-0 lg:rounded-xl lg:border",
       )}
       // Tells the fields to put the question on the left and its answer on the right.
       data-rows={current && ""}
@@ -289,8 +291,10 @@ export function SetupPage({ onSaved }: { onSaved: () => Promise<void> }) {
   );
 }
 
+type SettingsPageProps = { habits: Habits; onChanged: () => Promise<void>; onClose: () => void };
+
 /** Changes the settings later on. */
-export function SettingsPage({ onChanged, onClose }: { onChanged: () => Promise<void>; onClose: () => void }) {
+export function SettingsPage({ habits, onChanged, onClose }: SettingsPageProps) {
   const [current, setCurrent] = useState<SettingsView>();
   const [problem, setProblem] = useState<ApiError>();
 
@@ -313,7 +317,7 @@ export function SettingsPage({ onChanged, onClose }: { onChanged: () => Promise<
       {problem && <FormProblem problem={problem} />}
       {!current && !problem && <p className="text-muted-foreground">Loading…</p>}
       {current && (
-        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:items-start">
           <Upcoming
             changes={current.upcoming}
             onCancel={async (from) => {
@@ -328,6 +332,10 @@ export function SettingsPage({ onChanged, onClose }: { onChanged: () => Promise<
               onClose();
             }}
           />
+          <hr className="lg:hidden" />
+          <div className={cn("lg:col-start-2", CARD)}>
+            <HabitGoals habits={habits} />
+          </div>
           <hr className="lg:hidden" />
           <div className={cn("lg:col-start-2", CARD)}>
             <ThemeChoice />

@@ -1,7 +1,7 @@
 import { BACKUP_VERSION, type Backup } from "../rules/backup.ts";
 import { MAX_DAYS_AT_ONCE, whyRefused, type DayChange } from "../rules/changes.ts";
-import { isDay, type Day } from "../rules/dates.ts";
-import { HABITS, whyHabitRefused, type Habit, type HabitDay } from "../rules/habits.ts";
+import { isDay, mondayOf, type Day } from "../rules/dates.ts";
+import { HABITS, whyHabitRefused, type Habit, type HabitDay, type HabitGoal } from "../rules/habits.ts";
 import { ENTRIES, type Entry } from "../rules/month.ts";
 import type { PlanPeriod, PlanWeekday, SettingsChange } from "../rules/plans.ts";
 
@@ -15,6 +15,12 @@ export function checkEntry(body: unknown): Checked<Entry> {
 }
 
 export const findHabit = (name: unknown): Habit | undefined => HABITS.find((known) => known === name);
+
+export function checkGoalDays(body: unknown): Checked<number> {
+  const days = field(body, "days");
+  if (typeof days === "number" && Number.isInteger(days) && days >= 0 && days <= 7) return { ok: true, value: days };
+  return { ok: false, error: "A goal must be a whole number of days, from 1 to 7, or 0 for no goal" };
+}
 
 export function checkChanges(body: unknown): Checked<DayChange[]> {
   const list = field(body, "changes");
@@ -69,7 +75,7 @@ export function checkBackup(body: unknown, today: Day): Checked<Backup> {
   if (typeof version === "number" && version > BACKUP_VERSION) {
     return { ok: false, error: "This file comes from a newer version of OnPace. Update this copy first" };
   }
-  if (version !== 1 && version !== BACKUP_VERSION) return damaged("its version is missing");
+  if (version !== 1 && version !== 2 && version !== BACKUP_VERSION) return damaged("its version is missing");
 
   const startDate = field(body, "startDate");
   if (typeof startDate !== "string" || !isDay(startDate)) return damaged("its start date isn't a real date");
@@ -121,9 +127,25 @@ export function checkBackup(body: unknown, today: Day): Checked<Backup> {
   }
   if (hasRepeats(habitDays.map(({ date, habit }) => `${date} ${habit}`))) return damaged("it has the same habit twice on one day");
 
+  // Versions 1 and 2 are from before habits had goals.
+  const goalList = version < 3 ? [] : field(body, "habitGoals");
+  if (!Array.isArray(goalList)) return damaged("its list of goals is missing");
+  const habitGoals: HabitGoal[] = [];
+  for (const item of goalList) {
+    const habit = findHabit(field(item, "habit"));
+    const from = field(item, "from");
+    const goal = checkGoalDays(item);
+    if (!habit || !goal.ok) return damaged("one of its goals is unknown");
+    if (typeof from !== "string" || !isDay(from) || from !== mondayOf(from) || from > today) {
+      return damaged("a goal doesn't start on a Monday up to today");
+    }
+    habitGoals.push({ habit, from, days: goal.value });
+  }
+  if (hasRepeats(habitGoals.map(({ habit, from }) => `${habit} ${from}`))) return damaged("two goals start in the same week");
+
   return {
     ok: true,
-    value: { app: "onpace", version: BACKUP_VERSION, downloadedOn, startDate, plans, days, habitDays },
+    value: { app: "onpace", version: BACKUP_VERSION, downloadedOn, startDate, plans, days, habitDays, habitGoals },
   };
 }
 

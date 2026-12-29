@@ -128,6 +128,7 @@ The streak is the number of months in a row that met their target:
 - The phone has one column. A window at least 1024 pixels wide has two: the headline, habits, questions and buttons on the left, and a calendar on the right that fills the rest of the window.
 - On a wide screen, each kind of day has a count next to its colour in the left column. From 1280 pixels, each day also says what it is, such as "Planned" or the name of a holiday.
 - A day's choices open at the bottom of the screen on a phone, and can be swiped away. On a wide screen, they open in a box next to the day.
+- On a phone, the habits take one row, so that "Several days off" and "Settings" stay on the screen, or close to it.
 - "Several days off" and "Recent weeks" open the same way on a phone, and are a window in the middle of a wide screen.
 - On a wide screen, the settings have named groups. "Save" is inside the border around "Target and plan" and "Tracking", because it covers both. "Your data" is separate. A line next to "Save" says whether anything has changed.
 - The left and right arrow keys change the month, except in a field, a row of choices or an open panel.
@@ -148,7 +149,7 @@ The streak is the number of months in a row that met their target:
 - When the last download is more than 30 days old, the month page shows a reminder with the same button. Before the first download, the 30 days count from the start date.
 - The day of the last download is noted only after the page has received the whole file. The app can't tell whether the browser then kept it.
 - A new copy can restore a file on the setup page.
-- A file from before there were habits still restores, with none in it. If it replaces data, the habits stored there are removed too, and the comparison shows how many there are.
+- Files from before there were habits or goals still restore, without them. If it replaces data, the habits stored there are removed too, and the comparison shows how many there are.
 - A copy with data can restore one in the settings. The file replaces everything, and the two are never merged. The page first compares the file with what's stored, then downloads the current data, and only then offers to replace it.
 - The API refuses to replace existing data unless the request asks for that.
 - The whole file is checked first, and all of it is restored or none of it. If a replacement fails, the old data stays. A file from a newer version of OnPace is refused.
@@ -192,12 +193,28 @@ Two daily habits, logged with one tap each. They don't affect the office target,
 
 - Two buttons under the headline, "Stretched" and "Read", are always about today, whichever month is on screen. One tap logs the habit and another undoes it.
 - A button shows "Saving…" until the change is stored. If saving fails, it says why and goes back to what is stored.
-- Below each button is how many of the last 7 days it was done, counting today.
-- "Recent weeks" shows five weeks for each habit, Monday to Sunday, ending with the current week. Tapping a day logs or undoes it, for something forgotten or finished after midnight.
+- Each button also shows how the habit is going: "3 of 5 this week" with a goal, or how many of the last 7 days without one. The narrowest phones leave out "this week" and the streak.
+- The calendar icon beside them opens "Recent weeks", which shows five weeks for each habit, Monday to Sunday, ending with the current week. Tapping a day logs or undoes it, for something forgotten or finished after midnight.
 - Only days when it was done are stored. The app never asks about the others, and can't tell "didn't" from "forgot".
 - Any day up to today can be logged, including days before the start date. Later days are refused.
 - If the page was left open past midnight, the next tap loads the new day instead of saving.
-- The goal for stretching is every day, but it isn't tracked as a target. Reading has no goal for now.
+
+### Weekly goals
+
+- Each habit can have a goal of 1 to 7 days a week, chosen in the settings and saved at once. Tapping it again removes it. Nothing is chosen until the owner does.
+- Weeks start on Monday. A new goal starts with the current week, and earlier weeks keep the goal they had.
+- The streak is the number of weeks in a row that met their goal. It's beside the habit's name, and in "Recent weeks".
+
+| Week | Effect on the streak |
+|---|---|
+| Goal met, including the current week | Adds 1 |
+| Current week, goal not met yet | None |
+| No goal that week | None |
+| The week a goal was set or changed in, if it wasn't met | None |
+| Any other week that missed its goal | Ends it |
+
+- Milestones are 10, 25 and 50 days, then every 50, counting every day the habit was ever done. "Recent weeks" shows the highest one reached.
+- Correcting an old day also corrects the streak and milestone.
 
 ## Stored data
 
@@ -206,6 +223,7 @@ Two daily habits, logged with one tap each. They don't affect the office target,
 | `office_days` | date | Added by hand, confirmed, skipped or day off |
 | `weekly_plans` | change to the plan or target | The planned weekdays, the target days, and the day they start |
 | `habit_days` | date and habit | A day when stretching or reading was done |
+| `habit_goals` | habit and the week it starts | How many days a week, or 0 when the goal was removed |
 | `settings` | copy of OnPace, so one row at most | Tracking start date, and the day of the last download |
 
 Days that come from the weekly plan are calculated, so they have no row until they're answered or changed. The database itself should reject invalid data, such as two rows for one date or an unknown state.
@@ -225,6 +243,7 @@ Days that come from the weekly plan are calculated, so they have no row until th
   - a change to the plan or target that starts in the past, or cancelling one that has started.
   - restoring a file that is damaged, comes from another app or has an entry the app wouldn't allow.
   - logging a habit on a day that hasn't happened yet, or an unknown habit.
+  - a goal that isn't a whole number of days from 0 to 7.
   - an impossible date, an unknown kind of entry, a weekend in the weekly plan or target days, or no target days.
 
 ## Later versions

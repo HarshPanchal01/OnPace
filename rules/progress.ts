@@ -84,7 +84,7 @@ function monthsSoFar({ today, startDate }: Facts): Month[] {
 }
 
 /** The highest milestone in a count: the early ones first, then every multiple of a number. */
-function lastReached(count: number, early: readonly number[], every: number): number | undefined {
+export function lastReached(count: number, early: readonly number[], every: number): number | undefined {
   if (count >= every) return count - (count % every);
   return early.findLast((milestone) => milestone <= count);
 }

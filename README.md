@@ -4,7 +4,7 @@ A small private web app that answers one question: **am I on pace this month?**
 
 You choose which weekdays set your monthly office target and which days you usually go in. OnPace fills in the plan, you confirm each day, and it tells you early if you're going to fall short. It also says what to do next, and keeps a streak of the months that met their target.
 
-It also logs two daily habits, stretching and reading, with one tap each.
+It also logs two habits, stretching and reading, with one tap each. Give them a weekly goal and it keeps a streak of the weeks that met it.
 
 | The month | One day |
 |---|---|
@@ -34,7 +34,7 @@ flowchart LR
     push["Push to GitHub"] -- "test, update the database, deploy" --> worker
 ```
 
-- **Only facts are stored:** your answers, days off, habits, plans and start date. Targets, totals and streaks are worked out each time.
+- **Only facts are stored:** your answers, days off, habits, goals, plans and start date. Targets, totals and streaks are worked out each time.
 - **The sign-in is checked twice.** Cloudflare Access stops strangers, and the API checks the signed token itself, so one wrong setting doesn't open your data.
 - **"Today" is the date in Toronto**, whatever time zone the server uses.
 

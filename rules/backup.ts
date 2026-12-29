@@ -1,13 +1,13 @@
 import { addDays, type Day } from "./dates.ts";
-import type { HabitDay } from "./habits.ts";
+import type { HabitDay, HabitGoal } from "./habits.ts";
 import type { Entry } from "./month.ts";
 import type { PlanPeriod } from "./plans.ts";
 
 /**
  * Goes up when an older copy of OnPace could no longer restore the file without losing something.
- * Version 2 added the habits. A file from version 1 still restores, with no habits in it.
+ * Version 2 added the habits, and version 3 their goals. Older files still restore, without what they lack.
  */
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 /** Everything OnPace stores, as one file. Totals aren't in it, because they're worked out again. */
 export type Backup = {
@@ -18,6 +18,7 @@ export type Backup = {
   plans: PlanPeriod[];
   days: { date: Day; entry: Entry }[];
   habitDays: HabitDay[];
+  habitGoals: HabitGoal[];
 };
 
 /** Enough about a file, or about what is stored now, for the owner to tell them apart. */

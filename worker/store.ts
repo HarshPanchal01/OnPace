@@ -1,7 +1,7 @@
 import type { Backup } from "../rules/backup.ts";
 import type { DayChange } from "../rules/changes.ts";
 import type { Day } from "../rules/dates.ts";
-import type { HabitDay } from "../rules/habits.ts";
+import type { Habit, HabitDay, HabitGoal } from "../rules/habits.ts";
 import type { Entry } from "../rules/month.ts";
 import type { PlanPeriod, PlanWeekday } from "../rules/plans.ts";
 
@@ -18,6 +18,7 @@ export type Settings = {
 type SettingsRow = { start_date: Day; last_download: Day | null };
 type PlanRow = { from_date: Day; weekdays: string; target_weekdays: string };
 type DayRow = { date: Day; entry: Entry };
+type GoalRow = { habit: Habit; from_date: Day; days: number };
 
 /** The settings, or undefined if OnPace hasn't been set up yet. */
 export async function readSettings(db: D1Database): Promise<Settings | undefined> {
@@ -81,10 +82,10 @@ export async function saveLastDownload(db: D1Database, today: Day) {
  */
 export async function restoreBackup(
   db: D1Database,
-  { startDate, downloadedOn, plans, days, habitDays }: Backup,
+  { startDate, downloadedOn, plans, days, habitDays, habitGoals }: Backup,
   { replace }: { replace: boolean },
 ) {
-  const tables = ["habit_days", "office_days", "weekly_plans", "settings"];
+  const tables = ["habit_goals", "habit_days", "office_days", "weekly_plans", "settings"];
   await db.batch([
     ...(replace ? tables.map((table) => db.prepare(`DELETE FROM ${table}`)) : []),
     db.prepare("INSERT INTO settings (id, start_date, last_download) VALUES (1, ?, ?)").bind(startDate, downloadedOn),
@@ -95,6 +96,12 @@ export async function restoreBackup(
     db
       .prepare("INSERT INTO habit_days (date, habit) SELECT value ->> 'date', value ->> 'habit' FROM json_each(?)")
       .bind(JSON.stringify(habitDays)),
+    db
+      .prepare(
+        `INSERT INTO habit_goals (habit, from_date, days)
+         SELECT value ->> 'habit', value ->> 'from', value ->> 'days' FROM json_each(?)`,
+      )
+      .bind(JSON.stringify(habitGoals)),
   ]);
 }
 
@@ -144,17 +151,28 @@ export async function deleteEntry(db: D1Database, date: Day) {
   await db.prepare("DELETE FROM office_days WHERE date = ?").bind(date).run();
 }
 
-/** The days any habit was done, from one day on, in order. */
-export async function readHabitDays(db: D1Database, first: Day): Promise<HabitDay[]> {
-  const { results } = await db
-    .prepare("SELECT date, habit FROM habit_days WHERE date >= ? ORDER BY date, habit")
-    .bind(first)
-    .all<HabitDay>();
-  return results;
+/** Every day any habit was done since the beginning, and every goal. That's at most two rows a day. */
+export async function readHabits(db: D1Database): Promise<{ habitDays: HabitDay[]; habitGoals: HabitGoal[] }> {
+  const [days, goals] = await Promise.all([
+    db.prepare("SELECT date, habit FROM habit_days ORDER BY date, habit").all<HabitDay>(),
+    db.prepare("SELECT habit, from_date, days FROM habit_goals ORDER BY from_date, habit").all<GoalRow>(),
+  ]);
+  return {
+    habitDays: days.results,
+    habitGoals: goals.results.map(({ habit, from_date, days }) => ({ habit, from: from_date, days })),
+  };
 }
 
-/** Every day any habit was done since the beginning. */
-export const readAllHabitDays = (db: D1Database) => readHabitDays(db, "1000-01-01");
+/** Saves a goal, replacing any that started in the same week. */
+export async function saveHabitGoal(db: D1Database, { habit, from, days }: HabitGoal) {
+  await db
+    .prepare(
+      `INSERT INTO habit_goals (habit, from_date, days) VALUES (?, ?, ?)
+       ON CONFLICT (habit, from_date) DO UPDATE SET days = excluded.days`,
+    )
+    .bind(habit, from, days)
+    .run();
+}
 
 /** Notes that a habit was done. Saving it again changes nothing. */
 export async function saveHabitDay(db: D1Database, { date, habit }: HabitDay) {

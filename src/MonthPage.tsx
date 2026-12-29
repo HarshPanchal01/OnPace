@@ -52,7 +52,7 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
 
   return (
     <>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 lg:gap-5">
         <header className="flex items-center gap-1">
           <h1 className="mr-auto text-2xl font-semibold">{monthName(month)}</h1>
           {month !== thisMonth && (

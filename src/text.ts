@@ -1,5 +1,5 @@
 import type { Day, Month } from "../rules/dates.ts";
-import type { Habit } from "../rules/habits.ts";
+import type { Habit, HabitSummary } from "../rules/habits.ts";
 import type { DayState, Entry, MonthDay } from "../rules/month.ts";
 import type { NextStep } from "../rules/progress.ts";
 
@@ -51,6 +51,11 @@ export const STATE_NAMES: Record<DayState, string> = {
   "day-off": "Day off",
   none: "Not planned",
 };
+
+/** How a habit is going, for example "3 of 5" days this week. Without a goal, it's "3 of 7 days". */
+export function describeHabit({ goal, thisWeek, lastSeven }: HabitSummary): string {
+  return goal ? `${thisWeek} of ${goal}` : `${lastSeven} of 7 days`;
+}
 
 /** What a habit is called, and what its button says. */
 export const HABIT_NAMES: Record<Habit, { name: string; done: string }> = {

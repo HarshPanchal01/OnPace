@@ -1,11 +1,12 @@
-import { Check, ChevronRight, Circle, LoaderCircle } from "lucide-react";
+import { CalendarDays, Check, Circle, Flame, LoaderCircle, Medal } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import type { Day } from "../rules/dates.ts";
 import { HABITS, recentDays, type Habit } from "../rules/habits.ts";
 import { Panel, PanelFooter, PanelHeader } from "./Panel.tsx";
 import { FormProblem } from "./Problem.tsx";
-import { dayName, HABIT_NAMES } from "./text.ts";
+import { Badge } from "./Rewards.tsx";
+import { countDays, dayName, describeHabit, HABIT_NAMES } from "./text.ts";
 import { isSame, type Habits } from "./useHabits.ts";
 
 type Props = { habits: Habits; recentOpen: boolean; onRecent: (open: boolean) => void };
@@ -14,23 +15,9 @@ type Props = { habits: Habits; recentOpen: boolean; onRecent: (open: boolean) =>
 export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
   const { view, saving, saveProblem, toggle } = habits;
   return (
-    <section aria-labelledby="habits-today" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <h2 id="habits-today" className="font-medium">
-          Today
-        </h2>
-        <Button
-          variant="ghost"
-          className="-mr-2 h-11 gap-0.5 px-2 text-muted-foreground lg:h-8"
-          aria-haspopup="dialog"
-          aria-expanded={recentOpen}
-          onClick={() => onRecent(true)}
-        >
-          Recent weeks
-          <ChevronRight />
-        </Button>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
+    <section aria-label="Habits today" className="flex flex-col gap-2">
+      {/* One row, so that on a phone the buttons below the calendar stay on the screen. */}
+      <div className="flex gap-2">
         {HABITS.map((habit) => {
           const summary = view?.habits.find((other) => other.habit === habit);
           const today = view && { habit, date: view.today };
@@ -38,26 +25,53 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
           const busy = today !== undefined && saving.some((day) => isSame(day, today));
           const Icon = busy ? LoaderCircle : done ? Check : Circle;
           return (
-            <div key={habit} className="flex flex-col gap-1">
-              <Button
-                variant={done ? "default" : "outline"}
-                className="h-12 text-base lg:h-10 lg:text-sm"
-                aria-pressed={done}
-                aria-describedby={`${habit}-count`}
-                // Not disabled while it's saving, because that would take the keyboard's place on the page away.
-                aria-busy={busy}
-                disabled={!today}
-                onClick={() => today && toggle(today)}
-              >
-                <Icon className={cn(busy && "animate-spin")} />
-                {busy ? "Saving…" : HABIT_NAMES[habit].done}
-              </Button>
-              <p id={`${habit}-count`} className="min-h-4 text-center text-xs text-muted-foreground">
-                {summary && `${summary.lastSeven} of the last 7 days`}
-              </p>
-            </div>
+            <Button
+              key={habit}
+              variant={done ? "default" : "outline"}
+              className="h-12 min-w-0 flex-1 justify-start gap-1.5 px-2 text-left min-[380px]:gap-2 min-[380px]:px-3"
+              aria-pressed={done}
+              aria-label={`${HABIT_NAMES[habit].done} today`}
+              aria-describedby={`${habit}-count`}
+              // Not disabled while it's saving, because that would take the keyboard's place on the page away.
+              aria-busy={busy}
+              disabled={!today}
+              onClick={() => today && toggle(today)}
+            >
+              <Icon className={cn("size-4 min-[380px]:size-5", busy && "animate-spin")} />
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="flex items-center gap-1.5">
+                  {busy ? "Saving…" : HABIT_NAMES[habit].done}
+                  {summary !== undefined && summary.streak > 0 && (
+                    // The narrowest phones have no room for it. It's in the recent weeks too.
+                    <span aria-hidden="true" className="hidden items-center text-xs tabular-nums min-[350px]:flex">
+                      <Flame className={cn("size-3.5", !done && "text-success")} />
+                      {summary.streak}
+                    </span>
+                  )}
+                </span>
+                <span
+                  id={`${habit}-count`}
+                  className={cn("min-h-4 text-xs font-normal", done ? "text-primary-foreground" : "text-muted-foreground")}
+                >
+                  {summary && describeHabit(summary)}
+                  {summary?.goal !== undefined && <span className="max-[379px]:sr-only"> this week</span>}
+                  {summary !== undefined && summary.streak > 0 && <span className="sr-only">, {summary.streak}-week streak</span>}
+                </span>
+              </span>
+            </Button>
           );
         })}
+        <Button
+          variant="outline"
+          className="size-12"
+          aria-label="Recent weeks"
+          title="Recent weeks"
+          aria-haspopup="dialog"
+          aria-expanded={recentOpen}
+          onClick={() => onRecent(true)}
+        >
+          <CalendarDays className="size-5" />
+        </Button>
       </div>
       {saveProblem && !recentOpen && <FormProblem problem={saveProblem} />}
 
@@ -78,12 +92,17 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
 /** Five weeks of one habit, where an earlier day can be corrected. */
 function RecentWeeks({ habit, habits: { view, saving, toggle } }: { habit: Habit; habits: Habits }) {
   if (!view) return null;
-  const done = view.habits.find((other) => other.habit === habit)?.days ?? [];
+  const summary = view.habits.find((other) => other.habit === habit);
+  const done = summary?.days ?? [];
   return (
     <section aria-labelledby={`recent-${habit}`} className="flex flex-col gap-2">
-      <h3 id={`recent-${habit}`} className="text-base font-medium">
-        {HABIT_NAMES[habit].name}
-      </h3>
+      <div className="flex min-h-6 items-center gap-2">
+        <h3 id={`recent-${habit}`} className="mr-auto text-base font-medium">
+          {HABIT_NAMES[habit].name}
+        </h3>
+        {summary !== undefined && summary.streak > 0 && <Badge icon={Flame}>{summary.streak}-week streak</Badge>}
+        {summary?.milestone !== undefined && <Badge icon={Medal}>{countDays(summary.milestone)}</Badge>}
+      </div>
       <div className="grid grid-cols-7 gap-1">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => (
           <div key={name} aria-hidden="true" className="text-center text-xs text-muted-foreground">

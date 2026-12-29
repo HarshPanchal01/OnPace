@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { todayInToronto } from "../rules/dates.ts";
-import type { HabitDay, HabitsView } from "../rules/habits.ts";
-import { asApiError, changeHabit, loadHabits, type ApiError } from "./api.ts";
+import type { Habit, HabitDay, HabitsView } from "../rules/habits.ts";
+import { asApiError, changeHabit, changeHabitGoal, loadHabits, type ApiError } from "./api.ts";
 
 export type Habits = {
   /** What is stored. Missing until it has been loaded. */
@@ -13,6 +13,10 @@ export type Habits = {
   load: () => Promise<void>;
   /** Logs a habit for a day, or undoes it if it's logged already. */
   toggle: (day: HabitDay) => void;
+  /** The habits whose goal is being changed. */
+  savingGoals: readonly Habit[];
+  /** Changes how many days a week a habit should be done. 0 removes the goal. */
+  setGoal: (habit: Habit, days: number) => void;
   /** Puts an old failure away. */
   forgetProblem: () => void;
 };
@@ -26,6 +30,7 @@ export const isSame = (a: HabitDay, b: HabitDay) => a.habit === b.habit && a.dat
 export function useHabits(onNewDay: () => void): Habits {
   const [view, setView] = useState<HabitsView>();
   const [saving, setSaving] = useState<readonly HabitDay[]>([]);
+  const [savingGoals, setSavingGoals] = useState<readonly Habit[]>([]);
   const [loadProblem, setLoadProblem] = useState<ApiError>();
   const [saveProblem, setSaveProblem] = useState<ApiError>();
 
@@ -65,18 +70,26 @@ export function useHabits(onNewDay: () => void): Habits {
     };
   }, [load]);
 
-  async function save(day: HabitDay, done: boolean) {
+  /** Sends a change after the ones before it. `isStored` tells whether an answer already has it. */
+  function save(send: () => Promise<HabitsView>, isStored: (view: HabitsView) => boolean): Promise<void> {
+    // An answer asked for before this change would arrive without it.
+    loading.current?.abort();
+    setSaveProblem(undefined);
+    waiting.current += 1;
+    return (lastSave.current = lastSave.current.then(() => sendNow(send, isStored)));
+  }
+
+  async function sendNow(send: () => Promise<HabitsView>, isStored: (view: HabitsView) => boolean) {
     try {
-      setView(await changeHabit(day, done));
+      setView(await send());
       setLoadProblem(undefined);
     } catch (error) {
       // If only the answer got lost, the change was saved. Loading again shows which it was.
       const stored = await loadHabits().catch(() => undefined);
       if (stored) setView(stored);
-      if (!stored || isLogged(stored, day) !== done) setSaveProblem(asApiError(error));
+      if (!stored || !isStored(stored)) setSaveProblem(asApiError(error));
     } finally {
       waiting.current -= 1;
-      setSaving((days) => days.filter((other) => !isSame(other, day)));
     }
   }
 
@@ -88,15 +101,23 @@ export function useHabits(onNewDay: () => void): Habits {
       onNewDay();
       return;
     }
-    // An answer asked for before this change would arrive without it.
-    loading.current?.abort();
-    setSaveProblem(undefined);
-    setSaving((days) => [...days, day]);
-    waiting.current += 1;
     const done = !isLogged(view, day);
-    lastSave.current = lastSave.current.then(() => save(day, done));
+    setSaving((days) => [...days, day]);
+    void save(
+      () => changeHabit(day, done),
+      (stored) => isLogged(stored, day) === done,
+    ).then(() => setSaving((days) => days.filter((other) => !isSame(other, day))));
+  }
+
+  function setGoal(habit: Habit, days: number) {
+    if (savingGoals.includes(habit)) return;
+    setSavingGoals((habits) => [...habits, habit]);
+    void save(
+      () => changeHabitGoal(habit, days),
+      (stored) => stored.habits.some((summary) => summary.habit === habit && (summary.goal ?? 0) === days),
+    ).then(() => setSavingGoals((habits) => habits.filter((other) => other !== habit)));
   }
 
   const forgetProblem = useCallback(() => setSaveProblem(undefined), []);
-  return { view, saving, loadProblem, saveProblem, load, toggle, forgetProblem };
+  return { view, saving, savingGoals, loadProblem, saveProblem, load, toggle, setGoal, forgetProblem };
 }

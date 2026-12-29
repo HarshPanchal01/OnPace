@@ -659,7 +659,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 44. Habits take one tap, and today's buttons undo themselves
 
-**Date:** 2026-12-29. Decision 20 still applies to office days.
+**Date:** 2026-12-29. Decision 20 still applies to office days. Habits can now have a goal (see decision 46).
 
 **Decision:** a tap on "Stretched" or "Read" saves at once, and a second tap undoes it. Earlier days are corrected in "Recent weeks". There's no goal or target yet, only a count of the last 7 days.
 
@@ -686,3 +686,22 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** one more request each time the page opens. When two changes are made together, the second waits for the first.
 
 **In one sentence:** data that changes together travels together, and the rest doesn't.
+
+## 46. Habits have a weekly goal, and the streak counts weeks
+
+**Date:** 2026-12-29. Changes the "no goal" part of decision 44.
+
+**Decision:** the owner can choose how many days a week each habit should be done. The streak counts weeks that met the goal, and milestones count days. Each goal is stored with the week it started.
+
+**Also considered:**
+- *A streak of days in a row.* Nothing new to store, but one sick day resets it to zero, and it pushes a habit to be daily even when that isn't wanted.
+- *Milestones only.* The simplest, but there's little to see from week to week.
+- *Keeping only the current goal.* One row less, but raising a goal would make past weeks look missed (as in decisions 22 and 25).
+
+**Why:** a weekly goal allows for a missed day and answers "am I on pace?" for habits too. It rewards the goal, like the office streak (decision 39).
+
+**Trade-off:** a whole week away still ends a streak, because habits don't know about days off. The week a goal is changed in can't end one, so changing it every week would keep a streak alive.
+
+**Reconsider if:** vacations keep ending streaks. A week made up of days off could then be passed over.
+
+**In one sentence:** leave room for a bad day, not for a bad week.

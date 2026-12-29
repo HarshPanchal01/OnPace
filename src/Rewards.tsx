@@ -1,4 +1,5 @@
 import { CalendarCheck, Flame, Medal, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Rewards as RewardsSoFar } from "../rules/progress.ts";
 
 /**
@@ -17,11 +18,20 @@ export function Rewards({ rewards: { streak, milestones } }: { rewards: RewardsS
   return (
     <ul aria-label="Streak and milestones" className="flex flex-wrap gap-2">
       {reached.map(([Icon, text]) => (
-        <li key={text} className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium">
-          <Icon aria-hidden="true" className="size-3.5 shrink-0 text-success" />
-          {text}
+        <li key={text}>
+          <Badge icon={Icon}>{text}</Badge>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Something that has been reached. */
+export function Badge({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium whitespace-nowrap">
+      <Icon aria-hidden="true" className="size-3.5 shrink-0 text-success" />
+      {children}
+    </span>
   );
 }

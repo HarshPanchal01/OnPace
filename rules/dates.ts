@@ -38,6 +38,11 @@ export function addDays(day: Day, count: number): Day {
   return fromUtc(date);
 }
 
+/** The Monday of a day's week. A Monday is its own. */
+export function mondayOf(day: Day): Day {
+  return addDays(day, -((weekdayOf(day) + 6) % 7));
+}
+
 export function addMonths(month: Month, count: number): Month {
   const date = toUtc(`${month}-01`);
   date.setUTCMonth(date.getUTCMonth() + count);

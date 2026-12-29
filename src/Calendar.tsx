@@ -16,7 +16,7 @@ const LOOKS: Record<DayState, { cell: string; icon?: LucideIcon }> = {
 };
 
 /** On a wide screen, the weeks share the height of the calendar, which is as tall as the window. */
-const CELL_HEIGHT = "h-14 lg:h-full";
+const CELL_HEIGHT = "h-13 lg:h-full";
 
 const IN_LEGEND: DayState[] = ["confirmed", "planned", "needs-answer", "skipped", "day-off"];
 
@@ -34,7 +34,7 @@ export function Calendar({ month, view, openDay, savingDay, onOpenDay }: Props) 
   const blanks = (weekdayOf(`${month}-01`) + 6) % 7;
 
   return (
-    <section aria-label="Days" aria-busy={!view} className="flex flex-col gap-4 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100dvh-3rem)] lg:min-h-[30rem] lg:self-start">
+    <section aria-label="Days" aria-busy={!view} className="flex flex-col gap-3 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100dvh-3rem)] lg:min-h-[30rem] lg:self-start">
       <div className="grid grid-cols-7 gap-1.5 lg:min-h-0 lg:flex-1 lg:auto-rows-fr lg:grid-rows-[auto] lg:gap-2">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => (
           <div key={name} aria-hidden="true" className="pb-1 text-center text-xs text-muted-foreground">
