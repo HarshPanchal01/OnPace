@@ -14,7 +14,7 @@ import {
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle } from "@/components/ui/popover";
 
 /** The same width as `lg:` in the styles, so the panels and the columns change together. No phone is this wide. */
-const wideScreen = window.matchMedia("(min-width: 64rem)");
+export const wideScreen = window.matchMedia("(min-width: 64rem)");
 
 function useWideScreen(): boolean {
   return useSyncExternalStore(

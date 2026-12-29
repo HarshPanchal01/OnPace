@@ -14,6 +14,7 @@ import { Rewards } from "./Rewards.tsx";
 import { ScreenBar, useBarHidden, type Screen } from "./ScreenBar.tsx";
 import { SettingsPage, SetupPage, type SettingsDraft } from "./SettingsForm.tsx";
 import { useHabits } from "./useHabits.ts";
+import { useScreen } from "./useScreen.ts";
 import { WeightPage } from "./WeightPage.tsx";
 
 /**
@@ -28,7 +29,7 @@ export function App() {
   const [openDay, setOpenDay] = useState<Day>();
   const [daysOffOpen, setDaysOffOpen] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
-  const [screen, setScreen] = useState<Screen>("month");
+  const { screen, showScreen, part, scrollToTop } = useScreen();
   const [barHidden, hideBar] = useBarHidden();
   // Kept here, so that looking at another screen doesn't lose changes that aren't saved.
   const [draft, setDraft] = useState<SettingsDraft>();
@@ -42,7 +43,7 @@ export function App() {
   // Every other screen is one step from the month, so going back from any of them returns to it.
   useBackToClose(screen !== "month" || daysOffOpen || recentOpen || openDay !== undefined, () => {
     closePanels();
-    setScreen("month");
+    showScreen("month");
   });
 
   function closePanels() {
@@ -135,8 +136,8 @@ export function App() {
     // Not when returning to the month: a day that failed to save meanwhile opens its panel to say why.
     if (wanted !== "month") closePanels();
     forgetProblem();
-    setScreen(wanted);
-    window.scrollTo(0, 0);
+    if (wanted === screen) scrollToTop();
+    showScreen(wanted);
   }
 
   function changeMonth(wanted: Month) {
@@ -183,50 +184,54 @@ export function App() {
   // Until the new month arrives, the old one must not appear under its name.
   const shown = view?.month === month ? view : undefined;
   return (
+    // On a phone, only the part above the bar scrolls. If the whole page did, the browser's address bar would slide
+    // away, and Firefox then draws a bar at the bottom in the wrong place until the next tap or scroll.
     // The mark makes room for the menu button beside the title of each screen.
-    <div className="relative flex min-h-dvh flex-col lg:flex-row" data-bar-hidden={barHidden ? "" : undefined}>
+    <div className="relative flex h-dvh flex-col lg:h-auto lg:min-h-dvh lg:flex-row" data-bar-hidden={barHidden ? "" : undefined}>
       <ScreenBar screen={screen} unsaved={draft !== undefined} hidden={barHidden} onHide={hideBar} onGo={goTo} />
-      {screen === "month" && (
-        // Wide screens get two columns: the calendar on the right, and everything else on the left. The second
-        // row takes the spare height, so a tall calendar doesn't push the parts on the left away from each other.
-        <main className="mx-auto flex w-full max-w-md min-w-0 flex-1 flex-col gap-3 p-4 pt-2 pb-3 lg:grid lg:max-w-[120rem] lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-5 lg:p-6 2xl:grid-cols-[26rem_minmax(0,1fr)]">
-          <MonthPage
-            month={month}
-            view={shown}
-            change={change}
-            openDay={openDay}
-            onMonth={changeMonth}
-            onOpenDay={chooseDay}
-            onChoose={save}
-            // Both come from the last month loaded, because they're the same whichever month is on screen.
-            rewards={view && <Rewards rewards={view.rewards} />}
-            habitsView={habits.view}
-            habits={<HabitsToday habits={habits} recentOpen={recentOpen} onRecent={openRecent} />}
-            catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
+      <div ref={part} className="flex min-h-0 min-w-0 flex-1 scroll-py-4 flex-col overflow-y-auto lg:overflow-visible">
+        {screen === "month" && (
+          // Wide screens get two columns: the calendar on the right, and everything else on the left. The second
+          // row takes the spare height, so a tall calendar doesn't push the parts on the left away from each other.
+          <main className="mx-auto flex w-full max-w-md min-w-0 flex-1 flex-col gap-3 p-4 pt-2 pb-3 lg:grid lg:max-w-[120rem] lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-5 lg:p-6 2xl:grid-cols-[26rem_minmax(0,1fr)]">
+            <MonthPage
+              month={month}
+              view={shown}
+              change={change}
+              openDay={openDay}
+              onMonth={changeMonth}
+              onOpenDay={chooseDay}
+              onChoose={save}
+              // Both come from the last month loaded, because they're the same whichever month is on screen.
+              rewards={view && <Rewards rewards={view.rewards} />}
+              habitsView={habits.view}
+              habits={<HabitsToday habits={habits} recentOpen={recentOpen} onRecent={openRecent} />}
+              catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
+            />
+            <div className="flex flex-col gap-4 lg:gap-5">
+              <DaysOffPanel open={daysOffOpen} onOpen={setDaysOffOpen} onSave={saveSeveral} />
+              {view?.backupDue && <BackupReminder onDownloaded={() => reload(latestMonth.current)} />}
+              {loadProblem && <Problem problem={loadProblem} stale={shown !== undefined} onRetry={reloadAll} />}
+            </div>
+          </main>
+        )}
+        {screen === "weight" && <WeightPage />}
+        {screen === "settings" && (
+          <SettingsPage
+            habits={habits}
+            draft={draft}
+            onDraft={setDraft}
+            // Restoring a file also replaces the habits.
+            onChanged={reloadAll}
+            onDone={() => {
+              setDraft(undefined);
+              forgetProblem();
+              // Saving takes a moment, and the owner may have gone to another screen already.
+              showScreen("month", "settings");
+            }}
           />
-          <div className="flex flex-col gap-4 lg:gap-5">
-            <DaysOffPanel open={daysOffOpen} onOpen={setDaysOffOpen} onSave={saveSeveral} />
-            {view?.backupDue && <BackupReminder onDownloaded={() => reload(latestMonth.current)} />}
-            {loadProblem && <Problem problem={loadProblem} stale={shown !== undefined} onRetry={reloadAll} />}
-          </div>
-        </main>
-      )}
-      {screen === "weight" && <WeightPage />}
-      {screen === "settings" && (
-        <SettingsPage
-          habits={habits}
-          draft={draft}
-          onDraft={setDraft}
-          // Restoring a file also replaces the habits.
-          onChanged={reloadAll}
-          onDone={() => {
-            setDraft(undefined);
-            forgetProblem();
-            // Saving takes a moment, and the owner may have gone to another screen already.
-            setScreen((current) => (current === "settings" ? "month" : current));
-          }}
-        />
-      )}
+        )}
+      </div>
     </div>
   );
 }

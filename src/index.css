@@ -53,11 +53,6 @@
 }
 
 :root {
-    /* The height of the bar with the screens. On a wide screen it's at the side, so it covers nothing below. */
-    --bar: 3.5rem;
-    @variant lg {
-        --bar: 0rem;
-    }
     --radius: 0.625rem;
     --background: oklch(0.988 0.004 165);
     --foreground: oklch(0.2 0.015 165);
@@ -162,8 +157,6 @@
     }
   html {
     @apply font-sans;
-    /* Moving with the Tab key scrolls far enough that the bar doesn't cover what's selected. */
-    scroll-padding-block: 1rem calc(var(--bar) + 1rem);
     }
 }
 

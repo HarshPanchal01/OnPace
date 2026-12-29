@@ -46,13 +46,13 @@ export function ScreenBar({ screen, unsaved, hidden, onHide, onGo }: Props) {
         id="screen-bar"
         aria-label="Screens"
         className={cn(
-          "sticky bottom-0 z-10 order-last border-t bg-background pb-[env(safe-area-inset-bottom)] lg:top-0 lg:bottom-auto lg:order-none lg:h-dvh lg:w-18 lg:shrink-0 lg:border-t-0 lg:border-r lg:pb-0",
+          "order-last shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:sticky lg:top-0 lg:z-10 lg:order-none lg:h-dvh lg:w-18 lg:border-t-0 lg:border-r lg:pb-0",
           // It slides off the left edge, and the page widens with it. Once it's out, the Tab key skips it.
           "lg:transition-[margin,visibility] lg:duration-250 lg:ease-in-out",
           hidden && "lg:invisible lg:-ml-18",
         )}
       >
-        <ul className="mx-auto flex h-(--bar) max-w-md px-2 lg:h-auto lg:flex-col lg:gap-2 lg:px-1 lg:pt-20">
+        <ul className="mx-auto flex h-14 max-w-md px-2 lg:h-auto lg:flex-col lg:gap-2 lg:px-1 lg:pt-20">
           {SCREENS.map(([name, label, Icon]) => {
             const here = name === screen;
             return (

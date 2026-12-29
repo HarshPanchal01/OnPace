@@ -30,8 +30,8 @@ Open a new chat in this folder and paste:
 **Later**
 
 - [x] 12. Stretching and reading
-- [x] 13. Weight trend (*finished on the `weight-trend` branch, not live yet*)
-- [x] 13b. A bar to move between screens (*also on `weight-trend`, not live yet*)
+- [x] 13. Weight trend
+- [x] 13b. A bar to move between screens
 - [ ] 14. Gym sessions from Hevy
 - [ ] 15. Is my routine working?
 - [ ] 16. Reminders, if still wanted
@@ -256,7 +256,7 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Done when:** every screen is one tap from any other on both devices, and the back button works as before.
 
-**Not tested on a real phone:** the page was checked in Firefox on the PC, at the size of a phone. Look at the bar next to the phone's own buttons, and with the keyboard open on the weight page.
+**Found on a real phone:** the bar moved while scrolling, and a screen could open partway down. Neither happens in Firefox on the PC, because its address bar doesn't slide. Both were fixed on an emulated phone with Firefox's engine (decision 59).
 
 ### 14. Gym sessions from Hevy
 

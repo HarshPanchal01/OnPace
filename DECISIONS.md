@@ -895,3 +895,20 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** with the bar hidden, changing screen takes two clicks, and the bar then stays until it's hidden again.
 
 **In one sentence:** the bar is there when it's wanted, and gone when it isn't.
+
+## 59. On a phone, only the part above the bar scrolls
+
+**Date:** 2026-12-29
+
+**Decision:** on a phone, OnPace is exactly as tall as the window, and the part above the bar scrolls inside it. A wide screen still scrolls the whole page. On both, each screen keeps its own position while OnPace is open, and loading the page again clears it.
+
+**Also considered:**
+- *Letting the whole page scroll, as first built.* The browser's address bar then slides away and back, and Firefox drew the bar too high or partly hidden while it did.
+- *Pinning the bar to the bottom of the window.* It's the usual way, but on an emulated phone it floated above the edge in the same place.
+- *Opening every screen at the top.* It's simpler, but the owner wanted to continue where they were.
+
+**Why:** the address bar only slides when the whole page scrolls. If it never slides, the bar has nothing to follow.
+
+**Trade-off:** the address bar no longer hides, so long screens such as the settings show a little less at once.
+
+**In one sentence:** if nothing around the bar moves, the bar can't either.
