@@ -579,3 +579,52 @@ Each entry records what was decided, what else was considered, and what was give
 **Reconsider if:** Firefox fixes this, or reminders (piece 16) need an installed app.
 
 **In one sentence:** a tab that works is better than an app window that sometimes goes black.
+
+## 39. Rewards follow the target, not the number of days
+
+**Date:** 2026-12-29
+
+**Decision:** the month page shows the next step, a streak of months that met their target, and the highest milestones reached. It never shows how far away the next milestone is.
+
+**Also considered:**
+- *A year view of twelve small rings.* A good overview, but nearly empty until mid-2027.
+- *A celebration when the target is met.* It happens once a month, and the app would have to remember that it was shown.
+- *Counting down to the next milestone.* More motivating, but "3 more days to 50" rewards going in on days the target doesn't need.
+
+**Why:** people do more of whatever is rewarded. The goal is to meet the target every month, so the streak counts months, and a day off can't end it on its own.
+
+**Trade-off:** milestones still count office days, so they reward going in a little. Showing only what has been reached keeps that small.
+
+**In one sentence:** reward the goal, not the thing that's easy to count.
+
+## 40. A month that can't be judged fairly is passed over
+
+**Date:** 2026-12-29
+
+**Decision:** three kinds of month neither add to the streak nor end it: a whole month off, a first month that started partway through, and a past month whose unanswered days could still meet the target.
+
+**Also considered:** a stricter streak, where every month either counts or ends it. It's simpler to explain, but a long vacation or a forgotten answer would end the streak.
+
+**Why:** a streak that breaks unfairly stops being motivating, and gives a reason to log a day that didn't happen.
+
+**Trade-off:** "5-month streak" can cover more than five calendar months.
+
+**In one sentence:** only a month that was really missed ends a streak.
+
+## 41. Every month request reads all the entries
+
+**Date:** 2026-12-29
+
+**Decision:** the API reads every stored day for each month it sends, and works out the streak and milestones from them.
+
+**Also considered:**
+- *Saving the streak.* Fast, but it could stop matching the days behind it (decision 7).
+- *A separate request for the streak.* Less work when changing month, but the page would have to keep two answers in step after every change.
+
+**Why:** there are only a few hundred rows a year, and Cloudflare's free plan allows 5 million rows read a day. A changed day's answer already has the new streak.
+
+**Trade-off:** the work grows with the years. The free plan allows 10 ms of computing for each request, so the date functions were made about three times faster. On the PC, the streak then took about 1 ms for one year of data and 4 ms for ten.
+
+**Reconsider if:** requests start failing with Cloudflare's error 1102, which means a limit was passed.
+
+**In one sentence:** work it out again while that's cheap, and measure to know that it is.

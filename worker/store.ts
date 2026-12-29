@@ -103,6 +103,9 @@ export async function readEntries(db: D1Database, first: Day, last: Day): Promis
   return new Map(results.map((row) => [row.date, row.entry]));
 }
 
+/** Every entry since the beginning. That's a few hundred rows a year, well within the free plan. */
+export const readAllEntries = (db: D1Database) => readEntries(db, "1000-01-01", "9999-12-31");
+
 /** Saves several changes. A batch saves everything or nothing. */
 export async function saveChanges(db: D1Database, changes: readonly DayChange[]) {
   // Each list goes in as one JSON value, because a query can't take one value per day for this many days.

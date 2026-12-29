@@ -7,10 +7,9 @@ import {
   type BackupComparison,
 } from "../rules/backup.ts";
 import { whyRangeRefused, whyRefused } from "../rules/changes.ts";
-import { addDays, daysBetween, isDay, isMonth, todayInToronto, type Day, type Month } from "../rules/dates.ts";
+import { daysBetween, isDay, isMonth, todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import {
   describeDays,
-  firstQuestionDay,
   headline,
   summarizeMonth,
   unansweredDays,
@@ -18,11 +17,13 @@ import {
   type MonthView,
 } from "../rules/month.ts";
 import { changePlan, planOn, upcomingPlans, type SettingsView } from "../rules/plans.ts";
+import { nextStep, rewardsSoFar } from "../rules/progress.ts";
 import { checkBackup, checkChanges, checkEntry, checkSettings } from "./input.ts";
 import { logRequests } from "./log.ts";
 import { requireLogin } from "./login.ts";
 import {
   deleteEntry,
+  readAllEntries,
   readEntries,
   readSettings,
   restoreBackup,
@@ -203,26 +204,24 @@ const NOT_A_DATE = "The day must be a real date, written YYYY-MM-DD";
 async function sendMonth(c: Context<App>, month: Month, settings: Settings) {
   const today = todayInToronto(new Date());
   const { startDate, lastDownload } = settings;
-  const [entries, pastEntries] = await Promise.all([
-    // No month has a day after 31, and dates sort as text, so this covers every month.
-    readEntries(c.env.DB, `${month}-01`, `${month}-31`),
-    readEntries(c.env.DB, firstQuestionDay({ today, startDate }), addDays(today, -1)),
-  ]);
-  const summary = summarizeMonth({ ...settings, month, today, entries });
-  const questions = unansweredDays({ ...settings, today, entries: pastEntries });
+  // The streak and the milestones look back to the beginning, so one read covers everything.
+  const facts = { ...settings, today, entries: await readAllEntries(c.env.DB) };
+  const summary = summarizeMonth({ ...facts, month });
   return c.json<MonthView>({
     month,
     today,
     startDate,
     headline: headline(summary),
-    questions,
+    questions: unansweredDays(facts),
+    nextStep: nextStep(summary, month, facts),
+    rewards: rewardsSoFar(facts),
     backupDue: backupDue({ today, startDate, lastDownload }),
     ...summary,
   });
 }
 
 async function makeBackup(db: D1Database, { startDate, plans }: Settings): Promise<Backup> {
-  const entries = await readEntries(db, "1000-01-01", "9999-12-31");
+  const entries = await readAllEntries(db);
   return {
     app: "onpace",
     version: BACKUP_VERSION,

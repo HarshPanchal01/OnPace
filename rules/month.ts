@@ -1,6 +1,7 @@
 import { addDays, daysBetween, daysInMonth, weekdayOf, type Day, type Month, type Weekday } from "./dates.ts";
 import { holidaysIn } from "./holidays.ts";
 import { planOn, type PlanPeriod } from "./plans.ts";
+import type { NextStep, Rewards } from "./progress.ts";
 
 /** What the owner has said about a day. These are the only facts stored about days. */
 export const ENTRIES = ["added", "confirmed", "skipped", "day-off"] as const;
@@ -58,6 +59,10 @@ export type MonthView = MonthSummary & {
   headline: string;
   /** Days that need an answer, oldest first. They can be from any month. */
   questions: Day[];
+  /** What would help most. Only the current month can have one. */
+  nextStep?: NextStep;
+  /** The streak and milestones so far. They're the same whichever month this is. */
+  rewards: Rewards;
   /** Whether to remind the owner to download their data. */
   backupDue: boolean;
 };
@@ -100,7 +105,7 @@ export function describeDays(dates: readonly Day[], facts: Facts): MonthDay[] {
 }
 
 /** The first day worth asking about. A year is far enough, and keeps the work on each page load small. */
-export function firstQuestionDay({ today, startDate }: Pick<Facts, "today" | "startDate">): Day {
+function firstQuestionDay({ today, startDate }: Pick<Facts, "today" | "startDate">): Day {
   const yearAgo = addDays(today, -365);
   return startDate > yearAgo ? startDate : yearAgo;
 }

@@ -62,10 +62,7 @@ export function daysBetween(first: Day, last: Day): Day[] {
 
 /** Whether text from outside the app is a real date, written YYYY-MM-DD. */
 export function isDay(text: string): boolean {
-  if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(text)) return false;
-  const date = new Date(`${text}T00:00:00Z`);
-  // The second check catches days like February 30, which JavaScript turns into March 2.
-  return !Number.isNaN(date.getTime()) && fromUtc(date) === text;
+  return parse(text) !== undefined;
 }
 
 /** Whether text from outside the app is a real month, written YYYY-MM. */
@@ -78,8 +75,18 @@ export function isMonth(text: string): boolean {
  * UTC never changes its clocks, so every day there is exactly 24 hours long.
  */
 function toUtc(day: Day): Date {
-  if (!isDay(day)) throw new Error(`Not a real date: ${day}`);
-  return new Date(`${day}T00:00:00Z`);
+  const date = parse(day);
+  if (!date) throw new Error(`Not a real date: ${day}`);
+  return date;
+}
+
+/** Midnight UTC on a day, or undefined if it isn't a real date. Runs thousands of times for each month sent. */
+function parse(text: string): Date | undefined {
+  if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(text)) return undefined;
+  const month = Number(text.slice(5, 7)) - 1;
+  const date = new Date(Date.UTC(Number(text.slice(0, 4)), month, Number(text.slice(8))));
+  // This catches days like February 30, which JavaScript turns into March 2.
+  return date.getUTCMonth() === month ? date : undefined;
 }
 
 function fromUtc(date: Date): Day {

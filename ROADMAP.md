@@ -25,7 +25,7 @@ Open a new chat in this folder and paste:
 
 - [x] 9. A proper PC layout
 - [x] 10. Look and feel
-- [ ] 11. Motivation
+- [x] 11. Motivation
 
 **Later**
 
@@ -191,7 +191,7 @@ These come before any new tracker, because each tracker will copy what the first
 
 **Learn:** how rewards change behaviour, and how they can push it the wrong way.
 
-**Decide:** which of these to build. Start with one or two, and add more only if they help.
+**Decided:** the next step, the month streak and milestones (decisions 39 and 40). The year view and the celebration weren't built. The year view would be nearly empty before mid-2027.
 
 **Watch for:**
 
@@ -202,6 +202,8 @@ These come before any new tracker, because each tracker will copy what the first
 - Streaks and milestones are worked out from what's stored, and never saved (decision 7).
 
 **Done when:** the chosen ideas are on the month page, tests cover the streak rules, and a vacation month doesn't break a streak.
+
+**Not tested on a real phone:** the page was checked in Firefox on the PC, at the size of a phone.
 
 ---
 

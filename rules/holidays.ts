@@ -21,13 +21,22 @@ function holidayRules(year: number): [name: string, day: Day][] {
 
 const MONDAY: Weekday = 1;
 
+/** Kept once worked out, because the streak asks about the same year for every month in it. */
+const known = new Map<number, ReadonlyMap<Day, string>>();
+
 /**
  * The weekdays given as holidays in a year, with their names.
  *
  * One that falls on a weekend moves to the next weekday that isn't already a holiday.
  * A workplace may choose another day, so the owner's own entries override these.
  */
-export function holidaysIn(year: number): Map<Day, string> {
+export function holidaysIn(year: number): ReadonlyMap<Day, string> {
+  const holidays = known.get(year) ?? workOut(year);
+  known.set(year, holidays);
+  return holidays;
+}
+
+function workOut(year: number): Map<Day, string> {
   const rules = holidayRules(year);
   const holidays = new Map<Day, string>();
 

@@ -1,11 +1,15 @@
 import type { Day, Month } from "../rules/dates.ts";
 import type { DayState, Entry, MonthDay } from "../rules/month.ts";
+import type { NextStep } from "../rules/progress.ts";
 
 /** The words the page uses for dates, states and choices. */
 
 /** For example, "February 2027". */
 export const monthName = (month: Month) => monthAndYear(`${month}-01`);
 const monthAndYear = formatter({ month: "long", year: "numeric" });
+
+/** For example, "February". */
+const monthAlone = formatter({ month: "long" });
 
 /** For example, "Monday, February 15". */
 export const dayName = formatter({ weekday: "long", month: "long", day: "numeric" });
@@ -21,6 +25,12 @@ export const shortDate = formatter({ month: "short", day: "numeric", year: "nume
 
 /** For example, "1 day" or "3 days". */
 export const countDays = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
+
+/** For example, "2 more days and December is done". */
+export function describeNextStep({ kind, days }: NextStep, month: Month): string {
+  const more = `${days} more ${days === 1 ? "day" : "days"}`;
+  return kind === "finish" ? `${more} and ${monthAlone(`${month}-01`)} is done` : `Plan ${more} to get back on pace`;
+}
 
 /** Names a day's button, so that its choices can open next to it. */
 export const dayButtonId = (day: Day) => `day-${day}`;

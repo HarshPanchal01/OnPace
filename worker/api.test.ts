@@ -219,6 +219,34 @@ describe("reading a month", () => {
     expect((await send("GET", "/api/months/2027-02")).body.done).toBe(2);
   });
 
+  test("sends the next step for the current month only", async () => {
+    setNow("2027-02-01T17:00:00Z");
+    expect((await send("GET", "/api/months/2027-02")).body.nextStep).toEqual({ kind: "plan", days: 1 });
+    expect((await send("GET", "/api/months/2027-03")).body.nextStep).toBeUndefined();
+  });
+
+  test("sends the same streak and milestones with every month, from everything stored", async () => {
+    const february = ["02", "03", "04", "09", "10", "11", "16", "17", "18", "23", "24", "25"].map((day) => `2027-02-${day}`);
+    setNow("2027-02-28T17:00:00Z");
+    await send("PUT", "/api/days", { changes: february.map((date) => ({ date, entry: "confirmed" })) });
+    const reached = { officeDays: 10, months: 1 };
+    for (const month of ["2027-02", "2027-06"]) {
+      expect((await send("GET", `/api/months/${month}`)).body.rewards).toEqual({ streak: 1, milestones: reached });
+    }
+
+    // More than a year later, the questions no longer look back to February 2027, but the milestones do.
+    setNow("2028-06-01T17:00:00Z");
+    expect((await send("GET", "/api/months/2028-06")).body.rewards).toEqual({ streak: 0, milestones: reached });
+  });
+
+  test("a changed day's answer has the new milestones", async () => {
+    setNow("2027-02-28T17:00:00Z");
+    const days = ["01", "02", "03", "04", "05", "08", "09", "10", "11"].map((day) => `2027-02-${day}`);
+    await send("PUT", "/api/days", { changes: days.map((date) => ({ date, entry: "confirmed" })) });
+    expect((await setDay("2027-02-12", "confirmed")).body.rewards.milestones).toEqual({ officeDays: 10 });
+    expect((await send("DELETE", "/api/days/2027-02-12")).body.rewards.milestones).toEqual({});
+  });
+
   test.each(["2027-13", "2027-2", "february"])("refuses %s", async (month) => {
     const response = await send("GET", `/api/months/${month}`);
     expect(response).toMatchObject({ status: 400, body: { error: expect.stringContaining("real month") } });

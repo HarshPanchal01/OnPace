@@ -6,7 +6,7 @@ import { describeOpenDays, describeResult, type Entry, type MonthView } from "..
 import type { ApiError } from "./api.ts";
 import { Calendar, Tally } from "./Calendar.tsx";
 import { DayPanel } from "./DayPanel.tsx";
-import { monthName } from "./text.ts";
+import { describeNextStep, monthName } from "./text.ts";
 
 /** A change to a day that hasn't been stored: it's on its way, or it failed. */
 export type Change =
@@ -22,11 +22,13 @@ type Props = {
   onMonth: (month: Month) => void;
   onOpenDay: (day: Day | undefined) => void;
   onChoose: (day: Day, entry: Entry | "clear") => void;
+  /** The streak and milestones, shown under the headline. */
+  rewards: ReactNode;
   /** The questions about past days, shown between the headline and the calendar. */
   catchUp: ReactNode;
 };
 
-export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, onChoose, catchUp }: Props) {
+export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, onChoose, rewards, catchUp }: Props) {
   // The answer to a change belongs to the month on screen, so stay on it until the answer arrives.
   const saving = change?.status === "saving";
   const thisMonth = (view?.today ?? todayInToronto(new Date())).slice(0, 7);
@@ -82,6 +84,7 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
           {view && <Headline view={view} />}
         </section>
 
+        {rewards}
         {catchUp}
         <Tally days={view?.days} />
       </div>
@@ -100,10 +103,11 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
 /** The result in large text, with the counts behind it. A screen reader gets the same as one sentence. */
 function Headline({ view }: { view: MonthView }) {
   const { done, planned, target, needAnswer, result } = view;
+  const next = view.nextStep && describeNextStep(view.nextStep, view.month);
   const colour = result.kind === "short" ? "text-warning" : "text-success";
   return (
     <>
-      <p className="sr-only">{view.headline}</p>
+      <p className="sr-only">{next ? `${view.headline}. ${next}` : view.headline}</p>
       <div aria-hidden="true" className="flex items-center gap-4">
         <Ring view={view} colour={colour} />
         <div className="flex flex-col gap-1">
@@ -114,6 +118,7 @@ function Headline({ view }: { view: MonthView }) {
             {done} done · {planned} planned · target {target}
           </p>
           {needAnswer > 0 && <p className="text-sm font-medium">{describeOpenDays(needAnswer)}</p>}
+          {next && <p className="text-sm font-medium text-balance">{next}</p>}
         </div>
       </div>
     </>

@@ -76,6 +76,41 @@ The result is in large text, such as "Short by 2", with the counts below it. It'
 
 If any days need an answer, the headline says how many, because they could change the result. For example, "0 done, 10 planned, target 12: short by 2. 1 day needs an answer".
 
+### The next step
+
+The current month has one line under the headline that says what would help most:
+
+| When | It says |
+|---|---|
+| On pace | "2 more days and December is done" |
+| Short, with enough free weekdays left | "Plan 2 more days to get back on pace" |
+| Short, and a day in the month needs an answer | Nothing, because the answer comes first |
+| Short, with too few free weekdays left | Nothing, because no plan would be enough |
+| Target met, or another month | Nothing |
+
+A free weekday is today or later, and isn't planned or a day off. A skipped day is free, because it can still be planned again.
+
+### The streak and milestones
+
+They're shown under the headline, and are the same whichever month is on screen. Nothing is shown until something has been reached.
+
+The streak is the number of months in a row that met their target:
+
+| Month | Effect on the streak |
+|---|---|
+| Target met, including the current month | Adds 1 |
+| Current month, target not met yet | None |
+| Whole month off, so the target is 0 | None |
+| First month, if tracking started after its first weekday and the target wasn't met | None |
+| Past month that's short, but whose unanswered days could still meet the target | None, until they're answered |
+| Any other past month that's short | Ends it |
+
+- Days off lower the target, so a vacation or sick day can't end a streak on its own.
+- Milestones are 10, 25 and 50 office days, then every 50. For months on target, in a row or not, they are 1, 6 and 12, then every 12.
+- Only the highest milestone of each kind is shown. The one for months is left out when the streak is at least as long.
+- The page never says how far away the next milestone is, so it gives no reason to go in more than the target asks for.
+- Only confirmed days count. Correcting an old day also corrects the streak and milestones.
+
 ### Catching up
 
 - Days that need an answer are listed above the calendar, oldest first and five at a time. They come from every month since the start date, but no more than a year back.

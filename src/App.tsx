@@ -10,6 +10,7 @@ import { CatchUp } from "./CatchUp.tsx";
 import { DaysOffPanel } from "./DaysOffPanel.tsx";
 import { MonthPage, type Change } from "./MonthPage.tsx";
 import { Problem } from "./Problem.tsx";
+import { Rewards } from "./Rewards.tsx";
 import { SettingsPage, SetupPage } from "./SettingsForm.tsx";
 
 /**
@@ -168,7 +169,8 @@ export function App() {
         onMonth={changeMonth}
         onOpenDay={chooseDay}
         onChoose={save}
-        // From the last month loaded, because the questions are the same whichever month is on screen.
+        // Both come from the last month loaded, because they're the same whichever month is on screen.
+        rewards={view && <Rewards rewards={view.rewards} />}
         catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
       />
       <div className="flex flex-col gap-5">
