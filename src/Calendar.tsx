@@ -16,10 +16,13 @@ const LOOKS: Record<DayState, { cell: string; icon?: LucideIcon }> = {
   none: { cell: "text-muted-foreground hover:bg-muted lg:border-border" },
 };
 
-/** A full day is jade in the office and lavender jade on any other day. It keeps its icon, or gets a check mark if it has none. */
+/**
+ * A full day is jade in the office and lavender jade on any other day. It keeps its icon, or gets a check mark if it has none.
+ * The inner ring makes the gold edge thicker without moving what's inside.
+ */
 const FULL_DAY = {
-  office: "border-full-day-border bg-(image:--jade) text-jade-foreground",
-  other: "border-full-day-border bg-(image:--lavender-jade) text-lavender-jade-foreground",
+  office: "border-full-day-border inset-ring-1 inset-ring-full-day-border bg-(image:--jade) text-jade-foreground",
+  other: "border-full-day-border inset-ring-1 inset-ring-full-day-border bg-(image:--lavender-jade) text-lavender-jade-foreground",
 };
 const FULL_DAY_NAMES = { office: "Full day in the office", other: "Full day elsewhere" };
 const fullDayKind = (state: DayState) => (state === "confirmed" ? "office" : "other");
