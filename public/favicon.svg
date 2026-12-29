@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- For the browser's tab: icon.svg with rounded corners, and drawn larger and thicker because it's shown at 16 pixels. -->
+  <rect width="512" height="512" rx="120" fill="#047857"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="48"/>
+  <path d="M256 88a168 168 0 1 1-159.8 116.1" fill="none" stroke="#fff" stroke-width="48" stroke-linecap="round"/>
+  <path d="M182 262l52 52 98-106" fill="none" stroke="#fff" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

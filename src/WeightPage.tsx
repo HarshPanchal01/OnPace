@@ -1,4 +1,4 @@
-import { ChevronLeft, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import { WeightChart } from "./WeightChart.tsx";
 const write = (grams: number, unit: Unit) => `${inUnit(grams, unit).toFixed(1)} ${unit}`;
 
 /** Has its own page, so that the month page still answers only "am I on pace?". */
-export function WeightPage({ onClose }: { onClose: () => void }) {
+export function WeightPage() {
   const weights = useWeights();
   const { view, loadProblem, load } = weights;
   // Empty means today, so that a page left open overnight moves to the new day.
@@ -34,11 +34,8 @@ export function WeightPage({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 p-4 pt-6 lg:max-w-[120rem] lg:p-6">
-      <header className="flex items-center gap-1">
-        <Button variant="ghost" className="size-11" aria-label="Back to the month" onClick={onClose}>
-          <ChevronLeft className="size-5" />
-        </Button>
+    <main className="mx-auto flex w-full max-w-md min-w-0 flex-1 flex-col gap-6 p-4 pt-2 lg:max-w-[120rem] lg:p-6">
+      <header className="flex min-h-11 items-center gap-1 lg:transition-[padding] lg:duration-250 lg:ease-in-out lg:in-data-bar-hidden:pl-10">
         <h1 className="mr-auto text-2xl font-semibold">Weight</h1>
         {view?.unit && (
           <UnitChoice

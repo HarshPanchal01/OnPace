@@ -128,9 +128,12 @@ The streak is the number of months in a row that met their target:
 - The phone has one column. A window at least 1024 pixels wide has two: the headline, habits, questions and buttons on the left, and a calendar on the right that fills the rest of the window.
 - On a wide screen, each kind of day has a count next to its colour in the left column. From 1280 pixels, each day also says what it is, such as "Planned" or the name of a holiday.
 - A day's choices open at the bottom of the screen on a phone, and can be swiped away. On a wide screen, they open in a box next to the day.
-- On a phone, the habits take one row, so that "Several days off" and "Settings" stay on the screen, or close to it.
+- A bar with Month, Weight and Settings moves between the screens. It stays in view at the bottom of a phone and down the left side of a wide screen, and the current screen is marked. An open panel covers it on a phone. It isn't there until OnPace is set up.
+- On a wide screen, the menu button at the top of the bar slides it away, so that the page gets the full width. The button is an X while the bar is open, and three lines while it's hidden. It then sits beside the title, and brings the bar back. The choice is kept in the browser, so each device has its own. While the bar is hidden, the dot for unsaved settings is on this button.
+- On a phone, the habits take one row and the calendar's rows are low, so that a month with five weeks fits above the bar, down to "Several days off". A sixth week, or questions about past days, can still need scrolling.
 - "Several days off" and "Recent weeks" open the same way on a phone, and are a window in the middle of a wide screen.
 - On a wide screen, the settings have named groups. "Save" is inside the border around "Target and plan" and "Tracking", because it covers both. "Your data" is separate. A line next to "Save" says whether anything has changed.
+- Changes in the settings that aren't saved are kept while another screen is open, and a dot on "Settings" in the bar shows that they're waiting. "Undo changes" drops them. Loading the page again, or restoring a file, also drops them.
 - The left and right arrow keys change the month, except in a field, a row of choices or an open panel.
 - Everything can be done with only a keyboard. Opening a panel doesn't select anything in it, so pressing Enter twice can't change a day.
 
@@ -140,7 +143,7 @@ The streak is the number of months in a row that met their target:
 - Each kind of day has its own icon as well as a colour, in both light and dark. Habits add their own colours (see "Habits in the calendar").
 - The months before and after the one on screen are loaded in advance, so they appear at once. They're loaded again when shown, in case another device changed something.
 - When the device asks for less motion, the animations are turned off.
-- The phone's back button closes the settings or an open panel, and returns to the month. From the month, it leaves OnPace.
+- The phone's back button closes an open panel, or returns to the month from any other screen in one step. From the month, it leaves OnPace.
 - The icon on the phone's home screen opens OnPace in a normal browser tab.
 
 ### Backups
@@ -225,7 +228,7 @@ Two daily habits, logged with one tap each. They don't affect the office target,
 
 ## Weight
 
-Weight has its own page, opened with "Weight" on the month page. It doesn't affect the office target or the habits.
+Weight has its own page, opened from the bar. It doesn't affect the office target or the habits.
 
 - One weight a day at most, typed with up to one decimal. Saving a second one replaces the first. Any day up to today is allowed, including days before the start date.
 - The first visit asks for kg or lb, and nothing is guessed. The unit can be changed at any time, because weights are stored in whole grams.

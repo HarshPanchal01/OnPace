@@ -21,7 +21,7 @@ export function DaysOffPanel({ open, onOpen, onSave }: PanelProps) {
     <>
       <Button
         variant="outline"
-        className="h-11 flex-1 lg:h-10"
+        className="h-11 lg:h-10"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => onOpen(true)}

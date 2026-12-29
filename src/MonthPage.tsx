@@ -55,8 +55,8 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
 
   return (
     <>
-      <div className="flex flex-col gap-4 lg:gap-5">
-        <header className="flex items-center gap-1">
+      <div className="flex flex-col gap-3 lg:gap-5">
+        <header className="flex min-h-11 items-center gap-1 lg:transition-[padding] lg:duration-250 lg:ease-in-out lg:in-data-bar-hidden:pl-10">
           <h1 className="mr-auto text-2xl font-semibold">{monthName(month)}</h1>
           {month !== thisMonth && (
             <Button variant="outline" className="h-11 px-3" disabled={saving} onClick={() => onMonth(thisMonth)}>
@@ -65,7 +65,7 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
           )}
           <Button
             variant="ghost"
-            className="size-11"
+            className="size-11 lg:size-9"
             aria-label="Previous month"
             title="Previous month (left arrow key)"
             disabled={saving}
@@ -75,7 +75,7 @@ export function MonthPage({ month, view, change, openDay, onMonth, onOpenDay, on
           </Button>
           <Button
             variant="ghost"
-            className="size-11"
+            className="size-11 lg:size-9"
             aria-label="Next month"
             title="Next month (right arrow key)"
             disabled={saving}

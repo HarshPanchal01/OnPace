@@ -143,7 +143,7 @@ export function RestoreForm({ onRestored }: { onRestored: () => Promise<void> })
  * In the settings, where a file replaces data that is in use. The download and the replacement are
  * separate taps, because only the owner can see whether the browser really kept the download.
  */
-export function ReplaceData({ onChanged, onClose }: { onChanged: () => Promise<void>; onClose: () => void }) {
+export function ReplaceData({ onChanged, onDone }: { onChanged: () => Promise<void>; onDone: () => void }) {
   const [chosen, setChosen] = useState<{ content: unknown; comparison: BackupComparison }>();
   const [savedAs, setSavedAs] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -217,7 +217,7 @@ export function ReplaceData({ onChanged, onClose }: { onChanged: () => Promise<v
                       // Also after a failure: if only the answer got lost, the data was replaced.
                       await onChanged();
                     }
-                    onClose();
+                    onDone();
                   })
                 }
               >

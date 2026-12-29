@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import type { DayChange } from "../rules/changes.ts";
 import { addMonths, todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import type { Entry, MonthView } from "../rules/month.ts";
@@ -12,7 +11,8 @@ import { HabitsToday } from "./HabitsToday.tsx";
 import { MonthPage, type Change } from "./MonthPage.tsx";
 import { Problem } from "./Problem.tsx";
 import { Rewards } from "./Rewards.tsx";
-import { SettingsPage, SetupPage } from "./SettingsForm.tsx";
+import { ScreenBar, useBarHidden, type Screen } from "./ScreenBar.tsx";
+import { SettingsPage, SetupPage, type SettingsDraft } from "./SettingsForm.tsx";
 import { useHabits } from "./useHabits.ts";
 import { WeightPage } from "./WeightPage.tsx";
 
@@ -27,9 +27,11 @@ export function App() {
   const [change, setChange] = useState<Change>();
   const [openDay, setOpenDay] = useState<Day>();
   const [daysOffOpen, setDaysOffOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [weightOpen, setWeightOpen] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
+  const [screen, setScreen] = useState<Screen>("month");
+  const [barHidden, hideBar] = useBarHidden();
+  // Kept here, so that looking at another screen doesn't lose changes that aren't saved.
+  const [draft, setDraft] = useState<SettingsDraft>();
 
   const chooseDay = useCallback((day: Day | undefined) => {
     setOpenDay(day);
@@ -37,13 +39,17 @@ export function App() {
     setChange((current) => (current?.status === "failed" ? undefined : current));
   }, []);
 
-  useBackToClose(settingsOpen || weightOpen || daysOffOpen || recentOpen || openDay !== undefined, () => {
+  // Every other screen is one step from the month, so going back from any of them returns to it.
+  useBackToClose(screen !== "month" || daysOffOpen || recentOpen || openDay !== undefined, () => {
+    closePanels();
+    setScreen("month");
+  });
+
+  function closePanels() {
     chooseDay(undefined);
     setDaysOffOpen(false);
-    setSettingsOpen(false);
-    setWeightOpen(false);
     openRecent(false);
-  });
+  }
 
   // The month on screen now, for a change that takes a while to save.
   const latestMonth = useRef(month);
@@ -125,14 +131,12 @@ export function App() {
     forgetProblem();
   }
 
-  function openSettings() {
-    setSettingsOpen(true);
+  function goTo(wanted: Screen) {
+    // Not when returning to the month: a day that failed to save meanwhile opens its panel to say why.
+    if (wanted !== "month") closePanels();
     forgetProblem();
-  }
-
-  function openWeight() {
-    setWeightOpen(true);
-    forgetProblem();
+    setScreen(wanted);
+    window.scrollTo(0, 0);
   }
 
   function changeMonth(wanted: Month) {
@@ -173,57 +177,56 @@ export function App() {
   }
 
   if (problem?.code === "not-set-up") return <SetupPage onSaved={reloadAll} />;
-  if (settingsOpen) {
-    return (
-      <SettingsPage
-        habits={habits}
-        onClose={() => {
-          setSettingsOpen(false);
-          forgetProblem();
-        }}
-        // Restoring a file also replaces the habits.
-        onChanged={reloadAll}
-      />
-    );
-  }
-
-  if (weightOpen) return <WeightPage onClose={() => setWeightOpen(false)} />;
 
   // Usually both fail for the same reason, so one message is enough.
   const loadProblem = problem ?? habits.loadProblem;
   // Until the new month arrives, the old one must not appear under its name.
   const shown = view?.month === month ? view : undefined;
   return (
-    // Wide screens get two columns: the calendar on the right, and everything else on the left. The second
-    // row takes the spare height, so a tall calendar doesn't push the parts on the left away from each other.
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4 lg:grid lg:max-w-[120rem] lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-5 lg:p-6 2xl:grid-cols-[26rem_minmax(0,1fr)]">
-      <MonthPage
-        month={month}
-        view={shown}
-        change={change}
-        openDay={openDay}
-        onMonth={changeMonth}
-        onOpenDay={chooseDay}
-        onChoose={save}
-        // Both come from the last month loaded, because they're the same whichever month is on screen.
-        rewards={view && <Rewards rewards={view.rewards} />}
-        habitsView={habits.view}
-        habits={<HabitsToday habits={habits} recentOpen={recentOpen} onRecent={openRecent} />}
-        catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
-      />
-      <div className="flex flex-col gap-4 lg:gap-5">
-        <div className="flex gap-2">
-          <DaysOffPanel open={daysOffOpen} onOpen={setDaysOffOpen} onSave={saveSeveral} />
-          <Button variant="outline" className="h-11 flex-1 lg:h-10" onClick={openWeight}>
-            Weight
-          </Button>
-          <Button variant="outline" className="h-11 flex-1 lg:h-10" onClick={openSettings}>
-            Settings
-          </Button>
-        </div>
-        {view?.backupDue && <BackupReminder onDownloaded={() => reload(latestMonth.current)} />}
-        {loadProblem && <Problem problem={loadProblem} stale={shown !== undefined} onRetry={reloadAll} />}
-      </div>
-    </main>
+    // The mark makes room for the menu button beside the title of each screen.
+    <div className="relative flex min-h-dvh flex-col lg:flex-row" data-bar-hidden={barHidden ? "" : undefined}>
+      <ScreenBar screen={screen} unsaved={draft !== undefined} hidden={barHidden} onHide={hideBar} onGo={goTo} />
+      {screen === "month" && (
+        // Wide screens get two columns: the calendar on the right, and everything else on the left. The second
+        // row takes the spare height, so a tall calendar doesn't push the parts on the left away from each other.
+        <main className="mx-auto flex w-full max-w-md min-w-0 flex-1 flex-col gap-3 p-4 pt-2 pb-3 lg:grid lg:max-w-[120rem] lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-5 lg:p-6 2xl:grid-cols-[26rem_minmax(0,1fr)]">
+          <MonthPage
+            month={month}
+            view={shown}
+            change={change}
+            openDay={openDay}
+            onMonth={changeMonth}
+            onOpenDay={chooseDay}
+            onChoose={save}
+            // Both come from the last month loaded, because they're the same whichever month is on screen.
+            rewards={view && <Rewards rewards={view.rewards} />}
+            habitsView={habits.view}
+            habits={<HabitsToday habits={habits} recentOpen={recentOpen} onRecent={openRecent} />}
+            catchUp={<CatchUp questions={view?.questions ?? []} onSave={saveSeveral} />}
+          />
+          <div className="flex flex-col gap-4 lg:gap-5">
+            <DaysOffPanel open={daysOffOpen} onOpen={setDaysOffOpen} onSave={saveSeveral} />
+            {view?.backupDue && <BackupReminder onDownloaded={() => reload(latestMonth.current)} />}
+            {loadProblem && <Problem problem={loadProblem} stale={shown !== undefined} onRetry={reloadAll} />}
+          </div>
+        </main>
+      )}
+      {screen === "weight" && <WeightPage />}
+      {screen === "settings" && (
+        <SettingsPage
+          habits={habits}
+          draft={draft}
+          onDraft={setDraft}
+          // Restoring a file also replaces the habits.
+          onChanged={reloadAll}
+          onDone={() => {
+            setDraft(undefined);
+            forgetProblem();
+            // Saving takes a moment, and the owner may have gone to another screen already.
+            setScreen((current) => (current === "settings" ? "month" : current));
+          }}
+        />
+      )}
+    </div>
   );
 }

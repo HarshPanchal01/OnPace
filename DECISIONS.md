@@ -560,7 +560,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 **Why:** the app never told the browser that something had opened, so on a phone the back button left the app, which then showed a black screen.
 
-**Trade-off:** changes in the settings that haven't been saved are lost by going back, as they are with the page's own back button.
+**Trade-off:** changes in the settings that haven't been saved are lost by going back, as they are with the page's own back button. They are now kept (see decision 57).
 
 **In one sentence:** back should undo the last thing that opened.
 
@@ -771,7 +771,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 51. Weight has its own page
 
-**Date:** 2026-12-29
+**Date:** 2026-12-29. The page is now opened from a bar (see decision 56).
 
 **Decision:** a "Weight" button on the month page opens a page with the trend, the form, the chart and the entries. Its data is only loaded there.
 
@@ -844,3 +844,54 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** someone with weights in another app has to type them in, or put them in a backup file.
 
 **In one sentence:** don't build a bridge that nobody will cross.
+
+## 56. A bar moves between the screens
+
+**Date:** 2026-12-29. Changes how the page in decision 51 is opened.
+
+**Decision:** a bar with Month, Weight and Settings is always in view, at the bottom on a phone and down the left side on a PC. It replaces the "Weight" and "Settings" buttons, and the back arrows on those pages.
+
+**Also considered:**
+- *More buttons on the month page.* Gym will be a fourth screen, and the row has no room for it on a phone.
+- *A menu.* It takes no space, but hides the screens behind an extra tap.
+- *A bar across the top of a PC.* It was built first, and the owner didn't like it. It took height from the calendar and looked unrelated to the phone's bar.
+- *Tabs in the left column of a PC.* Nothing extra on the page, but that column is already full, so a laptop would have to scroll.
+
+**Why:** a screen is a place, and "Several days off" is an action. Places belong in the bar, and actions stay on the page they change. However many screens are visited, the browser's history gets only one extra step, so going back always leads to the month.
+
+**Trade-off:** the bar takes 72 pixels of width on a PC, and 56 of height on a phone. To make up for it, the phone's calendar rows went from 52 to 48 pixels, and the gaps between the parts are smaller. A month with six weeks still has to be scrolled.
+
+**In one sentence:** places go in the bar, and actions stay on the page.
+
+## 57. Unsaved settings wait until they're saved
+
+**Date:** 2026-12-29. Changes the trade-off in decision 37.
+
+**Decision:** changes in the settings that aren't saved are kept while another screen is open, and a dot on "Settings" shows it. "Undo changes" drops them.
+
+**Also considered:**
+- *Asking before leaving.* It can't be missed, but adds a tap. With the phone's back button, the browser has already gone back by the time the page can ask.
+- *Losing them, as before.* A bar makes it easy to leave by accident.
+- *Saving every change at once.* A new plan needs its "Starting from" date before it can be stored.
+
+**Why:** nothing gets in the way, and nothing that was typed is lost. The page still never shows a change as stored when it isn't (decision 21).
+
+**Trade-off:** they're kept only in the open page, so loading it again loses them. Someone who overlooks the dot could think that a change was saved.
+
+**In one sentence:** keep what was typed, and say that it isn't saved.
+
+## 58. The bar can be hidden on a PC
+
+**Date:** 2026-12-29
+
+**Decision:** a menu button at the top of the side bar hides it, and brings it back. Each device remembers its own choice in the browser, like the theme (decision 36). A phone always has the bar.
+
+**Also considered:**
+- *Shrinking the bar to icons only.* It's already only 72 pixels wide, so little would be gained.
+- *Opening the bar over the page, and closing it after each choice.* It never moves the page, but someone who wants the bar to stay would have to open it every time.
+
+**Why:** the owner wanted the full width for the page. The button stays in the same place either way, so a second click undoes the first.
+
+**Trade-off:** with the bar hidden, changing screen takes two clicks, and the bar then stays until it's hidden again.
+
+**In one sentence:** the bar is there when it's wanted, and gone when it isn't.

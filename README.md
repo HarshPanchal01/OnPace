@@ -12,7 +12,7 @@ Weight has its own page, with a chart that shows the trend behind the daily ups 
 |---|---|---|
 | <img src="docs/month.png" width="300" alt="A month calendar with the headline: 12 done, 2 planned, target 14, on pace. Below it are a 5-month streak, 50 office days, and buttons for stretching and reading"> | <img src="docs/day.png" width="300" alt="A panel with the choices for one planned day"> | <img src="docs/weight.png" width="300" alt="The weight page: the trend in large text, a form for one weight, and a chart with a dot for each weight and a line for the trend"> |
 
-On a PC, the calendar sits beside the headline, and a day's choices open next to it:
+On a PC, the calendar sits beside the headline, the bar moves to the left, and a day's choices open next to it:
 
 <img src="docs/pc.png" width="700" alt="The month on a wide screen, with a box of choices next to one planned day">
 

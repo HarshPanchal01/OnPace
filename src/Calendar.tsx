@@ -30,7 +30,7 @@ const fullDayKind = (state: DayState) => (state === "confirmed" ? "office" : "ot
 const HABIT_COLOURS: Record<Habit, string> = { stretching: "bg-stretching", reading: "bg-reading" };
 
 /** On a wide screen, the weeks share the height of the calendar, which is as tall as the window. */
-const CELL_HEIGHT = "h-13 lg:h-full";
+const CELL_HEIGHT = "h-12 lg:h-full";
 
 const IN_LEGEND: DayState[] = ["confirmed", "planned", "needs-answer", "skipped", "day-off"];
 
@@ -106,7 +106,7 @@ const DayButton = memo(function DayButton({ day, habits, today, open, saving, on
       aria-label={`${dayName(day.date)}${isToday ? ", today" : ""}: ${saving ? "saving" : describeDay(day, today)}${habits ? `. ${full ? "Full day: " : ""}${describeHabitsDone(habits)}` : ""}`}
       aria-current={isToday ? "date" : undefined}
       className={cn(
-        "relative flex w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border border-transparent pb-2 text-sm font-medium outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring lg:items-start lg:justify-between lg:p-2.5 lg:pb-3.5 lg:text-left lg:text-base dark:hover:brightness-115",
+        "relative flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-transparent pb-2.5 text-sm leading-4.5 font-medium outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring lg:items-start lg:justify-between lg:p-2.5 lg:pb-3.5 lg:text-left lg:text-base lg:leading-6 dark:hover:brightness-115",
         CELL_HEIGHT,
         full ? FULL_DAY[fullDayKind(day.state)] : cell,
         isToday && "ring-2 ring-foreground ring-offset-2 ring-offset-background",

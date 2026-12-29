@@ -1,6 +1,5 @@
 import { cn } from "cn";
-import { ChevronLeft } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -23,29 +22,47 @@ const WEEKDAYS: [PlanWeekday, short: string, name: string][] = [
   [5, "Fri", "Friday"],
 ];
 
+type Answers = { targetDays: readonly PlanWeekday[]; weeklyPlan: readonly PlanWeekday[]; from: string; startDate: string };
+
+/** The answers that differ from what is stored. Missing when none do. */
+export type SettingsDraft = Partial<Answers>;
+
+/** What the form shows before anything is changed. The first time that's nothing, because OnPace never guesses the settings. */
+const storedAnswers = (current: SettingsView | undefined): Answers => ({
+  targetDays: current?.targetDays ?? [],
+  weeklyPlan: current?.weeklyPlan ?? [],
+  from: current?.today ?? "",
+  startDate: current?.startDate ?? "",
+});
+
+function onlyChanges(draft: SettingsDraft, stored: Answers): SettingsDraft | undefined {
+  const answers = { ...stored, ...draft };
+  const changes: SettingsDraft = {
+    ...(listWeekdays(answers.targetDays) !== listWeekdays(stored.targetDays) && { targetDays: answers.targetDays }),
+    ...(listWeekdays(answers.weeklyPlan) !== listWeekdays(stored.weeklyPlan) && { weeklyPlan: answers.weeklyPlan }),
+    ...(answers.from !== stored.from && { from: answers.from }),
+    ...(answers.startDate !== stored.startDate && { startDate: answers.startDate }),
+  };
+  return Object.keys(changes).length > 0 ? changes : undefined;
+}
+
 type FormProps = {
-  /** Missing the first time. The form then fills in nothing, because OnPace never guesses the settings. */
+  /** Missing the first time. */
   current?: SettingsView;
+  draft: SettingsDraft | undefined;
+  onDraft: (draft: SettingsDraft | undefined) => void;
   onSaved: () => Promise<void>;
 };
 
-function SettingsForm({ current, onSaved }: FormProps) {
-  const [targetDays, setTargetDays] = useState<readonly PlanWeekday[]>(current?.targetDays ?? []);
-  const [weeklyPlan, setWeeklyPlan] = useState<readonly PlanWeekday[]>(current?.weeklyPlan ?? []);
-  const [from, setFrom] = useState<string>(current?.today ?? "");
-  const [startDate, setStartDate] = useState<string>(current?.startDate ?? "");
+function SettingsForm({ current, draft, onDraft, onSaved }: FormProps) {
+  const stored = storedAnswers(current);
+  const { targetDays, weeklyPlan, from, startDate } = { ...stored, ...draft };
+  const change = (answer: SettingsDraft) => onDraft(onlyChanges({ ...draft, ...answer }, stored));
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<ApiError>();
 
   // A change that is already coming up can cut this one short, so say so before it's saved.
   const next = current?.upcoming.find((change) => change.from >= from);
-
-  const changed =
-    current !== undefined &&
-    (listWeekdays(targetDays) !== listWeekdays(current.targetDays) ||
-      listWeekdays(weeklyPlan) !== listWeekdays(current.weeklyPlan) ||
-      from !== current.today ||
-      startDate !== current.startDate);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -77,7 +94,7 @@ function SettingsForm({ current, onSaved }: FormProps) {
           label="Which days set the target?"
           help="The month's target is how many of these it has, minus days off. Any day in the office counts towards it."
           value={targetDays}
-          onChange={setTargetDays}
+          onChange={(targetDays) => change({ targetDays })}
         />
         <WeekdayField
           id="weekly-plan"
@@ -88,7 +105,7 @@ function SettingsForm({ current, onSaved }: FormProps) {
               : "These are filled in as planned. You can still change any single day."
           }
           value={weeklyPlan}
-          onChange={setWeeklyPlan}
+          onChange={(weeklyPlan) => change({ weeklyPlan })}
         />
         {current && (
           <DateField
@@ -97,7 +114,7 @@ function SettingsForm({ current, onSaved }: FormProps) {
             help="When a change to the days above starts. Earlier days keep the target and plan they had."
             min={current.today}
             value={from}
-            onChange={setFrom}
+            onChange={(from) => change({ from })}
           />
         )}
       </Group>
@@ -119,7 +136,7 @@ function SettingsForm({ current, onSaved }: FormProps) {
               : "Earlier days are never planned or asked about. The target still covers the whole month, so starting partway through makes the first month look short."
           }
           value={startDate}
-          onChange={setStartDate}
+          onChange={(startDate) => change({ startDate })}
         />
       </Group>
 
@@ -130,20 +147,37 @@ function SettingsForm({ current, onSaved }: FormProps) {
       )}
       <div
         className={cn(
-          "flex flex-col",
+          "flex flex-col gap-2",
           // Stays in view at the bottom of a small window.
           current &&
             "lg:sticky lg:bottom-0 lg:flex-row lg:items-center lg:justify-between lg:rounded-b-xl lg:border-t lg:bg-muted lg:px-6 lg:py-4",
         )}
       >
         {current && (
-          <p className="hidden text-sm text-muted-foreground lg:block">
-            {changed ? "You have changes that aren't saved." : "Everything here is saved."}
+          <p className={cn("text-sm text-muted-foreground", !draft && "hidden lg:block")}>
+            {draft ? "You have changes that aren't saved." : "Everything here is saved."}
           </p>
         )}
-        <Button type="submit" className={cn("h-12 text-base", current && "lg:h-10 lg:w-40")} disabled={saving}>
-          {saving ? "Saving…" : current ? "Save" : "Start tracking"}
-        </Button>
+        <div className="flex gap-2">
+          {current && draft && (
+            // Leaving the page keeps the changes, so this is the way to drop them.
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 text-base lg:h-10"
+              disabled={saving}
+              onClick={() => {
+                onDraft(undefined);
+                setProblem(undefined);
+              }}
+            >
+              Undo changes
+            </Button>
+          )}
+          <Button type="submit" className={cn("h-12 flex-1 text-base", current && "lg:h-10 lg:w-40 lg:flex-none")} disabled={saving}>
+            {saving ? "Saving…" : current ? "Save" : "Start tracking"}
+          </Button>
+        </div>
       </div>
     </form>
   );
@@ -279,39 +313,53 @@ function listWeekdays(days: readonly PlanWeekday[]): string {
 
 /** Asks for the settings the first time. */
 export function SetupPage({ onSaved }: { onSaved: () => Promise<void> }) {
+  const [draft, setDraft] = useState<SettingsDraft>();
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 p-4 pt-10">
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">Set up OnPace</h1>
         <p className="text-muted-foreground">Three things to choose before it can tell you if you're on pace.</p>
       </header>
-      <SettingsForm onSaved={onSaved} />
+      <SettingsForm draft={draft} onDraft={setDraft} onSaved={onSaved} />
       <RestoreForm onRestored={onSaved} />
     </main>
   );
 }
 
-type SettingsPageProps = { habits: Habits; onChanged: () => Promise<void>; onClose: () => void };
+type SettingsPageProps = {
+  habits: Habits;
+  /** Changes that aren't saved yet. The app keeps them while another screen is open. */
+  draft: SettingsDraft | undefined;
+  onDraft: Dispatch<SetStateAction<SettingsDraft | undefined>>;
+  onChanged: () => Promise<void>;
+  /** Everything was saved or replaced, so the month can show the result. */
+  onDone: () => void;
+};
 
 /** Changes the settings later on. */
-export function SettingsPage({ habits, onChanged, onClose }: SettingsPageProps) {
+export function SettingsPage({ habits, draft, onDraft, onChanged, onDone }: SettingsPageProps) {
   const [current, setCurrent] = useState<SettingsView>();
   const [problem, setProblem] = useState<ApiError>();
 
   useEffect(() => {
     const request = new AbortController();
-    loadSettings(request.signal).then(setCurrent, (error) => {
-      if (!request.signal.aborted) setProblem(asApiError(error));
-    });
+    loadSettings(request.signal).then(
+      (answer) => {
+        if (request.signal.aborted) return;
+        setCurrent(answer);
+        // Some of it may be stored by now, from another device or a save whose answer got lost.
+        onDraft((draft) => draft && onlyChanges(draft, storedAnswers(answer)));
+      },
+      (error) => {
+        if (!request.signal.aborted) setProblem(asApiError(error));
+      },
+    );
     return () => request.abort();
-  }, []);
+  }, [onDraft]);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 p-4 pt-6 lg:max-w-[120rem] lg:p-6">
-      <header className="flex items-center gap-1">
-        <Button variant="ghost" className="size-11" aria-label="Back to the month" onClick={onClose}>
-          <ChevronLeft className="size-5" />
-        </Button>
+    <main className="mx-auto flex w-full max-w-md min-w-0 flex-1 flex-col gap-6 p-4 pt-2 lg:max-w-[120rem] lg:p-6">
+      <header className="flex min-h-11 items-center lg:transition-[padding] lg:duration-250 lg:ease-in-out lg:in-data-bar-hidden:pl-10">
         <h1 className="text-2xl font-semibold">Settings</h1>
       </header>
       {problem && <FormProblem problem={problem} />}
@@ -327,9 +375,11 @@ export function SettingsPage({ habits, onChanged, onClose }: SettingsPageProps) 
           />
           <SettingsForm
             current={current}
+            draft={draft}
+            onDraft={onDraft}
             onSaved={async () => {
               await onChanged();
-              onClose();
+              onDone();
             }}
           />
           <hr className="lg:hidden" />
@@ -349,7 +399,7 @@ export function SettingsPage({ habits, onChanged, onClose }: SettingsPageProps) 
                 void onChanged();
               }}
             />
-            <ReplaceData onChanged={onChanged} onClose={onClose} />
+            <ReplaceData onChanged={onChanged} onDone={onDone} />
           </div>
         </div>
       )}

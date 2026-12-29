@@ -31,7 +31,7 @@ Open a new chat in this folder and paste:
 
 - [x] 12. Stretching and reading
 - [x] 13. Weight trend (*finished on the `weight-trend` branch, not live yet*)
-- [ ] 13b. A bar to move between screens
+- [x] 13b. A bar to move between screens (*also on `weight-trend`, not live yet*)
 - [ ] 14. Gym sessions from Hevy
 - [ ] 15. Is my routine working?
 - [ ] 16. Reminders, if still wanted
@@ -240,11 +240,11 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 ### 13b. A bar to move between screens
 
-**Build:** a bar with Month, Weight and Settings, at the bottom on a phone and at the top on a PC. It replaces the "Weight" and "Settings" buttons on the month page. Build it on the `weight-trend` branch, so that both go live together.
+**Build:** a bar with Month, Weight and Settings, at the bottom on a phone and down the left side on a PC. It replaces the "Weight" and "Settings" buttons on the month page. Build it on the `weight-trend` branch, so that both go live together.
 
 **Learn:** the difference between a place and an action, and how the browser's history decides what "back" does.
 
-**Decided:** a bar, not more buttons or a menu. Gym will be a fourth screen, which the row of buttons has no room for on a phone, and a menu hides the screens behind an extra tap. "Several days off" stays on the month page, because it's an action and not a place. No routing library is needed (decision 37).
+**Decided:** a bar, not more buttons or a menu. Gym will be a fourth screen, which the row of buttons has no room for on a phone, and a menu hides the screens behind an extra tap. "Several days off" stays on the month page, because it's an action and not a place. No routing library is needed (decision 37). Changes in the settings that aren't saved are kept, with a dot on "Settings" (decisions 56 and 57). On a PC, the bar can be hidden (decision 58).
 
 **Watch for:**
 
@@ -255,6 +255,8 @@ Start one of these only when the tracker before it is in regular use. Before bui
 - The README's screenshots show the old buttons.
 
 **Done when:** every screen is one tap from any other on both devices, and the back button works as before.
+
+**Not tested on a real phone:** the page was checked in Firefox on the PC, at the size of a phone. Look at the bar next to the phone's own buttons, and with the keyboard open on the weight page.
 
 ### 14. Gym sessions from Hevy
 
