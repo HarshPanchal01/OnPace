@@ -153,7 +153,7 @@ The streak is the number of months in a row that met their target:
 - When the last download is more than 30 days old, the month page shows a reminder with the same button. Before the first download, the 30 days count from the start date.
 - The day of the last download is noted only after the page has received the whole file. The app can't tell whether the browser then kept it.
 - A new copy can restore a file on the setup page.
-- Files from before there were habits, goals, weights or the gym still restore, without them. If it replaces data, the habits and weights stored there are removed too, and the comparison shows how many there are.
+- Files from before there were habits, goals, weights, the gym or an aim for the weight still restore, without them. If it replaces data, the habits and weights stored there are removed too, and the comparison shows how many there are.
 - A copy with data can restore one in the settings. The file replaces everything, and the two are never merged. The page first compares the file with what's stored, then downloads the current data, and only then offers to replace it.
 - The API refuses to replace existing data unless the request asks for that.
 - The whole file is checked first, and all of it is restored or none of it. If a replacement fails, the old data stays. A file from a newer version of OnPace is refused.
@@ -195,7 +195,7 @@ It has been used on both a phone and a PC to track one full month.
 
 Three habits, logged with one tap each. They don't affect the office target, streak or milestones.
 
-- Three buttons under the headline, "Stretched", "Read" and "Gym", are always about today, whichever month is on screen. One tap logs the habit and another undoes it. A habit that's done has a check mark, and fills its button with its colour: blue for stretching, red for reading, purple for the gym. "Recent weeks" uses the same colours.
+- Three buttons under the headline, "Stretched", "Read" and "Gym", are always about today, whichever month is on screen. One tap logs the habit and another undoes it. A habit that's done has a check mark, and fills its button with its colour, with a clear edge: blue for stretching, red for reading, purple for the gym. "Recent weeks" uses the same colours.
 - A button shows "Saving…" until the change is stored. If saving fails, it says why and goes back to what is stored.
 - Each button also shows how the habit is going: "3 of 5" is three days this week with a goal of five. Without a goal, it's how many of the last 7 days. A flame means that there's a streak, and "Recent weeks" says how long it is. The narrowest phones leave out the flame.
 - The calendar icon beside them opens "Recent weeks", which shows five weeks for each habit, Monday to Sunday, ending with the current week. Tapping a day logs or undoes it, for something forgotten or finished after midnight.
@@ -205,9 +205,9 @@ Three habits, logged with one tap each. They don't affect the office target, str
 
 ### Habits in the calendar
 
-- A thin line at the bottom of a day shows the habits done: blue for stretching, red for reading and purple for the gym. They share the line equally. The day keeps its office colour, and each line has the same colour on every kind of day. On a phone, a hairline around each keeps it clear.
-- On a wide screen, the gym is a dumbbell in the corner of the day instead of a line.
-- A full day did its part for each habit, and for the office if it was planned. It has a gold edge and keeps its icon, or gets a check mark if it had none. It's jade if it was in the office, and lavender jade if not.
+- On a phone, a thin line at the bottom of a day shows the habits done: blue for stretching, red for reading and purple for the gym. They share the line equally. The day keeps its office colour, and each line has the same colour on every kind of day. A hairline around each, in another shade of its own colour, keeps it clear.
+- On a wide screen, there's an icon in the corner of the day for each habit instead: a person for stretching, a book for reading and a dumbbell for the gym. In a narrow window, they're above each other.
+- A full day did its part for each habit, and for the office if it was planned. It has a gold edge and keeps its icon, or gets a check mark if it had none. Inside is a piece of sky, green if it was in the office and lavender if not: a bright nebula in light mode, and a night sky with stars in dark mode. The piece depends on the date, so days next to each other look different, and a day looks the same every time.
 - A weekend, a day off or a day that wasn't planned can be a full day. A planned day that was skipped can't, and one that's still planned or needs an answer isn't one yet.
 - A day did its part for a habit if it was done that day, or if the days before it that week had already met its goal. Later days never change an earlier one.
 - Without a goal, stretching and reading are needed every day, and the gym isn't needed at all.
@@ -240,7 +240,7 @@ Weight has its own page, opened from the bar. It doesn't affect the office targe
 - The first visit asks for kg or lb, and nothing is guessed. The unit can be changed at any time, because weights are stored in whole grams.
 - A weight must be from 20 to 400 kg, which only catches typing mistakes.
 - An entry's pencil puts it in the form, to correct or remove it. After removing one, its number stays in the form, so that "Save" puts it back.
-- The page says "Up" or "Down" without a colour, because the app doesn't know which one is wanted.
+- The trend says "Up" or "Down" without a colour. Whether that's good is for "Is my routine working?" to say, over a longer time.
 
 ### The trend
 
@@ -256,6 +256,26 @@ Weight has its own page, opened from the bar. It doesn't affect the office targe
 - The scale covers at least 4 kg or 8 lb, so that ordinary daily changes don't look dramatic. It doesn't start at zero.
 - Pointing at the chart or touching it shows the nearest day's weight and trend.
 
+### Is my routine working?
+
+A box under the trend answers this in one sentence. It appears with the first weight, and first asks which way the weight should go: down, steady or up. Nothing is guessed. The choice is saved at once, and "Aim" in the box changes it.
+
+| Answer | When |
+|---|---|
+| Yes, so far | The gym was kept up, and the trend went the wanted way |
+| Not yet | The gym was kept up, but the trend didn't go the wanted way |
+| Can't tell | The gym wasn't kept up, so the weight says nothing about the routine |
+| Not enough data yet | The gym was never logged, or fewer than 4 full weeks have a weight |
+| Not enough data lately | There's no weight from the last 2 full weeks |
+
+- It covers the last 8 full weeks at most, Monday to Sunday. This week doesn't count until it's over, so new entries change the answer only on Mondays.
+- It starts later if the gym or weight was first logged later. A week in which the gym was first logged partway through is left out.
+- The gym was kept up if more than half of the weeks met the goal they had. Without a goal, one gym day is enough for a week.
+- The trend at the first weight is compared with the trend at the last one. A change of less than 0.5 kg is "about the same".
+- For example, take a goal of 3 gym days, met in 6 of 8 weeks, and an aim of down. If the trend went from 81.0 to 80.2 kg, the answer is "Yes, so far". If it went to 80.7, it's "Not yet".
+- Every "Yes" and "Not yet" comes with a line saying that this shows two things happening together, not that one caused the other.
+- Changing the aim judges the same weeks again with the new one.
+
 ## Stored data
 
 | Table | One row per | Holds |
@@ -265,7 +285,7 @@ Weight has its own page, opened from the bar. It doesn't affect the office targe
 | `habit_days` | date and habit | A day when the owner stretched, read or went to the gym |
 | `habit_goals` | habit and the week it starts | How many days a week, or 0 when the goal was removed |
 | `weights` | date | A weight in whole grams |
-| `settings` | copy of OnPace, so one row at most | Tracking start date, the day of the last download, and the unit for weights |
+| `settings` | copy of OnPace, so one row at most | Tracking start date, the day of the last download, the unit for weights, and which way the weight should go |
 
 Days that come from the weekly plan are calculated, so they have no row until they're answered or changed. The database itself should reject invalid data, such as two rows for one date or an unknown state.
 
@@ -286,13 +306,13 @@ Days that come from the weekly plan are calculated, so they have no row until th
   - logging a habit on a day that hasn't happened yet, or an unknown habit.
   - a goal that isn't a whole number of days from 0 to 7.
   - a weight on a day that hasn't happened yet, or outside 20 to 400 kg, or a unit other than kg and lb.
+  - an aim for the weight other than down, steady and up.
   - an impossible date, an unknown kind of entry, a weekend in the weekly plan or target days, or no target days.
 
 ## Later versions
 
 These are outlines. Settle the details at the start of each piece.
 
-- **Is my routine working?** Weight trend and gym days shown together over time. It can show a pattern, but not prove a cause.
 - **Reminders:** a phone notification, only if forgetting turns out to be a real problem.
 
 ## Assumptions to check

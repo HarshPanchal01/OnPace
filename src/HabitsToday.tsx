@@ -9,11 +9,12 @@ import { Badge } from "./Rewards.tsx";
 import { countDays, dayName, HABIT_NAMES } from "./text.ts";
 import { isSame, type Habits } from "./useHabits.ts";
 
-/** A habit that's done is filled with the colour of its line in the calendar. */
+/** A habit that's done is filled with its colour. The edge is an outline drawn over the border, so it can be thicker without moving the text. */
+const EDGE = "border-transparent bg-clip-border outline-2 -outline-offset-2 outline-solid";
 const LOOKS: Record<Habit, { filled: string; flame: string }> = {
-  stretching: { filled: "bg-stretching-solid text-white hover:bg-stretching-solid", flame: "text-stretching" },
-  reading: { filled: "bg-reading-solid text-white hover:bg-reading-solid", flame: "text-reading" },
-  gym: { filled: "bg-gym-solid text-white hover:bg-gym-solid", flame: "text-gym" },
+  stretching: { filled: "outline-stretching-edge bg-stretching-solid text-white hover:bg-stretching-solid", flame: "text-stretching" },
+  reading: { filled: "outline-reading-edge bg-reading-solid text-white hover:bg-reading-solid", flame: "text-reading" },
+  gym: { filled: "outline-gym-edge bg-gym-solid text-white hover:bg-gym-solid", flame: "text-gym" },
 };
 
 type Props = { habits: Habits; recentOpen: boolean; onRecent: (open: boolean) => void };
@@ -37,7 +38,7 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
               variant={done ? "default" : "outline"}
               className={cn(
                 "h-12 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 px-1.5 leading-tight max-[349px]:text-xs min-[380px]:px-2",
-                done && [LOOKS[habit].filled, "hover:brightness-95 dark:hover:brightness-115"],
+                done && [EDGE, LOOKS[habit].filled, "hover:brightness-95 dark:hover:brightness-115"],
               )}
               aria-pressed={done}
               aria-label={`${HABIT_NAMES[habit].done} today`}
@@ -165,7 +166,7 @@ function RecentDay({ habit, date, today, done, busy, onToggle }: RecentDayProps)
       className={cn(
         size,
         "cursor-pointer border border-border font-medium outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring dark:hover:brightness-115",
-        done ? ["border-transparent", LOOKS[habit].filled] : "bg-background hover:bg-muted",
+        done ? [EDGE, LOOKS[habit].filled] : "bg-background hover:bg-muted",
         date === today && "ring-2 ring-foreground ring-offset-1 ring-offset-popover",
       )}
     >

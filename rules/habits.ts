@@ -74,7 +74,7 @@ export function summarizeHabits(done: readonly HabitDay[], goals: readonly Habit
 }
 
 /** The goal for the week that starts on a Monday. The goals must be oldest first. */
-const goalOn = (goals: readonly HabitGoal[], monday: Day) => goals.findLast(({ from }) => from <= monday);
+export const goalOn = (goals: readonly HabitGoal[], monday: Day) => goals.findLast(({ from }) => from <= monday);
 
 /**
  * How many weeks in a row met their goal. The days and goals must be oldest first. Three kinds of week that didn't meet one are passed over: the

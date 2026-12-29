@@ -4,7 +4,8 @@ import type { Day, Month } from "../rules/dates.ts";
 import type { Habit, HabitDay, HabitsView } from "../rules/habits.ts";
 import type { Entry, MonthDay, MonthView } from "../rules/month.ts";
 import type { SettingsChange, SettingsView } from "../rules/plans.ts";
-import type { Unit, WeightsView } from "../rules/weight.ts";
+import type { Aim, WeightPageView } from "../rules/routine.ts";
+import type { Unit } from "../rules/weight.ts";
 
 /** The only file that talks to the API. */
 
@@ -59,19 +60,24 @@ export function changeHabitGoal(habit: Habit, days: number): Promise<HabitsView>
   return send("PUT", `/api/habit-goals/${habit}`, { days });
 }
 
-export function loadWeights(signal?: AbortSignal): Promise<WeightsView> {
+export function loadWeights(signal?: AbortSignal): Promise<WeightPageView> {
   return send("GET", "/api/weights", undefined, signal);
 }
 
 /** Saves a day's weight, or removes it if there are no grams. Answers with what is stored now. */
-export function changeWeight(date: Day, grams: number | undefined): Promise<WeightsView> {
+export function changeWeight(date: Day, grams: number | undefined): Promise<WeightPageView> {
   if (grams === undefined) return send("DELETE", `/api/weights/${date}`);
   return send("PUT", `/api/weights/${date}`, { grams });
 }
 
 /** Changes the unit weights are typed and shown in. */
-export function changeWeightUnit(unit: Unit): Promise<WeightsView> {
+export function changeWeightUnit(unit: Unit): Promise<WeightPageView> {
   return send("PUT", "/api/weight-unit", { unit });
+}
+
+/** Changes which way the weight should go. */
+export function changeWeightAim(aim: Aim): Promise<WeightPageView> {
+  return send("PUT", "/api/weight-aim", { aim });
 }
 
 export function loadSettings(signal?: AbortSignal): Promise<SettingsView> {

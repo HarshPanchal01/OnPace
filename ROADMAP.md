@@ -33,7 +33,7 @@ Open a new chat in this folder and paste:
 - [x] 13. Weight trend
 - [x] 13b. A bar to move between screens
 - [x] 14. The gym
-- [ ] 15. Is my routine working?
+- [x] 15. Is my routine working?
 - [ ] 16. Reminders, if still wanted
 
 ---
@@ -218,7 +218,7 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Learn:** adding a feature to a live database without disturbing what's there.
 
-**Decided:** only days when a habit was done are stored, and one tap logs while another undoes (decisions 42 to 45). Each habit can have a weekly goal, with a streak and milestones (decision 46). The calendar shows the habits, and a full day is jade or lavender jade (decisions 47 to 49).
+**Decided:** only days when a habit was done are stored, and one tap logs while another undoes (decisions 42 to 45). Each habit can have a weekly goal, with a streak and milestones (decision 46). The calendar shows the habits, and a full day was jade or lavender jade (decisions 47 to 49, and now decision 70).
 
 **Done when:** both can be logged from the first screen in one tap each.
 
@@ -266,7 +266,7 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Decided:** the gym is a third habit logged with a tap (decision 61). It was first built as an import of Hevy's CSV file with its own screen, and that was dropped after trying it. A full day needs each habit only until its goal for the week is met (decision 62). The gym is a purple line on a phone and a dumbbell on a PC (decision 63).
 
-**Watch for:** the work is on the `gym-sessions` branch (decision 60). Merging it into `main` runs migration 8 on the live database, which builds the two habit tables again. Download a backup first.
+**Released** on 2026-12-29, from the `gym-sessions` branch (decision 60). Migration 8 built the two habit tables again on the live database.
 
 **Done when:** the gym can be logged from the first screen in one tap, and everything logged before the migration is still there after it.
 
@@ -278,7 +278,15 @@ Start one of these only when the tracker before it is in regular use. Before bui
 
 **Learn:** why two things moving together doesn't prove that one caused the other.
 
+**Decided:** built early on a branch (decision 65). The owner chooses which way the weight should go (decision 66), the answer looks only at full weeks and has a "Can't tell" (decision 67), and it's in a box on the Weight page (decision 68). A PC shows every habit as an icon (decision 69), and a full day is a piece of sky (decision 70).
+
+**Watch for:** the work is on the `routine-check` branch. Merging it into `main` runs migration 9 on the live database, which only adds a column.
+
 **Done when:** the page answers the question in one sentence, and says so when there isn't enough data yet.
+
+**Check in late February 2027:** it was built with made-up data only. Once there are eight weeks of real data, see whether the answer sounds right, above all the 0.5 kg and "more than half of the weeks".
+
+**Not tested on a real phone:** the page was checked in Firefox on the PC, at the size of a phone.
 
 ### 16. Reminders, if still wanted
 
@@ -295,4 +303,3 @@ Start one of these only when the tracker before it is in regular use. Before bui
 Add ideas here so they don't grow the current piece.
 
 - Confirm office days automatically from an Android automation app
-- Turn the login checks (forged, expired and wrong-email tokens) into automatic tests, now that piece 3 has set up testing

@@ -2,6 +2,8 @@ import type { Day, Month } from "../rules/dates.ts";
 import type { Habit } from "../rules/habits.ts";
 import type { DayState, Entry, MonthDay } from "../rules/month.ts";
 import type { NextStep } from "../rules/progress.ts";
+import { directionOf, FEWEST_WEEKS, type Aim, type RoutineAnswer } from "../rules/routine.ts";
+import { inUnit, type Unit } from "../rules/weight.ts";
 
 /** The words the page uses for dates, states and choices. */
 
@@ -31,6 +33,42 @@ export const countDays = (count: number) => `${count} ${count === 1 ? "day" : "d
 export function describeNextStep({ kind, days }: NextStep, month: Month): string {
   const more = `${days} more ${days === 1 ? "day" : "days"}`;
   return kind === "finish" ? `${more} and ${monthAlone(`${month}-01`)} is done` : `Plan ${more} to get back on pace`;
+}
+
+/** For example, "72.0 kg". Always one decimal, so that the numbers line up. */
+export const writeWeight = (grams: number, unit: Unit) => `${inUnit(grams, unit).toFixed(1)} ${unit}`;
+
+/** How far the trend moved. Taken from the rounded numbers, so that it agrees with the ones on the page. */
+export const weightChange = (from: number, to: number, unit: Unit) => Math.round((inUnit(to, unit) - inUnit(from, unit)) * 10) / 10;
+
+/** Which way the weight should go, as a choice. */
+export const AIM_NAMES: Record<Aim, string> = { down: "Down", steady: "Steady", up: "Up" };
+
+/** Says whether the routine is working: a short result, and the rest of the same sentence. */
+export function describeRoutine(answer: RoutineAnswer, unit: Unit): [result: string, why: string] {
+  switch (answer.kind) {
+    case "no-gym":
+      return ["Not enough data yet", "log your gym days on the month page to see whether they go with your weight."];
+    case "too-early":
+      return [
+        "Not enough data yet",
+        `this needs ${FEWEST_WEEKS} full weeks with a weight and the gym tracked, and there ${answer.weeksSoFar === 1 ? "is" : "are"} ${answer.weeksSoFar} so far.`,
+      ];
+    case "no-recent-weight":
+      return ["Not enough data lately", "there's no weight from the last 2 full weeks."];
+  }
+
+  const { kind, weeks, gymDays, weeksKept, from, to } = answer;
+  const direction = directionOf(to.trend - from.trend);
+  const moved = Math.abs(weightChange(from.trend, to.trend, unit)).toFixed(1);
+  const trend = direction === "steady" ? "stayed about the same" : `went ${direction} ${moved} ${unit}`;
+  if (kind === "cant-tell") {
+    return ["Can't tell", `you kept up the gym in ${weeksKept} of the last ${weeks} full weeks, while your trend ${trend}.`];
+  }
+  // One decimal, and none when it's a whole number.
+  const perWeek = Math.round((gymDays / weeks) * 10) / 10;
+  const often = `you went to the gym ${perWeek === 1 ? "1 day" : `${perWeek} days`} a week`;
+  return [kind === "yes" ? "Yes, so far" : "Not yet", `${often} over the last ${weeks} full weeks, ${kind === "yes" ? "and" : "but"} your trend ${trend}.`];
 }
 
 /** Names a day's button, so that its choices can open next to it. */

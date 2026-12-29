@@ -22,9 +22,13 @@
     --color-stretching-solid: var(--stretching-solid);
     --color-reading-solid: var(--reading-solid);
     --color-gym-solid: var(--gym-solid);
+    --color-stretching-hairline: var(--stretching-hairline);
+    --color-reading-hairline: var(--reading-hairline);
+    --color-gym-hairline: var(--gym-hairline);
+    --color-stretching-edge: var(--stretching-edge);
+    --color-reading-edge: var(--reading-edge);
+    --color-gym-edge: var(--gym-edge);
     --color-full-day-border: var(--full-day-border);
-    --color-jade-foreground: var(--jade-foreground);
-    --color-lavender-jade-foreground: var(--lavender-jade-foreground);
     --color-success: var(--success);
     --color-warning: var(--warning);
     --color-ring: var(--ring);
@@ -84,20 +88,23 @@
     /* A day off: a sunrise, from yellow at the top to coral. */
     --day-off: linear-gradient(170deg, oklch(0.88 0.12 82), oklch(0.79 0.15 58) 55%, oklch(0.73 0.165 38));
     --day-off-foreground: oklch(0.3 0.085 35);
-    /* The lines for the habits, the same on every kind of day. */
+    /* The lines for the habits on a phone, the same on every kind of day. */
     --stretching: oklch(0.55 0.16 260);
     --reading: oklch(0.58 0.185 27);
     --gym: oklch(0.42 0.16 308);
-    /* Stronger versions, to fill a button with white text. */
-    --stretching-solid: oklch(0.55 0.2 260);
-    --reading-solid: oklch(0.57 0.22 27);
-    --gym-solid: oklch(0.46 0.21 308);
-    /* A full day, with a gold edge: jade in the office, and lavender jade on any other day. Shaded like the sunrise. */
+    /* The hairline around each line: lighter than the line here, and darker on a dark page, or it would be lost on some kinds of day. */
+    --stretching-hairline: oklch(0.84 0.09 258);
+    --reading-hairline: oklch(0.84 0.09 25);
+    --gym-hairline: oklch(0.8 0.11 308);
+    /* To fill a button with white text, and the edge around it: darker than the fill here, and lighter on a dark page. */
+    --stretching-solid: oklch(0.55 0.13 258);
+    --reading-solid: oklch(0.56 0.15 25);
+    --gym-solid: oklch(0.48 0.14 308);
+    --stretching-edge: oklch(0.4 0.13 260);
+    --reading-edge: oklch(0.41 0.14 27);
+    --gym-edge: oklch(0.33 0.13 308);
+    /* The gold edge of a full day. What's inside it is the sky at the end of this file. */
     --full-day-border: oklch(0.76 0.14 82);
-    --jade: linear-gradient(170deg, oklch(0.9 0.115 142), oklch(0.81 0.13 158) 55%, oklch(0.72 0.115 174));
-    --jade-foreground: oklch(0.26 0.06 165);
-    --lavender-jade: linear-gradient(170deg, oklch(0.89 0.07 330), oklch(0.79 0.11 306) 55%, oklch(0.71 0.135 288));
-    --lavender-jade-foreground: oklch(0.27 0.09 300);
     /* The result of the month, as text and as the ring. */
     --success: oklch(0.508 0.105 165.6);
     --warning: oklch(0.53 0.14 50);
@@ -129,10 +136,19 @@
     --ask: oklch(0.33 0.065 75);
     --ask-foreground: oklch(0.94 0.08 90);
     --ask-border: oklch(0.75 0.15 72);
-    /* The lines for the habits. A day off and a full day look the same as on a light page. */
+    /* The lines for the habits. A day off looks the same as on a light page. */
     --stretching: oklch(0.72 0.12 250);
     --reading: oklch(0.7 0.16 25);
     --gym: oklch(0.57 0.2 308);
+    --stretching-hairline: oklch(0.36 0.11 258);
+    --reading-hairline: oklch(0.37 0.12 25);
+    --gym-hairline: oklch(0.27 0.12 308);
+    --stretching-solid: oklch(0.47 0.11 258);
+    --reading-solid: oklch(0.48 0.13 25);
+    --gym-solid: oklch(0.43 0.13 308);
+    --stretching-edge: oklch(0.72 0.12 255);
+    --reading-edge: oklch(0.72 0.14 25);
+    --gym-edge: oklch(0.68 0.15 308);
     /* The result of the month, as text and as the ring. Brighter than the main colour, which is made to go behind text. */
     --success: oklch(0.74 0.14 163);
     --warning: oklch(0.8 0.14 75);
@@ -162,4 +178,66 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     }
+}
+
+/*
+ * A full day: a piece of a bright nebula on a light page, and of a night sky on a dark one. Calendar.tsx picks the piece from the date.
+ * A phone gets smaller pictures. The browser only downloads the ones it shows, and the plain colour is there until they arrive.
+ */
+@layer components {
+  .sky {
+    background: var(--sky) 0 0 / 330% auto var(--sky-colour);
+    @variant dark {
+      /* Darker behind the words, so that a star or a bright cloud can't hide them. On a phone and in a narrow window that's most of the day, and on a wide screen the top and bottom. */
+      background-image: linear-gradient(var(--shade-top), var(--shade-middle) var(--shade-from), var(--shade-middle) var(--shade-to), var(--shade-bottom)), var(--sky);
+      background-size: 100% 100%, 330% auto;
+      color: white;
+      text-shadow: 0 1px 3px var(--sky-colour);
+      --shade-top: color-mix(in srgb, var(--sky-colour) 50%, transparent);
+      --shade-middle: color-mix(in srgb, var(--sky-colour) 42%, transparent);
+      --shade-bottom: color-mix(in srgb, var(--sky-colour) 20%, transparent);
+      --shade-from: 30%;
+      --shade-to: 66%;
+      @variant lg {
+        --shade-top: color-mix(in srgb, var(--sky-colour) 68%, transparent);
+        --shade-bottom: color-mix(in srgb, var(--sky-colour) 66%, transparent);
+      }
+      /* From here on, the icons are beside each other at the top, so the middle can be clear. */
+      @variant xl {
+        --shade-middle: color-mix(in srgb, var(--sky-colour) 8%, transparent);
+        --shade-from: 42%;
+        --shade-to: 58%;
+      }
+    }
+  }
+  .sky-office {
+    --sky: url("./skies/office-light-small.webp");
+    --sky-colour: oklch(0.81 0.13 158);
+    color: oklch(0.26 0.06 165);
+    @variant lg {
+      --sky: url("./skies/office-light.webp");
+    }
+    @variant dark {
+      --sky: url("./skies/office-dark-small.webp");
+      --sky-colour: rgb(2 14 12);
+      @variant lg {
+        --sky: url("./skies/office-dark.webp");
+      }
+    }
+  }
+  .sky-other {
+    --sky: url("./skies/other-light-small.webp");
+    --sky-colour: oklch(0.79 0.11 306);
+    color: oklch(0.27 0.09 300);
+    @variant lg {
+      --sky: url("./skies/other-light.webp");
+    }
+    @variant dark {
+      --sky: url("./skies/other-dark-small.webp");
+      --sky-colour: rgb(10 5 24);
+      @variant lg {
+        --sky: url("./skies/other-dark.webp");
+      }
+    }
+  }
 }

@@ -4,6 +4,7 @@ import { isDay, mondayOf, type Day } from "../rules/dates.ts";
 import { HABITS, whyHabitRefused, type Habit, type HabitDay, type HabitGoal } from "../rules/habits.ts";
 import { ENTRIES, type Entry } from "../rules/month.ts";
 import type { PlanPeriod, PlanWeekday, SettingsChange } from "../rules/plans.ts";
+import { AIMS, type Aim } from "../rules/routine.ts";
 import { UNITS, whyWeightRefused, type Unit, type Weight } from "../rules/weight.ts";
 
 /** Turns what a request sent into values the rules can trust, or says what's wrong with it. */
@@ -34,6 +35,13 @@ export const findUnit = (name: unknown): Unit | undefined => UNITS.find((known) 
 export function checkUnit(body: unknown): Checked<Unit> {
   const unit = findUnit(field(body, "unit"));
   return unit ? { ok: true, value: unit } : { ok: false, error: `The unit must be one of: ${UNITS.join(", ")}` };
+}
+
+export const findAim = (name: unknown): Aim | undefined => AIMS.find((known) => known === name);
+
+export function checkAim(body: unknown): Checked<Aim> {
+  const aim = findAim(field(body, "aim"));
+  return aim ? { ok: true, value: aim } : { ok: false, error: `The aim must be one of: ${AIMS.join(", ")}` };
 }
 
 export function checkChanges(body: unknown): Checked<DayChange[]> {
@@ -89,7 +97,7 @@ export function checkBackup(body: unknown, today: Day): Checked<Backup> {
   if (typeof version === "number" && version > BACKUP_VERSION) {
     return { ok: false, error: "This file comes from a newer version of OnPace. Update this copy first" };
   }
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== BACKUP_VERSION) return damaged("its version is missing");
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== BACKUP_VERSION) return damaged("its version is missing");
 
   const startDate = field(body, "startDate");
   if (typeof startDate !== "string" || !isDay(startDate)) return damaged("its start date isn't a real date");
@@ -175,6 +183,10 @@ export function checkBackup(body: unknown, today: Day): Checked<Backup> {
   const unit = version < 4 ? undefined : field(body, "weightUnit");
   const weightUnit = findUnit(unit);
   if (unit !== undefined && !weightUnit) return damaged("its unit for weights is unknown");
+  // Versions 1 to 5 are from before the weight had an aim.
+  const aim = version < 6 ? undefined : field(body, "weightAim");
+  const weightAim = findAim(aim);
+  if (aim !== undefined && !weightAim) return damaged("its aim for the weight is unknown");
 
   return {
     ok: true,
@@ -189,6 +201,7 @@ export function checkBackup(body: unknown, today: Day): Checked<Backup> {
       habitGoals,
       weights,
       weightUnit,
+      weightAim,
     },
   };
 }

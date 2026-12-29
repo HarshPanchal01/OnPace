@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Day } from "../rules/dates.ts";
-import type { Unit, WeightsView } from "../rules/weight.ts";
-import { asApiError, changeWeight, changeWeightUnit, loadWeights, type ApiError } from "./api.ts";
+import type { Aim, WeightPageView } from "../rules/routine.ts";
+import type { Unit } from "../rules/weight.ts";
+import { asApiError, changeWeight, changeWeightAim, changeWeightUnit, loadWeights, type ApiError } from "./api.ts";
 
 export type Weights = {
   /** What is stored. Missing until it has been loaded. */
-  view: WeightsView | undefined;
+  view: WeightPageView | undefined;
   saving: boolean;
   loadProblem: ApiError | undefined;
   saveProblem: ApiError | undefined;
@@ -13,13 +14,14 @@ export type Weights = {
   /** Saves a day's weight, or removes it if there are no grams. Tells whether it's now stored that way. */
   save: (date: Day, grams: number | undefined) => Promise<boolean>;
   setUnit: (unit: Unit) => Promise<boolean>;
+  setAim: (aim: Aim) => Promise<boolean>;
 };
 
-const gramsOn = (view: WeightsView, date: Day) => view.points.find((point) => point.date === date)?.grams;
+const gramsOn = (view: WeightPageView, date: Day) => view.points.find((point) => point.date === date)?.grams;
 
 /** Holds what the page knows about weight. Like a month, it only ever comes from the API's answer. */
 export function useWeights(): Weights {
-  const [view, setView] = useState<WeightsView>();
+  const [view, setView] = useState<WeightPageView>();
   const [saving, setSaving] = useState(false);
   const [loadProblem, setLoadProblem] = useState<ApiError>();
   const [saveProblem, setSaveProblem] = useState<ApiError>();
@@ -54,7 +56,7 @@ export function useWeights(): Weights {
   }, [load]);
 
   /** Sends one change at a time. `isStored` tells whether an answer already has it. */
-  async function change(send: () => Promise<WeightsView>, isStored: (view: WeightsView) => boolean): Promise<boolean> {
+  async function change(send: () => Promise<WeightPageView>, isStored: (view: WeightPageView) => boolean): Promise<boolean> {
     if (busy.current) return false;
     busy.current = true;
     // An answer asked for before this change would arrive without it.
@@ -93,6 +95,11 @@ export function useWeights(): Weights {
       change(
         () => changeWeightUnit(unit),
         (stored) => stored.unit === unit,
+      ),
+    setAim: (aim) =>
+      change(
+        () => changeWeightAim(aim),
+        (stored) => stored.aim === aim,
       ),
   };
 }

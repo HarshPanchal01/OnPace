@@ -19,8 +19,10 @@ import {
 } from "../rules/month.ts";
 import { changePlan, planOn, upcomingPlans, type SettingsView } from "../rules/plans.ts";
 import { nextStep, rewardsSoFar } from "../rules/progress.ts";
-import { summarizeWeights, whyWeightRefused, type WeightsView } from "../rules/weight.ts";
+import { summarizeRoutine, type WeightPageView } from "../rules/routine.ts";
+import { summarizeWeights, whyWeightRefused } from "../rules/weight.ts";
 import {
+  checkAim,
   checkBackup,
   checkChanges,
   checkEntry,
@@ -49,6 +51,7 @@ import {
   saveLastDownload,
   saveSettings,
   saveWeight,
+  saveWeightAim,
   saveWeightUnit,
   type Settings,
 } from "./store.ts";
@@ -205,6 +208,17 @@ app.put("/api/weight-unit", async (c) => {
   return sendWeights(c, { ...settings, weightUnit: unit.value });
 });
 
+/** Changes which way the weight should go, which decides what counts as working. */
+app.put("/api/weight-aim", async (c) => {
+  const aim = checkAim(await readBody(c));
+  if (!aim.ok) return c.json({ error: aim.error }, 400);
+  const settings = await readSettings(c.env.DB);
+  if (!settings) return notSetUp(c);
+
+  await saveWeightAim(c.env.DB, aim.value);
+  return sendWeights(c, { ...settings, weightAim: aim.value });
+});
+
 app.get("/api/settings", async (c) => {
   const settings = await readSettings(c.env.DB);
   if (!settings) return notSetUp(c);
@@ -322,12 +336,15 @@ async function sendHabits(c: Context<App>) {
   return c.json<HabitsView>(summarizeHabits(habitDays, habitGoals, todayInToronto(new Date())));
 }
 
-async function sendWeights(c: Context<App>, { weightUnit }: Settings) {
-  const weights = await readWeights(c.env.DB);
-  return c.json<WeightsView>(summarizeWeights(weights, weightUnit, todayInToronto(new Date())));
+/** Reads the gym days too, because the answer says whether they and the weight go together. */
+async function sendWeights(c: Context<App>, { weightUnit, weightAim }: Settings) {
+  const today = todayInToronto(new Date());
+  const [weights, habits] = await Promise.all([readWeights(c.env.DB), readHabits(c.env.DB)]);
+  const view = summarizeWeights(weights, weightUnit, today);
+  return c.json<WeightPageView>({ ...view, ...summarizeRoutine({ points: view.points, ...habits, aim: weightAim, today }) });
 }
 
-async function makeBackup(db: D1Database, { startDate, plans, weightUnit }: Settings): Promise<Backup> {
+async function makeBackup(db: D1Database, { startDate, plans, weightUnit, weightAim }: Settings): Promise<Backup> {
   const [entries, habits, weights] = await Promise.all([readAllEntries(db), readHabits(db), readWeights(db)]);
   return {
     app: "onpace",
@@ -339,6 +356,7 @@ async function makeBackup(db: D1Database, { startDate, plans, weightUnit }: Sett
     ...habits,
     weights,
     weightUnit,
+    weightAim,
   };
 }
 

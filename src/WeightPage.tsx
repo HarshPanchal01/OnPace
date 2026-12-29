@@ -5,15 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays, type Day } from "../rules/dates.ts";
-import { inUnit, parseWeight, UNITS, whyWeightRefused, type Unit, type WeightPoint, type WeightsView } from "../rules/weight.ts";
+import type { WeightPageView } from "../rules/routine.ts";
+import { inUnit, parseWeight, UNITS, whyWeightRefused, type Unit, type WeightPoint } from "../rules/weight.ts";
 import { DateInput } from "./DateInput.tsx";
 import { FormProblem, Problem } from "./Problem.tsx";
-import { shortDate } from "./text.ts";
+import { RoutineCheck } from "./RoutineCheck.tsx";
+import { shortDate, weightChange, writeWeight as write } from "./text.ts";
 import { useWeights, type Weights } from "./useWeights.ts";
 import { WeightChart } from "./WeightChart.tsx";
-
-/** For example, "72.0 kg". Always one decimal, so that the numbers line up. */
-const write = (grams: number, unit: Unit) => `${inUnit(grams, unit).toFixed(1)} ${unit}`;
 
 /** Has its own page, so that the month page still answers only "am I on pace?". */
 export function WeightPage() {
@@ -55,6 +54,7 @@ export function WeightPage() {
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-x-8 2xl:grid-cols-[26rem_minmax(0,1fr)]">
           <div className="flex flex-col gap-6">
             {view.unit && <TrendNow view={view} unit={view.unit} />}
+            {view.unit && view.points.length > 0 && <RoutineCheck view={view} unit={view.unit} weights={weights} />}
             <WeightForm
               view={view}
               weights={weights}
@@ -76,12 +76,11 @@ export function WeightPage() {
   );
 }
 
-/** The trend in large text. It has no colour for up or down, because the app doesn't know which one is wanted. */
-function TrendNow({ view: { today, points, before }, unit }: { view: WeightsView; unit: Unit }) {
+/** The trend in large text. It has no colour for up or down. Whether that's good is for the routine to say, over a longer time. */
+function TrendNow({ view: { today, points, before }, unit }: { view: WeightPageView; unit: Unit }) {
   const latest = points.at(-1);
   if (!latest) return <p className="text-muted-foreground">Nothing logged yet. The trend starts with your first weight.</p>;
-  // Taken from the rounded numbers, so that it agrees with the ones on the page.
-  const change = before && Math.round((inUnit(latest.trend, unit) - inUnit(before.trend, unit)) * 10) / 10;
+  const change = before && weightChange(before.trend, latest.trend, unit);
   return (
     <section aria-live="polite" className="flex flex-col gap-1">
       <p className="text-sm text-muted-foreground">{latest.date === today ? "Trend today" : `Trend on ${shortDate(latest.date)}`}</p>
@@ -127,7 +126,7 @@ function UnitChoice({ weights: { view, saving, setUnit }, labelledBy, className,
 type Note = { kind: "mistake" | "done"; words: string };
 
 type FormProps = {
-  view: WeightsView;
+  view: WeightPageView;
   weights: Weights;
   date: Day | undefined;
   text: string;
@@ -254,7 +253,7 @@ type Range = (typeof RANGES)[number][0];
 
 const ROWS = 10;
 
-type HistoryProps = { view: WeightsView; unit: Unit; onEdit: (point: WeightPoint) => void };
+type HistoryProps = { view: WeightPageView; unit: Unit; onEdit: (point: WeightPoint) => void };
 
 /** The chart and the entries behind it. The range covers both. */
 function History({ view: { today, points }, unit, onEdit }: HistoryProps) {

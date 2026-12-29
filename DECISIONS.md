@@ -276,7 +276,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 **Why:** the database's own checks are part of what protects the data, so the tests need to reach them.
 
-**Trade-off:** one more development package, and the tests take a few seconds instead of a fraction of one. The login check is skipped in these tests, as it is in `npm run dev`.
+**Trade-off:** one more development package, and the tests take a few seconds instead of a fraction of one. The login check is skipped in these tests, as it is in `npm run dev`. It has its own tests since decision 64.
 
 **In one sentence:** test the migration and the queries that will really run.
 
@@ -708,7 +708,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 47. The calendar shows habits as a thin line, and a full day in jade
 
-**Date:** 2026-12-29. The gym was added later, and the lines no longer change shade (see decision 63).
+**Date:** 2026-12-29. The gym was added later, and the lines no longer change shade (see decision 63). A full day is now a piece of sky (see decision 70).
 
 **Decision:** a day keeps its office colour. A thin line at the bottom is blue for stretching and red for reading, or half each. A full day has a gold edge instead: jade if it was in the office, lavender jade if not. A day off is a sunrise orange. The habit buttons and "Recent weeks" fill with the same blue and red.
 
@@ -771,7 +771,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 51. Weight has its own page
 
-**Date:** 2026-12-29. The page is now opened from a bar (see decision 56).
+**Date:** 2026-12-29. The page is now opened from a bar (see decision 56). It also says whether the routine is working (see decision 68).
 
 **Decision:** a "Weight" button on the month page opens a page with the trend, the form, the chart and the entries. Its data is only loaded there.
 
@@ -966,7 +966,7 @@ Each entry records what was decided, what else was considered, and what was give
 
 ## 63. One colour for each habit, on every kind of day
 
-**Date:** 2026-12-29. Changes decision 47.
+**Date:** 2026-12-29. Changes decision 47. A PC now has an icon for every habit (see decision 69).
 
 **Decision:** the gym's line is purple. All three lines have the same, slightly soft colour on every kind of day. On a phone, each has a hairline edge, half a pixel wide, in the colour of the page. On a PC, the gym is a dumbbell in the corner of the day instead. A full day shows its lines too, because it no longer means that every habit was done.
 
@@ -983,3 +983,110 @@ Each entry records what was decided, what else was considered, and what was give
 **Trade-off:** on a PC in light mode, blue is harder to see on a green day. A day's choices also name its habits. Three lines on a small day are short. Light and dark mode still each have their own shades.
 
 **In one sentence:** one habit, one colour.
+
+## 64. The login check has its own tests
+
+**Date:** 2026-12-29
+
+**Decision:** `worker/login.test.ts` runs the real check on the real app, with signing keys made for the test. Only the address where Cloudflare publishes its keys is replaced. The tests cover forged, changed, unsigned, expired and wrong-email tokens, missing settings, and every address in the API.
+
+**Also considered:** testing the live app from outside. It would also cover Access itself, but it needs a real sign-in stored in GitHub.
+
+**Why:** the login protects everything, and a mistake in it wouldn't be visible, because the owner would still get in. To check the tests themselves, the login was broken in nine ways, and they noticed each one.
+
+**Trade-off:** they can't tell whether Access is switched on, or whether the settings in Cloudflare are right.
+
+**In one sentence:** the owner getting in doesn't prove that others are kept out.
+
+## 65. The routine check is built early too, on a branch
+
+**Date:** 2026-12-29. A fourth exception to the rule in `ROADMAP.md` that a tracker waits until the one before it is in regular use.
+
+**Decision:** build it now on a branch called `routine-check`.
+
+**Also considered:** waiting until late February, when there are eight weeks of real data. This piece only reads what the others store, so waiting would have lost nothing.
+
+**Why:** the owner chose to finish it now, and the live app stays as it is until the branch is merged.
+
+**Trade-off:** its limits were chosen with made-up data, and may need changing. Until late January it can only say that there isn't enough data.
+
+**In one sentence:** the code can be early, but the answer can't.
+
+## 66. The owner says which way the weight should go
+
+**Date:** 2026-12-29
+
+**Decision:** a new setting, down, steady or up, is chosen on the Weight page and stored in the database. Until it's chosen, there's a question instead of an answer.
+
+**Also considered:** only describing what happened. Nothing new would be stored, but the page would never answer its own question.
+
+**Why:** "working" means nothing without knowing what's wanted, and guessing it from someone's weight would be wrong for many people.
+
+**Trade-off:** only the current aim is kept, so changing it also changes how the past weeks are judged. One more column has to be in the backup, which is now version 6.
+
+**In one sentence:** the app can measure a change, but only the owner can say whether it's a good one.
+
+## 67. The answer uses full weeks, and can be "Can't tell"
+
+**Date:** 2026-12-29
+
+**Decision:** the answer covers the last 8 full weeks, and needs a weight in at least 4 of them. If the gym wasn't kept up in more than half of the weeks, it's "Can't tell", whichever way the weight went. A trend that moved less than 0.5 kg counts as steady.
+
+**Also considered:**
+- *Comparing weeks with much gym to weeks with little.* It sounds more scientific, but food, sleep and water move weight more than one week of gym does. With so few weeks, it would mostly find patterns that aren't real.
+- *Counting up to today.* It's fresher, but a week that has just started always looks bad, and the answer could change with every weight.
+- *Saying "Yes" whenever the weight went the wanted way.* It would give the gym credit for weeks without any.
+
+**Why:** a routine that wasn't followed hasn't been tested. An odd week off is still part of a routine, so holidays and illness don't change the answer.
+
+**Trade-off:** the answer is up to a week behind. The first weight ever logged is also the first trend, so an odd one can tip the first answers. The limits are round numbers that are easy to explain, not measured ones.
+
+**In one sentence:** saying "Can't tell" is better than a wrong yes.
+
+## 68. The routine check is on the Weight page
+
+**Date:** 2026-12-29. Adds to decision 51.
+
+**Decision:** the answer is in a box under the trend, and it names the gym days and the change in the trend that it compared. The API sends it with the weights. The chart is only about weight.
+
+**Also considered:**
+- *A fourth screen in the bar.* It keeps one question for each page, but it would repeat the chart, and be nearly empty for the first weeks.
+- *A bar for each week's gym days below the weights.* It was built first. Gym days stop at 7 and weight doesn't, so the two looked like one scale that made no sense. The owner had it removed, because the box already says the same in words.
+
+**Why:** the question is about the weight, so the answer belongs next to it.
+
+**Trade-off:** on a phone, the box pushes the form and the chart further down.
+
+**In one sentence:** put the question next to the numbers that answer it.
+
+## 69. On a PC, every habit is an icon
+
+**Date:** 2026-12-29. Changes decision 63.
+
+**Decision:** on a wide screen, stretching is a person and reading a book, in the corner of the day beside the gym's dumbbell. A phone keeps the coloured lines. The buttons for the habits are less bright on both, with a clear edge in their own colour. So is the hairline around the phone's lines, which was white or black. It's lighter than the line on a light page and darker on a dark one, because the other way around was hard to see on green days.
+
+**Also considered:** lines for two habits and an icon for one, as before. It mixed two ways of saying the same thing, and blue was hard to see on a green day.
+
+**Why:** an icon says which habit it is without learning a colour, and a PC has the room.
+
+**Trade-off:** the phone and the PC show the same thing in two ways. In a window from 1024 to 1280 pixels wide, the icons have to be above each other to fit.
+
+**In one sentence:** use an icon where there's room, and a colour where there isn't.
+
+## 70. A full day is a piece of sky
+
+**Date:** 2026-12-29. Changes decision 47.
+
+**Decision:** a full day keeps its gold edge, and shows a nebula instead of jade: green in the office, lavender on any other day. In light mode it's bright, with dark text. In dark mode it's a night sky with stars, and white text. The date decides which piece of the picture a day shows.
+
+**Also considered,** from pictures of each on the real calendar:
+- *A spiral galaxy.* It looked almost the same on every day, and its core sat behind the check mark on a phone.
+- *The night sky in light mode too.* The dark squares looked out of place on a light page.
+- *The bright nebula in both, in deeper colours for dark mode.* Its green was too close to an ordinary office day.
+- *Drawing the sky with CSS alone.* It needs no pictures, but it can't make clouds that look real.
+
+**Why:** a full day should be the best-looking thing in the calendar, and a different sky each time gives a reason to collect them.
+
+**Trade-off:** the pictures have to be downloaded. A phone gets smaller ones, about 35 kB in light mode and 66 kB in dark mode, and only those it shows. A plain colour is there until they arrive. In dark mode, the sky is shaded behind the words. It was measured on all 31 dates in both colours: at least 4.5 to 1 for text, and 3 to 1 for icons. A new picture has to be measured again.
+
+**In one sentence:** make the best day look like something you'd want to see again.
