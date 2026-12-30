@@ -133,7 +133,7 @@ The streak is the number of months in a row that met their target:
 - On a wide screen, the menu button at the top of the bar slides it away, so that the page gets the full width. The button is an X while the bar is open, and three lines while it's hidden. It then sits beside the title, and brings the bar back. The choice is kept in the browser, so each device has its own. While the bar is hidden, the dot for unsaved settings is on this button.
 - On a phone, the habits take one row and the calendar's rows are low, so that a month with five weeks fits above the bar, down to "Several days off". A sixth week, or questions about past days, can still need scrolling.
 - "Several days off" and "Recent weeks" open the same way on a phone, and are a window in the middle of a wide screen.
-- On a wide screen, the settings have named groups. "Save" is inside the border around "Target and plan" and "Tracking", because it covers both. "Your data" is separate. A line next to "Save" says whether anything has changed.
+- On a wide screen, the settings have named groups. "Save" is inside the border around "Target and plan" and "Tracking", because it covers both. A line next to "Save" says whether anything has changed. "Coming up" and "Appearance" are side by side under it, and "Habits" and "Your data" are on the right, so that both columns end at the same line.
 - Changes in the settings that aren't saved are kept while another screen is open, and a dot on "Settings" in the bar shows that they're waiting. "Undo changes" drops them. Loading the page again, or restoring a file, also drops them.
 - The left and right arrow keys change the month, except in a field, a row of choices or an open panel.
 - Everything can be done with only a keyboard. Opening a panel doesn't select anything in it, so pressing Enter twice can't change a day.
@@ -144,6 +144,7 @@ The streak is the number of months in a row that met their target:
 - Each kind of day has its own icon as well as a colour, in both light and dark. Habits add their own colours (see "Habits in the calendar").
 - The months before and after the one on screen are loaded in advance, so they appear at once. They're loaded again when shown, in case another device changed something.
 - When the device asks for less motion, the animations are turned off.
+- The page follows the text size set on the phone. With larger text, the habits take two rows, and choices that no longer fit move to the next line instead of being cut off. It was checked up to twice the normal size, on a phone 390 pixels wide.
 - The phone's back button closes an open panel, or returns to the month from any other screen in one step. From the month, it leaves OnPace.
 - The icon on the phone's home screen opens OnPace in a normal browser tab.
 
@@ -162,6 +163,7 @@ The streak is the number of months in a row that met their target:
 
 - "Today" is the current date in Toronto, whatever time zone the server uses.
 - Tracking has a start date. Earlier days are never planned or asked about. The target still covers the whole month, so starting partway through makes the first month look short.
+- Tracking can start today or later, never on a day that has passed. The start date can be moved to today or later too, but not back. The one in use stays valid once it has passed, and a restored file keeps its own.
 - Changing the weekly plan never changes a day that has been confirmed, skipped, added by hand or marked as a day off. It also never changes which past days need an answer.
 
 ### Example: February 2027 with a Monday, Wednesday and Friday plan
@@ -201,7 +203,7 @@ Three habits, logged with one tap each. They don't affect the office target, str
 - The calendar icon beside them opens "Recent weeks", which shows five weeks for each habit, Monday to Sunday, ending with the current week. Tapping a day logs or undoes it, for something forgotten or finished after midnight.
 - Only days when it was done are stored. The app never asks about the others, and can't tell "didn't" from "forgot".
 - Any day up to today can be logged, including days before the start date. Later days are refused.
-- If the page was left open past midnight, the next tap loads the new day instead of saving.
+- If the page was left open past midnight, the next tap loads the new day instead of saving (see "Changing the data").
 
 ### Habits in the calendar
 
@@ -296,12 +298,17 @@ Days that come from the weekly plan are calculated, so they have no row until th
 
 - A change appears in the calendar only once it's stored. If saving fails, the panel says why and the day keeps what is stored.
 - When the sign-in has expired, the page says so and offers to sign in again.
-- The page loads the month again whenever it comes back into view, so it catches up with the date and with changes from another device.
+- A request without an answer after 15 seconds is given up, and the page says that it couldn't reach OnPace. A backup gets a minute. If the change was stored and only the answer got lost, loading again shows that.
+- Every screen loads again when it comes back into view, so it catches up with the date and with changes from another device. A screen that stays in view does it within a minute of midnight.
+- On the 1st, a page that was on the current month moves to the new one. A page on any other month stays there.
+- Until the page shows the new day, an answer for "today", a weight for "today" or a habit isn't saved. The page loads the new day, and the owner chooses again. For an answer or a weight, it also says why.
+- Saving the settings replaces only the answers that were changed on this page, so a change made on another device stays.
 - Until the target days, a weekly plan and a start date are chosen, the app says it isn't set up yet. It never guesses them.
 - Changes to several days are saved together. If one is refused or fails, none are saved.
 - Undoing an answer deletes that day's row, so the day goes back to what the weekly plan says.
 - These are refused, with a message saying why:
   - confirming a day that hasn't happened yet. Today can be confirmed.
+  - a start date that has passed, unless it's the one already in use.
   - adding a planned day before the start date. It can still be confirmed, because that's a fact.
   - marking a weekend as a day off.
   - a change to the plan or target that starts in the past, or cancelling one that has started.

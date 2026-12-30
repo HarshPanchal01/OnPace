@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addDays, addMonths, daysApart, daysInMonth, isDay, isMonth, todayInToronto, weekdayOf } from "./dates.ts";
+import { addDays, addMonths, daysApart, daysInMonth, isDay, isMonth, monthOnNewDay, todayInToronto, weekdayOf } from "./dates.ts";
 
 describe("today in Toronto", () => {
   test("a late winter evening is still today, though it's tomorrow in UTC", () => {
@@ -14,6 +14,19 @@ describe("today in Toronto", () => {
   test("midnight is four hours behind UTC in summer", () => {
     expect(todayInToronto(new Date("2027-07-15T03:59:59Z"))).toBe("2027-07-14");
     expect(todayInToronto(new Date("2027-07-15T04:00:00Z"))).toBe("2027-07-15");
+  });
+});
+
+describe("the month on screen when a new day starts", () => {
+  test.each([
+    ["moves on the 1st", "2027-02", "2027-02-28", "2027-03-01", "2027-03"],
+    ["moves at the end of the year", "2027-12", "2027-12-31", "2028-01-01", "2028-01"],
+    ["moves after being open for months", "2027-02", "2027-02-10", "2027-06-15", "2027-06"],
+    ["stays during a month", "2027-02", "2027-02-10", "2027-02-11", "2027-02"],
+    ["stays on an earlier month", "2027-01", "2027-02-28", "2027-03-01", "2027-01"],
+    ["stays on a later month", "2027-04", "2027-02-28", "2027-03-01", "2027-04"],
+  ])("%s", (_, shown, before, today, expected) => {
+    expect(monthOnNewDay(shown, before, today)).toBe(expected);
   });
 });
 

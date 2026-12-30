@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DayChange } from "../rules/changes.ts";
-import { addMonths, todayInToronto, type Day, type Month } from "../rules/dates.ts";
+import { addMonths, monthOnNewDay, todayInToronto, type Day, type Month } from "../rules/dates.ts";
 import type { Entry, MonthView } from "../rules/month.ts";
-import { asApiError, changeDay, changeDays, loadMonth, type ApiError } from "./api.ts";
+import { ApiError, asApiError, changeDay, changeDays, loadMonth } from "./api.ts";
 import { useBackToClose } from "./back.ts";
 import { BackupReminder } from "./Backup.tsx";
 import { CatchUp } from "./CatchUp.tsx";
@@ -14,6 +14,7 @@ import { Rewards } from "./Rewards.tsx";
 import { ScreenBar, useBarHidden, type Screen } from "./ScreenBar.tsx";
 import { SettingsPage, SetupPage, type SettingsDraft } from "./SettingsForm.tsx";
 import { useHabits } from "./useHabits.ts";
+import { isNewDay, useRefresh } from "./useRefresh.ts";
 import { useScreen } from "./useScreen.ts";
 import { WeightPage } from "./WeightPage.tsx";
 
@@ -111,18 +112,24 @@ export function App() {
 
   useEffect(() => {
     void load(month);
-    // A phone can show a page it opened days ago, or one that the PC has changed since.
-    const refresh = () => {
-      if (document.visibilityState === "visible") void reload(month);
-    };
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      document.removeEventListener("visibilitychange", refresh);
-      loading.current?.abort();
-    };
-  }, [month, load, reload]);
+    return () => loading.current?.abort();
+  }, [month, load]);
 
-  const habits = useHabits(() => void reload(month));
+  const today = view?.today;
+  const saving = change?.status === "saving";
+  /** Loads the month again. If a new month has started since, it moves there first. */
+  const refresh = useCallback(() => {
+    // The answer to the change will be newer than this one, and it belongs to the month on screen.
+    if (saving) return;
+    const next = today ? monthOnNewDay(month, today, todayInToronto(new Date())) : month;
+    if (next === month) return void reload(month);
+    ready.current.clear();
+    chooseDay(undefined);
+    setMonth(next);
+  }, [saving, today, month, reload, chooseDay]);
+  useRefresh(today, refresh);
+
+  const habits = useHabits(refresh);
   const { load: loadHabits, forgetProblem } = habits;
   const reloadAll = () => Promise.all([reload(latestMonth.current), loadHabits()]).then(() => {});
 
@@ -147,6 +154,15 @@ export function App() {
   }
 
   async function save(date: Day, entry: Entry | "clear") {
+    // A page left open past midnight still shows yesterday as today, so show the new day and ask again.
+    if (entry !== "clear" && date === today && isNewDay(today)) {
+      refresh();
+      const problem = new ApiError("It's a new day, so nothing was saved yet. Choose again for today.");
+      const newDay = todayInToronto(new Date());
+      setChange({ status: "failed", date: newDay, entry, problem });
+      setOpenDay(newDay);
+      return;
+    }
     // A month asked for before this change would arrive without it.
     loading.current?.abort();
     setChange({ status: "saving", date, entry });

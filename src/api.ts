@@ -113,13 +113,19 @@ export function restoreBackup(file: unknown, { replace = false } = {}): Promise<
   return send("PUT", `/api/backup${replace ? "?replace=true" : ""}`, file);
 }
 
+/** How long to wait for an answer. Without a limit, a save on a dead connection would say "Saving…" for minutes. */
+const LIMIT = 15_000;
+/** A backup is much larger than anything else that's sent. */
+const BACKUP_LIMIT = 60_000;
+
 async function send<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   let response: Response;
   let answer: unknown;
+  const limit = AbortSignal.timeout(path.startsWith("/api/backup") ? BACKUP_LIMIT : LIMIT);
   try {
     response = await fetch(path, {
       method,
-      signal,
+      signal: signal ? AbortSignal.any([signal, limit]) : limit,
       body: body === undefined ? undefined : JSON.stringify(body),
       headers: {
         "Content-Type": "application/json",
@@ -129,7 +135,9 @@ async function send<T>(method: string, path: string, body?: unknown, signal?: Ab
       },
     });
     // Access answers with a web page rather than JSON, so an unreadable answer isn't an error yet.
-    answer = await response.json().catch(() => undefined);
+    answer = await response.json().catch((error) => {
+      if (!(error instanceof SyntaxError)) throw error;
+    });
   } catch (error) {
     if (signal?.aborted) throw error;
     console.error(error);

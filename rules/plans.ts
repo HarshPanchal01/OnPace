@@ -31,9 +31,18 @@ export type SettingsChange = WeekChoice & {
   from?: Day;
 };
 
+/**
+ * Why tracking can't start on a day, or undefined if it can. Everything since the start is asked about, so it
+ * can't be a day that has passed. The one already in use stays valid, or no other setting could be saved.
+ */
+export function whyStartRefused(startDate: Day, today: Day, current?: Day): string | undefined {
+  // Dates written YYYY-MM-DD sort in calendar order, so they can be compared as text.
+  if (startDate >= today || startDate === current) return undefined;
+  return "Tracking can start today or later, not on a day that has passed";
+}
+
 /** The plan in use on a day. Plans are in order, and the first also covers the days before it. */
 export function planOn(plans: readonly PlanPeriod[], date: Day): PlanPeriod | undefined {
-  // Dates written YYYY-MM-DD sort in calendar order, so they can be compared as text.
   return plans.findLast(({ from }) => from <= date) ?? plans[0];
 }
 

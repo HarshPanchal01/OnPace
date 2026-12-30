@@ -59,34 +59,37 @@ export function MonthPage({ month, view, change, openDay, covered, onMonth, onOp
 
   return (
     <>
-      <div className="flex flex-col gap-3 lg:gap-5">
-        <header className="flex min-h-11 items-center gap-1 lg:transition-[padding] lg:duration-250 lg:ease-in-out lg:in-data-bar-hidden:pl-10">
+      {/* Sizes that start with @ go by the width of this part. They're in rem, so they also follow the size of the text. */}
+      <div className="@container flex flex-col gap-3 lg:gap-5">
+        <header className="flex min-h-11 items-center gap-1 @max-[20rem]:flex-wrap @max-[20rem]:justify-end lg:transition-[padding] lg:duration-250 lg:ease-in-out lg:in-data-bar-hidden:pl-10">
           <h1 className="mr-auto text-2xl font-semibold">{monthName(month)}</h1>
           {month !== thisMonth && (
             <Button variant="outline" className="h-11 px-3" disabled={saving} onClick={() => onMonth(thisMonth)}>
               This month
             </Button>
           )}
-          <Button
-            variant="ghost"
-            className="size-11 lg:size-9"
-            aria-label="Previous month"
-            title="Previous month (left arrow key)"
-            disabled={saving}
-            onClick={() => onMonth(addMonths(month, -1))}
-          >
-            <ChevronLeft className="size-5" />
-          </Button>
-          <Button
-            variant="ghost"
-            className="size-11 lg:size-9"
-            aria-label="Next month"
-            title="Next month (right arrow key)"
-            disabled={saving}
-            onClick={() => onMonth(addMonths(month, 1))}
-          >
-            <ChevronRight className="size-5" />
-          </Button>
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              className="size-11 lg:size-9"
+              aria-label="Previous month"
+              title="Previous month (left arrow key)"
+              disabled={saving}
+              onClick={() => onMonth(addMonths(month, -1))}
+            >
+              <ChevronLeft className="size-5" />
+            </Button>
+            <Button
+              variant="ghost"
+              className="size-11 lg:size-9"
+              aria-label="Next month"
+              title="Next month (right arrow key)"
+              disabled={saving}
+              onClick={() => onMonth(addMonths(month, 1))}
+            >
+              <ChevronRight className="size-5" />
+            </Button>
+          </div>
         </header>
 
         <section aria-live="polite" className="min-h-24">
@@ -121,7 +124,7 @@ function Headline({ view }: { view: MonthView }) {
   return (
     <>
       <p className="sr-only">{next ? `${view.headline}. ${next}` : view.headline}</p>
-      <div aria-hidden="true" className="flex items-center gap-4">
+      <div aria-hidden="true" className="flex items-center gap-4 @max-[14rem]:flex-col @max-[14rem]:items-start">
         <Ring view={view} colour={colour} />
         <div className="flex flex-col gap-1">
           <p className={`text-3xl leading-none font-bold tracking-tight first-letter:uppercase ${colour}`}>
@@ -159,9 +162,10 @@ function Ring({ view: { done, planned, target }, colour }: { view: MonthView; co
         {arc(done + planned, "opacity-35")}
         {arc(done, "")}
       </g>
-      <text x="48" y="49" textAnchor="middle" dominantBaseline="central" className="fill-foreground text-2xl font-semibold tabular-nums">
+      {/* In px, because the picture already grows with the size of the text. */}
+      <text x="48" y="49" textAnchor="middle" dominantBaseline="central" className="fill-foreground text-[24px] font-semibold tabular-nums">
         {percentDone(done, target)}
-        <tspan className="text-sm">%</tspan>
+        <tspan className="text-[14px]">%</tspan>
       </text>
     </svg>
   );

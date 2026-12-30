@@ -1,18 +1,19 @@
 import { cn } from "cn";
-import { useEffect, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { Day } from "../rules/dates.ts";
+import { todayInToronto, type Day } from "../rules/dates.ts";
 import type { PlanPeriod, PlanWeekday, SettingsView } from "../rules/plans.ts";
 import { asApiError, cancelUpcoming, loadSettings, saveSettings, type ApiError } from "./api.ts";
 import { ReplaceData, RestoreForm, YourData } from "./Backup.tsx";
 import { DateInput } from "./DateInput.tsx";
 import { HabitGoals } from "./HabitGoals.tsx";
-import { FormProblem } from "./Problem.tsx";
+import { FormProblem, Problem } from "./Problem.tsx";
 import { fullDayName } from "./text.ts";
 import { ThemeChoice } from "./Theme.tsx";
 import type { Habits } from "./useHabits.ts";
+import { useRefresh } from "./useRefresh.ts";
 
 const WEEKDAYS: [PlanWeekday, short: string, name: string][] = [
   [1, "Mon", "Monday"],
@@ -56,6 +57,7 @@ type FormProps = {
 
 function SettingsForm({ current, draft, onDraft, onSaved }: FormProps) {
   const stored = storedAnswers(current);
+  const today = current?.today ?? todayInToronto(new Date());
   const { targetDays, weeklyPlan, from, startDate } = { ...stored, ...draft };
   const change = (answer: SettingsDraft) => onDraft(onlyChanges({ ...draft, ...answer }, stored));
   const [saving, setSaving] = useState(false);
@@ -69,7 +71,10 @@ function SettingsForm({ current, draft, onDraft, onSaved }: FormProps) {
     setSaving(true);
     setProblem(undefined);
     try {
-      await saveSettings({ weeklyPlan, targetDays, startDate, ...(current && { from }) });
+      // Another device may have changed something since this page loaded, so only the answers changed here replace it.
+      const { weeklyPlan, targetDays, startDate } = { ...(current ? storedAnswers(await loadSettings()) : stored), ...draft };
+      // Without a day, a change starts today, also if the page still shows yesterday.
+      await saveSettings({ weeklyPlan, targetDays, startDate, from: draft?.from });
       await onSaved();
     } catch (error) {
       setProblem(asApiError(error));
@@ -83,7 +88,7 @@ function SettingsForm({ current, draft, onDraft, onSaved }: FormProps) {
       onSubmit={submit}
       className={cn(
         "flex flex-col gap-6",
-        current && "lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:gap-0 lg:rounded-xl lg:border",
+        current && "lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:gap-0 lg:rounded-xl lg:border",
       )}
       // Tells the fields to put the question on the left and its answer on the right.
       data-rows={current && ""}
@@ -112,7 +117,7 @@ function SettingsForm({ current, draft, onDraft, onSaved }: FormProps) {
             id="from"
             label="Starting from"
             help="When a change to the days above starts. Earlier days keep the target and plan they had."
-            min={current.today}
+            min={today}
             value={from}
             onChange={(from) => change({ from })}
           />
@@ -132,9 +137,11 @@ function SettingsForm({ current, draft, onDraft, onSaved }: FormProps) {
           label={current ? "First day of tracking" : "When should tracking start?"}
           help={
             current
-              ? "Earlier days are never planned or asked about. Answers you've already given are kept."
-              : "Earlier days are never planned or asked about. The target still covers the whole month, so starting partway through makes the first month look short."
+              ? "Can only move to today or later. Earlier days aren't planned or asked about. Your answers are kept."
+              : "Today or later. Earlier days are never planned or asked about. The target still covers the whole month, so starting partway through makes the first month look short."
           }
+          // The one in use has usually passed. With a limit, the browser would then refuse to save anything.
+          min={current && startDate === current.startDate && startDate < today ? undefined : today}
           value={startDate}
           onChange={(startDate) => change({ startDate })}
         />
@@ -186,9 +193,12 @@ function SettingsForm({ current, draft, onDraft, onSaved }: FormProps) {
 /** The border around the other parts of the settings on a wide screen. */
 const CARD = "lg:rounded-xl lg:border lg:p-6";
 
-/** In the settings on a wide screen, a field is a row: the question and its help, then the answer on the right. */
+/**
+ * In the settings on a wide screen, a field is a row: the question and its help, then the answer on the right.
+ * The rows share any spare height, so that both columns end at the same line.
+ */
 const FIELD =
-  "flex flex-col gap-2 lg:in-data-rows:grid lg:in-data-rows:grid-cols-[minmax(0,1fr)_18rem] lg:in-data-rows:gap-x-8 lg:in-data-rows:gap-y-1 lg:in-data-rows:border-t lg:in-data-rows:px-6 lg:in-data-rows:py-5 xl:in-data-rows:grid-cols-[minmax(0,1fr)_24rem]";
+  "flex flex-col gap-2 lg:in-data-rows:grid lg:in-data-rows:grow lg:in-data-rows:content-center lg:in-data-rows:grid-cols-[minmax(0,1fr)_18rem] lg:in-data-rows:gap-x-8 lg:in-data-rows:gap-y-1 lg:in-data-rows:border-t lg:in-data-rows:px-6 lg:in-data-rows:py-5 xl:in-data-rows:grid-cols-[minmax(0,1fr)_24rem]";
 const ANSWER = "lg:in-data-rows:col-start-2 lg:in-data-rows:row-span-2 lg:in-data-rows:row-start-1 lg:in-data-rows:self-center";
 
 type GroupProps = { id: string; title: string; shown: boolean; children: ReactNode };
@@ -196,7 +206,7 @@ type GroupProps = { id: string; title: string; shown: boolean; children: ReactNo
 /** A named part of the form. The name is only seen in the settings on a wide screen, but always read aloud. */
 function Group({ id, title, shown, children }: GroupProps) {
   return (
-    <section aria-labelledby={id} className={cn("flex flex-col gap-6", shown && "lg:gap-0")}>
+    <section aria-labelledby={id} className={cn("flex flex-col gap-6", shown && "lg:contents")}>
       <h2 id={id} className={cn("sr-only", shown && "text-lg font-semibold lg:not-sr-only lg:px-6 lg:py-4")}>
         {title}
       </h2>
@@ -277,7 +287,7 @@ function Upcoming({ changes, onCancel }: { changes: PlanPeriod[]; onCancel: (fro
   }
 
   return (
-    <section aria-labelledby="upcoming" className={cn("flex flex-col gap-4 rounded-xl border p-4 lg:col-start-2 lg:flex lg:p-6", changes.length === 0 && "hidden")}>
+    <section aria-labelledby="upcoming" className={cn("flex flex-col gap-4 rounded-xl border p-4 lg:col-start-1 lg:row-start-3 lg:flex lg:p-6", changes.length === 0 && "hidden")}>
       <h2 id="upcoming" className="font-medium lg:text-lg lg:font-semibold">
         Coming up
       </h2>
@@ -341,35 +351,49 @@ export function SettingsPage({ habits, draft, onDraft, onChanged, onDone }: Sett
   const [current, setCurrent] = useState<SettingsView>();
   const [problem, setProblem] = useState<ApiError>();
 
-  useEffect(() => {
-    const request = new AbortController();
-    loadSettings(request.signal).then(
-      (answer) => {
-        if (request.signal.aborted) return;
-        setCurrent(answer);
-        // Some of it may be stored by now, from another device or a save whose answer got lost.
-        onDraft((draft) => draft && onlyChanges(draft, storedAnswers(answer)));
-      },
-      (error) => {
-        if (!request.signal.aborted) setProblem(asApiError(error));
-      },
-    );
-    return () => request.abort();
+  const loading = useRef<AbortController>(undefined);
+  const load = useCallback(async () => {
+    loading.current?.abort();
+    const { signal } = (loading.current = new AbortController());
+    try {
+      const answer = await loadSettings(signal);
+      if (signal.aborted) return;
+      setCurrent(answer);
+      setProblem(undefined);
+      // Some of it may be stored by now, from another device or a save whose answer got lost.
+      onDraft((draft) => draft && onlyChanges(draft, storedAnswers(answer)));
+    } catch (error) {
+      if (!signal.aborted) setProblem(asApiError(error));
+    }
   }, [onDraft]);
+
+  useEffect(() => {
+    void load();
+    return () => loading.current?.abort();
+  }, [load]);
+  useRefresh(current?.today, load);
+
+  /** Shows the answer to a change. One asked for before the change would arrive without it. */
+  function show(answer: SettingsView) {
+    loading.current?.abort();
+    setCurrent(answer);
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-md min-w-0 flex-1 flex-col gap-6 p-4 pt-2 lg:max-w-[120rem] lg:p-6">
       <header className="flex min-h-11 items-center lg:transition-[padding] lg:duration-250 lg:ease-in-out lg:in-data-bar-hidden:pl-10">
         <h1 className="text-2xl font-semibold">Settings</h1>
       </header>
-      {problem && <FormProblem problem={problem} />}
+      {problem && <Problem problem={problem} stale={current !== undefined} onRetry={() => void load()} />}
       {!current && !problem && <p className="text-muted-foreground">Loading…</p>}
       {current && (
-        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:items-start">
+        // Wide screens get two columns that end at the same line: the form, with the two smallest boxes side by side
+        // under it, and the two tallest on the right.
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-3 lg:grid-rows-[auto_1fr_auto]">
           <Upcoming
             changes={current.upcoming}
             onCancel={async (from) => {
-              setCurrent(await cancelUpcoming(from));
+              show(await cancelUpcoming(from));
               await onChanged();
             }}
           />
@@ -383,19 +407,19 @@ export function SettingsPage({ habits, draft, onDraft, onChanged, onDone }: Sett
             }}
           />
           <hr className="lg:hidden" />
-          <div className={cn("lg:col-start-2", CARD)}>
+          <div className={cn("lg:col-start-3 lg:row-start-1", CARD)}>
             <HabitGoals habits={habits} />
           </div>
           <hr className="lg:hidden" />
-          <div className={cn("lg:col-start-2", CARD)}>
+          <div className={cn("lg:col-start-2 lg:row-start-3", CARD)}>
             <ThemeChoice />
           </div>
           <hr className="lg:hidden" />
-          <div className={cn("flex flex-col gap-6 lg:col-start-2", CARD)}>
+          <div className={cn("flex flex-col gap-6 lg:col-start-3 lg:row-span-2 lg:row-start-2", CARD)}>
             <YourData
               lastDownload={current.lastDownload}
               onDownloaded={(settings) => {
-                setCurrent(settings);
+                show(settings);
                 void onChanged();
               }}
             />

@@ -57,6 +57,11 @@ export function daysInMonth(month: Month): Day[] {
   return days;
 }
 
+/** The month to show when a new day starts. Only a page that was on the current month moves on with it. */
+export function monthOnNewDay(shown: Month, before: Day, today: Day): Month {
+  return shown === before.slice(0, 7) ? today.slice(0, 7) : shown;
+}
+
 /** Every day from the first to the last, counting both. Empty if the last comes before the first. */
 export function daysBetween(first: Day, last: Day): Day[] {
   const days: Day[] = [];

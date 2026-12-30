@@ -17,7 +17,7 @@ import {
   type MonthDay,
   type MonthView,
 } from "../rules/month.ts";
-import { changePlan, planOn, upcomingPlans, type SettingsView } from "../rules/plans.ts";
+import { changePlan, planOn, upcomingPlans, whyStartRefused, type SettingsView } from "../rules/plans.ts";
 import { nextStep, rewardsSoFar } from "../rules/progress.ts";
 import { summarizeRoutine, type WeightPageView } from "../rules/routine.ts";
 import { summarizeWeights, whyWeightRefused } from "../rules/weight.ts";
@@ -233,6 +233,8 @@ app.put("/api/settings", async (c) => {
   const { weeklyPlan, targetDays, startDate, from = today } = input.value;
   const current = await readSettings(c.env.DB);
   if (current && from < today) return c.json({ error: "A change can start today or later, not in the past" }, 400);
+  const refusal = whyStartRefused(startDate, today, current?.startDate);
+  if (refusal) return c.json({ error: refusal }, 400);
 
   const plans = current
     ? changePlan(current.plans, { from, weeklyPlan, targetDays }, today)

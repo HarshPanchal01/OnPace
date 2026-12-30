@@ -1122,3 +1122,63 @@ Each entry records what was decided, what else was considered, and what was give
 **Reconsider if:** unanswered days keep piling up.
 
 **In one sentence:** the most reliable part is the one that isn't there.
+
+## 73. Tracking starts today or later
+
+**Date:** 2026-12-29
+
+**Decision:** the first day of tracking can't be a day that has passed. It can be moved to today or later, but not back. The start date already in use stays valid once it has passed, and a backup keeps its own.
+
+**Also considered:** *any date*, as before. A past start date asks about every planned day since then, and a mistyped year would ask about years of them.
+
+**Why:** anyone setting up OnPace starts now or at the beginning of a month to come. An earlier start only adds questions that nobody can answer well.
+
+**Trade-off:** moving the start date later can't be undone in the app, only by restoring a backup. Someone who starts partway through a month can still tap an earlier day and say "I was in", because that's a fact.
+
+**In one sentence:** track from now on, and don't try to rebuild the past.
+
+## 74. A page from yesterday asks again
+
+**Date:** 2026-12-29
+
+**Decision:** if the page still shows yesterday as today, a tap for "today" saves nothing. The page loads the new day and asks the owner to choose again. A page that stays in view also loads the new day by itself, within a minute of midnight, and moves to the new month on the 1st.
+
+**Also considered:**
+- *Saving it for the new day.* The button was pressed while the page said another date, so this would be a guess.
+- *Only loading at midnight.* A computer that wakes up in the morning can still show yesterday for a moment, and that's when the first tap comes.
+
+**Why:** before this, "I'm in today" on a page left open overnight was stored for yesterday, without a word. A wrong fact is worse than a second tap.
+
+**Trade-off:** the first tap of the day sometimes has to be repeated.
+
+**In one sentence:** when the page and the calendar disagree about today, ask.
+
+## 75. The slow growth in computing time is accepted
+
+**Date:** 2026-12-29. Adds to decision 41.
+
+**Decision:** the month is still worked out from everything stored. Nothing is made faster or saved in advance.
+
+**Why:** it was measured with made-up data on the PC: about 1 ms for a month now, 6 ms after 5 years and 15 ms after 20. The free plan allows 10 ms for each request, and tolerates going over it now and then. The owner doesn't expect to need the app for that long.
+
+**Reconsider if:** the month page starts to fail with Cloudflare's error 1102 after many years. Working out only the days of one month would then save about a third.
+
+**In one sentence:** don't solve a problem that's ten years away.
+
+## 76. The app is finished, so the screens stay without tests
+
+**Date:** 2026-12-29
+
+**Decision:** the final review ends without automatic tests for the screens, a practice run of undoing a release, or a yearly checklist. GitHub's Dependabot alerts are on, but not its automatic updates.
+
+**Also considered:**
+- *Tests for the screens with Playwright.* It opens the real app in a real browser. It was the recommended tool, but it adds a library and a browser to every release.
+- *Automatic updates from Dependabot.* They would keep asking for changes to an app that's meant to be left alone.
+
+**Why:** the owner doesn't plan to change the code again. Tests and updates mostly pay off when code keeps changing. The live app is a finished build, so new library versions don't reach it, and only the owner gets past the login.
+
+**Trade-off:** a mistake in a later change to a screen would only be found by using the app. An alert for `hono` or `jose` still needs attention, because they handle requests and check the login. An expired release token is only noticed at the next release.
+
+**Reconsider if:** work on the app starts again. Add the tests for the screens first.
+
+**In one sentence:** don't build upkeep for something that won't change.

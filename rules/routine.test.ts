@@ -69,6 +69,11 @@ describe("is the routine working?", () => {
     expect(kind({ habitDays: once, habitGoals: [goal(3), goal(0, "2027-01-04")] })).toBe("yes");
   });
 
+  test("without a goal, a week without a gym day isn't kept", () => {
+    const halfTheWeeks = [...gym("2026-12-28", 1), ...mondays.flatMap((monday, week) => gym(monday, week < 4 ? 1 : 0))];
+    expect(routine({ habitGoals: [], habitDays: halfTheWeeks }).answer).toMatchObject({ kind: "cant-tell", weeksKept: 4 });
+  });
+
   test("each week is held to the goal it had, and goals for other habits don't matter", () => {
     const twice = [...gym("2026-12-28", 2), ...mondays.flatMap((monday) => gym(monday, 2))];
     const habitGoals = [goal(2), goal(5, "2027-02-15"), { habit: "reading" as const, from: "2026-12-28", days: 7 }];
@@ -142,6 +147,10 @@ describe("not enough data yet", () => {
   test("a week without a weight in between doesn't matter, but none for two whole weeks does", () => {
     expect(kind({ points: falling.filter((_, week) => week !== 3 && week !== 7) })).toBe("yes");
     expect(kind({ points: falling.slice(0, 6) })).toBe("no-recent-weight");
+  });
+
+  test("the gym started today", () => {
+    expect(kind({ habitDays: [{ date: today, habit: "gym" }] })).toBe("too-early");
   });
 
   test("the first gym day is never one in the future", () => {

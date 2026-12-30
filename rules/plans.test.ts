@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { changePlan, planOn, upcomingPlans, type PlanPeriod, type PlanWeekday } from "./plans.ts";
+import { changePlan, planOn, upcomingPlans, whyStartRefused, type PlanPeriod, type PlanWeekday } from "./plans.ts";
 
 const plan = (from: string, weeklyPlan: PlanWeekday[], targetDays: PlanWeekday[] = [2, 3, 4]): PlanPeriod => ({
   from,
@@ -16,6 +16,24 @@ test("a plan lasts until the next one starts, and the first also covers earlier 
   expect(planOn(plans, "2027-01-19")).toBe(first);
   expect(planOn(plans, "2027-01-20")).toBe(second);
   expect(planOn(plans, "2028-01-01")).toBe(second);
+});
+
+describe("the first day of tracking", () => {
+  const today = "2027-02-10";
+
+  test("can be today or later, but not a day that has passed", () => {
+    expect(whyStartRefused("2027-02-09", today)).toMatch("today or later");
+    expect(whyStartRefused("1927-02-10", today)).toMatch("today or later");
+    expect(whyStartRefused("2027-02-10", today)).toBeUndefined();
+    expect(whyStartRefused("2027-03-01", today)).toBeUndefined();
+  });
+
+  test("stays valid once it has passed, but can't move to another day that has", () => {
+    expect(whyStartRefused("2027-01-04", today, "2027-01-04")).toBeUndefined();
+    expect(whyStartRefused("2027-01-03", today, "2027-01-04")).toMatch("today or later");
+    expect(whyStartRefused("2027-01-05", today, "2027-01-04")).toMatch("today or later");
+    expect(whyStartRefused("2027-02-10", today, "2027-01-04")).toBeUndefined();
+  });
 });
 
 describe("changing the plan", () => {
