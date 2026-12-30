@@ -79,7 +79,7 @@ The login needs three settings, stored as secrets on the live Worker: `ACCESS_TE
 
 `npm run dev` prints every API request, what was sent and the answer (`worker/log.ts`). The live build leaves that out. The database on this PC is an SQLite file in `.cloudflare/state/v3/d1/miniflare-D1DatabaseObject/`, which git ignores. While `npm run dev` is running, browse it at `/cdn-cgi/local/explorer/` on the same address.
 
-The office-day rules and their tests are in `rules/`. The API is in `worker/`, and only `worker/store.ts` talks to the database. Its tests run in Cloudflare's own runtime with a temporary database. `worker/api.test.ts` skips the login check, and `worker/login.test.ts` tests it with keys of its own. `src/api.test.ts` tests how the page handles a slow or lost connection. The screens have no automatic tests yet.
+The office-day rules and their tests are in `rules/`. The API is in `worker/`, and only `worker/store.ts` talks to the database. Its tests run in Cloudflare's own runtime with a temporary database. `worker/api.test.ts` skips the login check, and `worker/login.test.ts` tests it with keys of its own. `src/api.test.ts` tests how the page handles a slow or lost connection. The screens have no automatic tests (decision 76), so check a change to them in a browser.
 
 A backup must hold everything that's stored. When a migration adds a table or column, add it to `rules/backup.ts`, the backup routes and `checkBackup`, and raise `BACKUP_VERSION`. Files from earlier versions must still restore. A test in `worker/api.test.ts` fails if a new column is forgotten.
 

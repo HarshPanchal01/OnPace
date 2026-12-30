@@ -1164,3 +1164,21 @@ Each entry records what was decided, what else was considered, and what was give
 **Reconsider if:** the month page starts to fail with Cloudflare's error 1102 after many years. Working out only the days of one month would then save about a third.
 
 **In one sentence:** don't solve a problem that's ten years away.
+
+## 76. The app is finished, so the screens stay without tests
+
+**Date:** 2026-12-29
+
+**Decision:** the final review ends without automatic tests for the screens, a practice run of undoing a release, or a yearly checklist. GitHub's Dependabot alerts are on, but not its automatic updates.
+
+**Also considered:**
+- *Tests for the screens with Playwright.* It opens the real app in a real browser. It was the recommended tool, but it adds a library and a browser to every release.
+- *Automatic updates from Dependabot.* They would keep asking for changes to an app that's meant to be left alone.
+
+**Why:** the owner doesn't plan to change the code again. Tests and updates mostly pay off when code keeps changing. The live app is a finished build, so new library versions don't reach it, and only the owner gets past the login.
+
+**Trade-off:** a mistake in a later change to a screen would only be found by using the app. An alert for `hono` or `jose` still needs attention, because they handle requests and check the login. An expired release token is only noticed at the next release.
+
+**Reconsider if:** work on the app starts again. Add the tests for the screens first.
+
+**In one sentence:** don't build upkeep for something that won't change.
