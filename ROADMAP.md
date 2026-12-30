@@ -303,6 +303,12 @@ Also ask what was annoying or wrong in the first weeks, on the phone above all.
 
 **Learn:** what tests, reviews and practice runs each catch that the others miss.
 
+**Progress (December 29, 2026, on the `final-review` branch):** the owner asked for the review early.
+
+- *Done, finding problems:* the whole app was reviewed. The login, the backups and the migrations held up.
+- *Done, fixing them:* a page left open overnight or into a new month (decision 74), settings changed on two devices, a save on a dead connection, larger text, rules without a test, and a start date in the past (decision 73). On a PC, the settings fill both columns.
+- *Next:* tests for the screens. The owner chooses the tool first. Then the practice run and the documents.
+
 **Done when:** everything serious that was found is fixed, or written down with a reason to leave it. `README.md` has a short list for a check once or twice a year: the release token, updates to the libraries, and a backup.
 
 ---

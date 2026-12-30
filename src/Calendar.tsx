@@ -213,25 +213,27 @@ function HabitIcons({ habits }: { habits: readonly Habit[] }) {
 /** In columns, so that the two rows line up. They're filled from top to bottom, which puts names of a similar length together. */
 function Legend() {
   return (
-    <ul className="grid grid-flow-col grid-rows-4 justify-start gap-x-6 gap-y-2 text-xs text-muted-foreground min-[355px]:grid-rows-2 min-[355px]:justify-between min-[355px]:gap-x-1 lg:hidden">
-      {LEGEND_BY_COLUMN.map((state) => {
-        const { cell, icon: Icon } = LOOKS[state];
-        return (
-          <li key={state} className="flex items-center gap-1 min-[385px]:gap-1.5">
-            <span className={cn("rounded border border-transparent p-0.5", cell)}>
-              {Icon && <Icon className="size-3" />}
-            </span>
-            {STATE_NAMES[state]}
+    <div className="@container lg:hidden">
+      <ul className="grid grid-flow-col grid-rows-4 justify-start gap-x-6 gap-y-2 text-xs text-muted-foreground @min-[20.18rem]:grid-rows-2 @min-[20.18rem]:justify-between @min-[20.18rem]:gap-x-1">
+        {LEGEND_BY_COLUMN.map((state) => {
+          const { cell, icon: Icon } = LOOKS[state];
+          return (
+            <li key={state} className="flex items-center gap-1 @min-[22.06rem]:gap-1.5">
+              <span className={cn("rounded border border-transparent p-0.5", cell)}>
+                {Icon && <Icon className="size-3" />}
+              </span>
+              {STATE_NAMES[state]}
+            </li>
+          );
+        })}
+        {HABITS.map((habit) => (
+          <li key={habit} className="flex items-center gap-1 @min-[22.06rem]:gap-1.5">
+            <span className={cn(lineClass(habit), "w-3 @min-[22.06rem]:w-4.5")} />
+            {HABIT_NAMES[habit].done}
           </li>
-        );
-      })}
-      {HABITS.map((habit) => (
-        <li key={habit} className="flex items-center gap-1 min-[385px]:gap-1.5">
-          <span className={cn(lineClass(habit), "w-3 min-[385px]:w-4.5")} />
-          {HABIT_NAMES[habit].done}
-        </li>
-      ))}
-    </ul>
+        ))}
+      </ul>
+    </div>
   );
 }
 

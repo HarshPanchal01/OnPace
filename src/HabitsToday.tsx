@@ -24,8 +24,8 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
   const { view, saving, saveProblem, toggle } = habits;
   return (
     <section aria-label="Habits today" className="flex flex-col gap-2">
-      {/* One row, so that on a phone the buttons below the calendar stay on the screen. */}
-      <div className="flex gap-2">
+      {/* One row, so that on a phone the buttons below the calendar stay on the screen. Large text needs two. */}
+      <div className="flex gap-2 @max-[18rem]:grid @max-[18rem]:grid-cols-2">
         {HABITS.map((habit) => {
           const summary = view?.habits.find((other) => other.habit === habit);
           const today = view && { habit, date: view.today };
@@ -37,7 +37,7 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
               key={habit}
               variant={done ? "default" : "outline"}
               className={cn(
-                "h-12 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 px-1.5 leading-tight max-[349px]:text-xs min-[380px]:px-2",
+                "h-12 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 px-1.5 leading-tight @max-[19.85rem]:text-xs @min-[21.75rem]:px-2",
                 done && [EDGE, LOOKS[habit].filled, "hover:brightness-95 dark:hover:brightness-115"],
               )}
               aria-pressed={done}
@@ -55,7 +55,7 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
                 {summary !== undefined && summary.streak > 0 && (
                   <>
                     {/* Only says that there's a streak. How long it is, is in the recent weeks. The narrowest phones have no room. */}
-                    <Flame aria-hidden="true" className={cn("hidden size-3.5 min-[350px]:block", !done && LOOKS[habit].flame)} />
+                    <Flame aria-hidden="true" className={cn("hidden size-3.5 @min-[19.85rem]:block", !done && LOOKS[habit].flame)} />
                     <span className="sr-only">, {summary.streak}-week streak</span>
                   </>
                 )}
@@ -65,7 +65,7 @@ export function HabitsToday({ habits, recentOpen, onRecent }: Props) {
         })}
         <Button
           variant="outline"
-          className="size-12"
+          className="size-12 @max-[18rem]:w-full"
           aria-label="Recent weeks"
           title="Recent weeks"
           aria-haspopup="dialog"
@@ -103,7 +103,7 @@ function Count({ summary: { goal, thisWeek, lastSeven } }: { summary: HabitSumma
   }
   return (
     <span className="whitespace-nowrap">
-      {lastSeven} of 7<span className="max-[389px]:sr-only"> days</span>
+      {lastSeven} of 7<span className="max-lg:@max-[22.35rem]:sr-only"> days</span>
     </span>
   );
 }

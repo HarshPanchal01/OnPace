@@ -16,7 +16,15 @@ On a PC, the calendar sits beside the headline, the bar moves to the left, and a
 
 <img src="docs/pc.png" width="700" alt="The month on a wide screen, with a box of choices next to one planned day">
 
-It also has a dark mode, which follows your device unless you choose otherwise. The data in these screenshots is made up.
+It also has a dark mode, which follows your device unless you choose otherwise. In the dark, a full day is a piece of night sky:
+
+| The month | One day | Weight |
+|---|---|---|
+| <img src="docs/month-dark.png" width="300" alt="The same month in dark mode, where full days show a dark sky with stars"> | <img src="docs/day-dark.png" width="300" alt="The choices for one planned day in dark mode"> | <img src="docs/weight-dark.png" width="300" alt="The weight page in dark mode"> |
+
+<img src="docs/pc-dark.png" width="700" alt="The month on a wide screen in dark mode">
+
+The data in these screenshots is made up.
 
 Each copy has one user. To use OnPace, you set up your own copy in your own Cloudflare account, and nobody else can see your data. It's designed to fit Cloudflare's free plan.
 

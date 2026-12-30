@@ -11,6 +11,7 @@ import { DateInput } from "./DateInput.tsx";
 import { FormProblem, Problem } from "./Problem.tsx";
 import { RoutineCheck } from "./RoutineCheck.tsx";
 import { shortDate, weightChange, writeWeight as write } from "./text.ts";
+import { isNewDay } from "./useRefresh.ts";
 import { useWeights, type Weights } from "./useWeights.ts";
 import { WeightChart } from "./WeightChart.tsx";
 
@@ -138,7 +139,7 @@ type FormProps = {
 };
 
 function WeightForm({ view, weights, date, text, note, field, onDate, onText, onNote }: FormProps) {
-  const { saving, saveProblem, save } = weights;
+  const { saving, saveProblem, save, load } = weights;
   const { unit, today } = view;
   const day = date ?? today;
   const stored = view.points.find((point) => point.date === day);
@@ -150,6 +151,11 @@ function WeightForm({ view, weights, date, text, note, field, onDate, onText, on
     event.preventDefault();
     if (!unit) return;
     onNote(undefined);
+    // A page left open past midnight still shows yesterday as today, so show the new day and ask again.
+    if (!date && isNewDay(today)) {
+      void load();
+      return mistake("It's a new day, so nothing was saved yet. Tap Save again for today.");
+    }
     const grams = parseWeight(text, unit);
     if (grams === undefined) return mistake("Type a number with at most one decimal, such as 70.5");
     const refusal = whyWeightRefused({ date: day, grams }, today);
@@ -282,7 +288,7 @@ function History({ view: { today, points }, unit, onEdit }: HistoryProps) {
           className="w-full gap-1.5 lg:w-96"
         >
           {RANGES.map(([name]) => (
-            <ToggleGroupItem key={name} value={name} variant="outline" className="h-11 min-w-0 flex-1 px-0 lg:h-10">
+            <ToggleGroupItem key={name} value={name} variant="outline" className="h-11 flex-1 px-0 lg:h-10">
               {name}
             </ToggleGroupItem>
           ))}

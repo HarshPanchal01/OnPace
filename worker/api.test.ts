@@ -26,7 +26,13 @@ async function send(method: string, path: string, body?: unknown) {
   return { status: response.status, body: (await response.json()) as any };
 }
 
-const setUp = () => send("PUT", "/api/settings", { weeklyPlan: [1, 3, 5], targetDays: [2, 3, 4], startDate: "2027-02-01" });
+/** Starts tracking on February 1, and then puts the clock back, because tracking can't start on a day that has passed. */
+async function setUp() {
+  const now = new Date().toISOString();
+  setNow("2027-02-01T17:00:00Z");
+  await send("PUT", "/api/settings", { weeklyPlan: [1, 3, 5], targetDays: [2, 3, 4], startDate: "2027-02-01" });
+  setNow(now);
+}
 const setDay = (date: string, entry: string) => send("PUT", `/api/days/${date}`, { entry });
 const savedDays = async () => (await db.prepare("SELECT date, entry FROM office_days ORDER BY date").all()).results;
 const savedHabits = async () => (await db.prepare("SELECT date, habit FROM habit_days ORDER BY date, habit").all()).results;
@@ -77,6 +83,7 @@ describe("before OnPace is set up", () => {
 
 describe("settings", () => {
   test("are saved, with the plan in order and without repeats", async () => {
+    setNow("2027-02-01T17:00:00Z");
     const settings = { weeklyPlan: [5, 1, 3, 1], targetDays: [2, 3, 4], startDate: "2027-02-01" };
     expect(await send("PUT", "/api/settings", settings)).toEqual({
       status: 200,
@@ -84,7 +91,7 @@ describe("settings", () => {
         weeklyPlan: [1, 3, 5],
         targetDays: [2, 3, 4],
         startDate: "2027-02-01",
-        today: "2027-02-10",
+        today: "2027-02-01",
         upcoming: [],
       },
     });
@@ -96,9 +103,9 @@ describe("settings", () => {
   test("replace the old ones, and leave entries alone", async () => {
     await setUp();
     await setDay("2027-02-10", "confirmed");
-    await send("PUT", "/api/settings", { weeklyPlan: [2], targetDays: [2, 3, 4], startDate: "2027-02-08" });
+    await send("PUT", "/api/settings", { weeklyPlan: [2], targetDays: [2, 3, 4], startDate: "2027-02-15" });
 
-    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-08", last_download: null, weight_unit: null, weight_aim: null }]);
+    expect(await savedSettings()).toEqual([{ id: 1, start_date: "2027-02-15", last_download: null, weight_unit: null, weight_aim: null }]);
     const { body } = await send("GET", "/api/months/2027-02");
     expect(stateOn(body, "2027-02-10")).toBe("confirmed");
     expect(stateOn(body, "2027-02-16")).toBe("planned"); // A Tuesday, now in the plan
@@ -122,8 +129,25 @@ describe("settings", () => {
   });
 
   test("allow an empty plan, for someone who adds every day by hand", async () => {
-    await send("PUT", "/api/settings", { weeklyPlan: [], targetDays: [2, 3, 4], startDate: "2027-02-01" });
+    await send("PUT", "/api/settings", { weeklyPlan: [], targetDays: [2, 3, 4], startDate: "2027-02-10" });
     expect((await send("GET", "/api/months/2027-02")).body).toMatchObject({ planned: 0, target: 12 });
+  });
+
+  test("can't start tracking on a day that has passed", async () => {
+    const start = (startDate: string) => send("PUT", "/api/settings", { weeklyPlan: [1], targetDays: [2], startDate });
+    expect(await start("2027-02-09")).toMatchObject({ status: 400, body: { error: expect.stringContaining("today or later") } });
+    expect(await savedSettings()).toEqual([]);
+    expect(await savedPlans()).toEqual([]);
+    expect((await start("2027-02-10")).status).toBe(200);
+  });
+
+  test("keep a start date that has passed since, but don't move it to another day that has", async () => {
+    await setUp();
+    const start = (startDate: string) => send("PUT", "/api/settings", { weeklyPlan: [2], targetDays: [2], startDate });
+    expect((await start("2027-02-01")).status).toBe(200);
+    const before = [await savedSettings(), await savedPlans()];
+    for (const day of ["2027-01-31", "2027-02-02"]) expect((await start(day)).status).toBe(400);
+    expect([await savedSettings(), await savedPlans()]).toEqual(before);
   });
 
   test.each([
@@ -195,6 +219,45 @@ describe("a change that starts later", () => {
     expect((await send("DELETE", "/api/settings/upcoming/2027-02-01")).body.error).toMatch("already started");
     expect((await send("DELETE", "/api/settings/upcoming/2027-02-30")).status).toBe(400);
     expect(await savedPlans()).toEqual(before);
+
+    await change("2027-02-10", [1]);
+    expect((await send("DELETE", "/api/settings/upcoming/2027-02-10")).body.error).toMatch("already started");
+    expect(await savedPlans()).toHaveLength(2);
+  });
+});
+
+describe("late in the evening, when UTC is already on tomorrow", () => {
+  beforeEach(async () => {
+    await setUp();
+    setNow("2027-02-11T03:30:00Z"); // 10:30 pm on February 10 in Toronto
+  });
+
+  test("today is still today in every answer", async () => {
+    expect((await send("GET", "/api/months/2027-02")).body.today).toBe("2027-02-10");
+    expect((await send("GET", "/api/settings")).body.today).toBe("2027-02-10");
+    expect((await send("GET", "/api/weights")).body.today).toBe("2027-02-10");
+    // A planned day only needs an answer once it's over.
+    expect((await send("GET", "/api/days?from=2027-02-10&to=2027-02-10")).body.days).toEqual([{ date: "2027-02-10", state: "planned" }]);
+    expect((await send("GET", "/api/backup")).body.downloadedOn).toBe("2027-02-10");
+    expect((await send("PUT", "/api/backup/downloaded")).body).toMatchObject({ today: "2027-02-10", lastDownload: "2027-02-10" });
+  });
+
+  test("a change to the settings starts today", async () => {
+    const settings = { weeklyPlan: [2], targetDays: [2], startDate: "2027-02-01" };
+    expect((await send("PUT", "/api/settings", settings)).body.today).toBe("2027-02-10");
+    expect((await savedPlans()).at(-1)).toMatchObject({ from_date: "2027-02-10" });
+
+    // One that starts tomorrow hasn't started, so it can still be cancelled.
+    await send("PUT", "/api/settings", { ...settings, weeklyPlan: [3], from: "2027-02-11" });
+    expect(await send("DELETE", "/api/settings/upcoming/2027-02-11")).toMatchObject({ status: 200, body: { upcoming: [] } });
+  });
+
+  test("tomorrow can't be confirmed together with other days, or come from a backup", async () => {
+    const changes = [{ date: "2027-02-11", entry: "confirmed" }];
+    expect((await send("PUT", "/api/days", { changes })).body.error).toMatch("hasn't happened yet");
+    const file = { ...emptyBackup, downloadedOn: "2027-02-11" };
+    expect((await send("POST", "/api/backup/compare", file)).body.error).toMatch("download date");
+    expect((await send("PUT", "/api/backup?replace=true", file)).body.error).toMatch("download date");
   });
 });
 
@@ -513,8 +576,8 @@ describe("habit goals", () => {
     ]);
   });
 
-  test("0 removes one", async () => {
-    await setGoal("reading", 3);
+  test("can be every day, and 0 removes one", async () => {
+    expect((await setGoal("reading", 7)).body.habits[1].goal).toBe(7);
     expect((await setGoal("reading", 0)).body.habits[1]).not.toHaveProperty("goal");
   });
 
@@ -577,6 +640,10 @@ describe("weights", () => {
   ])("refuse %s", async (_, date, grams, message) => {
     expect(await weigh(date, grams)).toMatchObject({ status: 400, body: { error: expect.stringContaining(message) } });
     expect(await savedWeights()).toEqual([]);
+  });
+
+  test("refuse to remove an impossible date", async () => {
+    expect((await send("DELETE", "/api/weights/2027-02-30")).status).toBe(400);
   });
 
   test("the unit is remembered, and changing it leaves the weights and settings alone", async () => {
@@ -786,6 +853,12 @@ describe("a backup", () => {
     expect((await send("GET", "/api/backup")).body).toMatchObject({ days, habitDays, weights });
   });
 
+  test("with a goal that starts today still restores", async () => {
+    setNow("2027-02-15T17:00:00Z"); // A Monday
+    const habitGoals = [{ habit: "reading", from: "2027-02-15", days: 3 }];
+    expect((await restore({ ...backup, habitGoals })).status).toBe(200);
+  });
+
   test("keeps a day that was planned before the start date was moved", async () => {
     const days = [{ date: "2027-01-20", entry: "added" }];
     expect((await restore({ ...backup, days })).status).toBe(200);
@@ -859,7 +932,11 @@ describe("a backup", () => {
     ["no version", { ...backup, version: undefined }, "version is missing"],
     ["an impossible start date", { ...backup, startDate: "2027-02-30" }, "start date"],
     ["a download date in the future", { ...backup, downloadedOn: "2027-02-11" }, "download date"],
+    ["an impossible download date", { ...backup, downloadedOn: "2026-02-30" }, "download date"],
+    ["a download date that isn't text", { ...backup, downloadedOn: 20270210 }, "download date"],
     ["no plans", { ...backup, plans: [] }, "no weekly plan"],
+    ["a plan from an impossible day", { ...backup, plans: [{ ...plan, from: "2027-02-30" }] }, "real date"],
+    ["a plan from something that isn't text", { ...backup, plans: [{ ...plan, from: 20270201 }] }, "real date"],
     ["a weekend in a plan", { ...backup, plans: [{ ...plan, weeklyPlan: [6] }] }, "wrong weekdays"],
     ["a plan without target days", { ...backup, plans: [{ ...plan, targetDays: [] }] }, "wrong weekdays"],
     ["two plans from one day", { ...backup, plans: [plan, plan] }, "same day"],
@@ -879,6 +956,8 @@ describe("a backup", () => {
     ["a goal of 8 days", { ...backup, habitGoals: [{ habit: "reading", from: "2027-02-01", days: 8 }] }, "goals is unknown"],
     ["a goal from a Tuesday", { ...backup, habitGoals: [{ habit: "reading", from: "2027-02-02", days: 3 }] }, "on a Monday"],
     ["a goal from next week", { ...backup, habitGoals: [{ habit: "reading", from: "2027-02-15", days: 3 }] }, "on a Monday"],
+    ["a goal from an impossible day", { ...backup, habitGoals: [{ habit: "reading", from: "2027-02-30", days: 3 }] }, "on a Monday"],
+    ["a goal from something that isn't text", { ...backup, habitGoals: [{ habit: "reading", from: 20270201, days: 3 }] }, "on a Monday"],
     ["two goals in one week", { ...backup, habitGoals: [backup.habitGoals[0], backup.habitGoals[0]] }, "same week"],
     ["no list of weights", { ...backup, weights: undefined }, "list of weights is missing"],
     ["a weight on an impossible day", { ...backup, weights: [{ date: "2027-02-30", grams: 80_000 }] }, "real date"],

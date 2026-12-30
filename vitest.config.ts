@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     projects: [
       { test: { name: "rules", include: ["rules/**/*.test.ts"] } },
+      { test: { name: "page", include: ["src/**/*.test.ts"] } },
       {
         // The API runs in Cloudflare's own runtime, with an empty database that is thrown away.
         plugins: [

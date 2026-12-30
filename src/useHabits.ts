@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { todayInToronto } from "../rules/dates.ts";
 import type { Habit, HabitDay, HabitsView } from "../rules/habits.ts";
 import { asApiError, changeHabit, changeHabitGoal, loadHabits, type ApiError } from "./api.ts";
+import { isNewDay, useRefresh } from "./useRefresh.ts";
 
 export type Habits = {
   /** What is stored. Missing until it has been loaded. */
@@ -60,15 +60,9 @@ export function useHabits(onNewDay: () => void): Habits {
 
   useEffect(() => {
     void load();
-    const refresh = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      document.removeEventListener("visibilitychange", refresh);
-      loading.current?.abort();
-    };
+    return () => loading.current?.abort();
   }, [load]);
+  useRefresh(view?.today, load);
 
   /** Sends a change after the ones before it. `isStored` tells whether an answer already has it. */
   function save(send: () => Promise<HabitsView>, isStored: (view: HabitsView) => boolean): Promise<void> {
@@ -96,7 +90,7 @@ export function useHabits(onNewDay: () => void): Habits {
   function toggle(day: HabitDay) {
     if (!view || saving.some((other) => isSame(other, day))) return;
     // A page left open past midnight still shows yesterday as today, so show the new day before saving anything.
-    if (view.today !== todayInToronto(new Date())) {
+    if (isNewDay(view.today)) {
       void load();
       onNewDay();
       return;

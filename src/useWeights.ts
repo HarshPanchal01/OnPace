@@ -3,6 +3,7 @@ import type { Day } from "../rules/dates.ts";
 import type { Aim, WeightPageView } from "../rules/routine.ts";
 import type { Unit } from "../rules/weight.ts";
 import { asApiError, changeWeight, changeWeightAim, changeWeightUnit, loadWeights, type ApiError } from "./api.ts";
+import { useRefresh } from "./useRefresh.ts";
 
 export type Weights = {
   /** What is stored. Missing until it has been loaded. */
@@ -45,15 +46,9 @@ export function useWeights(): Weights {
 
   useEffect(() => {
     void load();
-    const refresh = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      document.removeEventListener("visibilitychange", refresh);
-      loading.current?.abort();
-    };
+    return () => loading.current?.abort();
   }, [load]);
+  useRefresh(view?.today, load);
 
   /** Sends one change at a time. `isStored` tells whether an answer already has it. */
   async function change(send: () => Promise<WeightPageView>, isStored: (view: WeightPageView) => boolean): Promise<boolean> {
