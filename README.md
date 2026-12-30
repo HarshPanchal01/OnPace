@@ -16,6 +16,14 @@ On a PC, the calendar sits beside the headline, the bar moves to the left, and a
 
 <img src="docs/pc.png" width="700" alt="The month on a wide screen, with a box of choices next to one planned day">
 
+The weight page has the chart of each weight and its trend, with every entry below it:
+
+<img src="docs/weight-pc.png" width="700" alt="The weight page on a wide screen: three months of weights as dots with a trend line going slowly down, a box that says the routine is working so far, and a list of entries">
+
+Settings holds your weekdays, start date and weekly goals. It's also where you download your data or restore it from a file:
+
+<img src="docs/settings-pc.png" width="700" alt="The settings page on a wide screen: the days that set the target, the usual office days, the first day of tracking, habit goals, light or dark, and the buttons for downloading and restoring data">
+
 It also has a dark mode, which follows your device unless you choose otherwise. In the dark, a full day is a piece of night sky:
 
 | The month | One day | Weight |
@@ -23,6 +31,10 @@ It also has a dark mode, which follows your device unless you choose otherwise. 
 | <img src="docs/month-dark.png" width="300" alt="The same month in dark mode, where full days show a dark sky with stars"> | <img src="docs/day-dark.png" width="300" alt="The choices for one planned day in dark mode"> | <img src="docs/weight-dark.png" width="300" alt="The weight page in dark mode"> |
 
 <img src="docs/pc-dark.png" width="700" alt="The month on a wide screen in dark mode">
+
+<img src="docs/weight-pc-dark.png" width="700" alt="The weight page and its chart on a wide screen in dark mode">
+
+<img src="docs/settings-pc-dark.png" width="700" alt="The settings page on a wide screen in dark mode">
 
 The data in these screenshots is made up.
 
